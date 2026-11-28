@@ -243,10 +243,14 @@ function idleView(st: StateReply): Child[] {
       status('Get started'),
       h('h2', {}, 'Log in to Maccabi Online'),
       h('ol', { class: 'numbered' },
-        h('li', {}, st.tab.onMaccabi ? 'Log in to Maccabi Online in this tab.' : 'Open Maccabi Online and log in (or finish logging in).'),
+        h('li', {}, st.tab.onMaccabi
+          ? 'Log in to Maccabi Online in this tab.'
+          : st.tab.onLogin
+            ? 'Finish logging in to Maccabi Online in this tab.'
+            : 'Open Maccabi Online and log in (or finish logging in).'),
         // Chrome keeps a new extension's icon under the puzzle piece until it is pinned.
         h('li', {}, 'On that tab, click this extension’s icon again. Not in the toolbar? It’s under the puzzle-piece button.')),
-      !st.tab.onMaccabi && actions(actionButton('Open Maccabi Online', { type: 'openMaccabi' }, 'primary block')),
+      !st.tab.onMaccabi && !st.tab.onLogin && actions(actionButton('Open Maccabi Online', { type: 'openMaccabi' }, 'primary block')),
     ];
   }
   // The account line's green dot says it is ready: no pill between it and the heading.
@@ -282,7 +286,7 @@ function progressView(run: RunState): Child[] {
   reminder.insertAdjacentHTML('afterbegin', TAB_ICON + ASK_ICON);
   live = { status: pill, bar, fill, band, activity, count, stats, stages, hint, reminder, ask };
   return [
-    h('h2', { class: 'visually-hidden' }, 'Export in progress'),
+    h('h2', { class: 'visually-hidden', tabindex: '-1', ...(!ui.confirm && !ui.busy ? { 'data-autofocus': '' } : {}) }, 'Export in progress'),
     h('div', { class: 'panel' },
       pill,
       h('p', { class: 'activity' }, activity, count),
@@ -522,10 +526,15 @@ function render(): void {
   }
   renderedKey = key;
   const hadFocus = view.contains(document.activeElement);
+  const moreOpen = view.querySelector<HTMLDetailsElement>('details.more')?.open ?? false;
   live = {};
   const parts = ui.stopping ? stoppingView() : run ? runView(run, last) : last.noticeAccepted ? idleView(last) : noticeView();
   if (ui.error) parts.push(note('err', ui.error));
   view.replaceChildren(...(parts.filter(Boolean) as Node[]));
+  if (moreOpen) {
+    const more = view.querySelector<HTMLDetailsElement>('details.more');
+    if (more) more.open = true;
+  }
   if (run) updateLive(run);
   // Keep keyboard users in the popup: the element they were on was just replaced.
   if (hadFocus) {
@@ -555,6 +564,15 @@ document.addEventListener('keydown', (e) => {
     ui.confirm = null;
     render();
   }
+});
+
+// While an export runs, footer links open in a new window so they do not hide the Maccabi Online tab.
+document.querySelector('footer')?.addEventListener('click', (e) => {
+  if (last?.run?.status !== 'running') return;
+  const a = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href]');
+  if (!a) return;
+  e.preventDefault();
+  void chrome.windows.create({ url: a.href, width: 1100, height: 860, focused: true });
 });
 
 setInterval(updateStats, 15_000);

@@ -2,7 +2,7 @@
 
 [Maccabi Health Records Takeout](https://maccabi.ronirachmani.com/)
 
-Effective 2 November 2026
+Effective 28 November 2026
 
 <!-- public/privacy.html, which ships in the extension at chrome-extension://<id>/privacy.html, is written from this: run `node scripts/policy-pages.mjs` after editing. -->
 
@@ -105,6 +105,7 @@ extension does not change or delete anything else, mark items as read, or access
 ## Permissions
 
 - Access to `online.maccabi4u.co.il`: to read your records from the site you are logged in to.
+- `activeTab`: when you open the popup, to check whether the current tab is already on Maccabi Online's sign-in page (`mac.maccabi4u.co.il`) so it does not open a duplicate tab.
 - `scripting`: to read the login session from the Maccabi Online tab (and clear the old token there so the site issues a
   fresh one), send the requests the site accepts only from its own pages, and, while an export is running, signal
   activity in that tab every few minutes so Maccabi Healthcare Services's idle logouts do not end the export partway.

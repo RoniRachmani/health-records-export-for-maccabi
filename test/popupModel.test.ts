@@ -157,6 +157,12 @@ describe('formatDuration', () => {
     expect(formatDuration(59.6 * 60_000)).toBe('1 h');
     expect(formatDuration(72 * 60_000)).toBe('1 h 12 min');
   });
+
+  it('floors minutes when asked', () => {
+    expect(formatDuration(2.5 * 60_000, true)).toBe('2 min');
+    expect(formatDuration(59.9 * 60_000, true)).toBe('59 min');
+    expect(formatDuration(60 * 60_000, true)).toBe('1 h');
+  });
 });
 
 describe('formatBytes', () => {
@@ -182,6 +188,7 @@ describe('statsText and stepText', () => {
   it('shows files, size and elapsed time once known', () => {
     expect(statsText(base, start + 20_000)).toBe('<1 min elapsed');
     expect(statsText({ ...base, fileCount: 1, byteCount: 512 }, start + 20_000)).toBe('1 file · 512 B · <1 min elapsed');
+    expect(statsText(base, start + 150_000)).toBe('2 min elapsed');
     expect(statsText({ ...base, fileCount: 1234, byteCount: 3_240_000 }, start + 72 * 60_000)).toBe('1,234 files · 3.2 MB · 1 h 12 min elapsed');
   });
 
@@ -265,9 +272,11 @@ describe('viewKey', () => {
     expect(viewKey({ ...st, run: null }, ui)).not.toBe(k);
   });
 
-  it('changes when the notice is accepted', () => {
+  it('changes when the notice is accepted or onLogin changes', () => {
     const idle = { ...st, run: null };
     expect(viewKey({ ...idle, noticeAccepted: false }, ui)).not.toBe(viewKey(idle, ui));
+    const other = { ...idle, tab: { onMaccabi: false, loggedIn: false } };
+    expect(viewKey({ ...other, tab: { ...other.tab, onLogin: true } }, ui)).not.toBe(viewKey(other, ui));
   });
 
   it('ignores devFlags in store builds and tracks them in dev builds', () => {

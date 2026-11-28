@@ -196,6 +196,8 @@ export const LAST_ORDER = 'lastOrder';
 
 export interface TabInfo {
   onMaccabi: boolean;
+  /** On Maccabi's sign-in host (mac.maccabi4u.co.il), read via activeTab when the popup opens. */
+  onLogin?: boolean;
   loggedIn: boolean;
   tabId?: number;
   /** The logged-in member's first name, for the idle view; missing when it could not be read. */

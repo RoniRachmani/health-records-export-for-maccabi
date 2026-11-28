@@ -215,12 +215,27 @@ describe('tabInfo()', () => {
     expect(await tabInfo(tab, true)).toEqual({ onMaccabi: true, loggedIn: true, tabId: TAB, name: 'Judith' });
     expect(await tabInfo(tab, true)).toEqual({ onMaccabi: true, loggedIn: true, tabId: TAB, name: 'Judith' });
     expect(world.memberFetches).toBe(1);
-    expect(await tabInfo({ id: 3, url: 'https://mac.maccabi4u.co.il/login' } as chrome.tabs.Tab)).toEqual({ onMaccabi: false, loggedIn: false, tabId: 3 });
     page.jwt = null;
     page.path = '/online/x/';
     expect(await tabInfo(tab)).toEqual({ onMaccabi: true, loggedIn: false, tabId: TAB });
     world.responds = false;
     expect(await settle(tabInfo(tab))).toEqual({ onMaccabi: true, loggedIn: false, tabId: TAB });
+  });
+
+  it('recognizes Maccabi’s sign-in page without running scripts in it, and leaves other external pages as not on Maccabi', async () => {
+    expect(await tabInfo({ id: TAB, url: 'https://mac.maccabi4u.co.il/login?SAMLRequest=abc' } as chrome.tabs.Tab)).toEqual({
+      onMaccabi: false,
+      onLogin: true,
+      loggedIn: false,
+      tabId: TAB,
+    });
+    expect(world.scripts).toEqual([]);
+    expect(await tabInfo({ id: TAB, url: 'https://example.com/' } as chrome.tabs.Tab)).toEqual({
+      onMaccabi: false,
+      loggedIn: false,
+      tabId: TAB,
+    });
+    expect(world.scripts).toEqual([]);
   });
 });
 

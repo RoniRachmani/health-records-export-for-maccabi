@@ -116,9 +116,9 @@ export function stageStates(run: Position): StageState[] {
   return STAGES.map((_, i) => (i < at ? 'done' : i === at ? 'current' : 'pending'));
 }
 
-export function formatDuration(ms: number): string {
+export function formatDuration(ms: number, floor = false): string {
   if (!(ms >= 60_000)) return 'under a minute';
-  const minutes = Math.round(ms / 60_000);
+  const minutes = (floor ? Math.floor : Math.round)(ms / 60_000);
   if (minutes < 60) return minutes + ' min';
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
@@ -148,7 +148,7 @@ export function statsText(run: RunState, now: number): string {
   return [
     run.fileCount !== undefined && countOf(run.fileCount, 'file', 'files'),
     run.byteCount !== undefined && formatBytes(run.byteCount),
-    (elapsed >= 60_000 ? formatDuration(elapsed) : '<1 min') + ' elapsed',
+    (elapsed >= 60_000 ? formatDuration(elapsed, true) : '<1 min') + ' elapsed',
   ].filter(Boolean).join(' · ');
 }
 
@@ -312,7 +312,7 @@ export function viewKey(st: StateReply, ui: UiFlags): string {
   const r = st.run;
   const base = r
     ? ['run', r.id, r.status, r.message ?? '', r.status === 'error' ? r.next : '', st.tab.onMaccabi, canSaveNow(r)]
-    : ['idle', st.noticeAccepted, st.tab.onMaccabi, st.tab.loggedIn, st.tab.name ?? ''];
+    : ['idle', st.noticeAccepted, st.tab.onMaccabi, Boolean(st.tab.onLogin), st.tab.loggedIn, st.tab.name ?? ''];
   return [...base, ui.busy ?? '', ui.confirm ?? '', ui.stopping, ui.error, ...(__DEV_BRIDGE__ ? [(st.devFlags ?? []).join(',')] : [])].join('|');
 }
 

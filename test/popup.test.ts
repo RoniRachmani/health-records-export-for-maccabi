@@ -20,7 +20,7 @@ function running(over: Partial<RunState> = {}): RunState {
 /** The notice counts as accepted unless the state says otherwise. */
 async function openPopup(state: Omit<StateReply, 'noticeAccepted'> & { noticeAccepted?: boolean }): Promise<void> {
   reply = { noticeAccepted: true, ...state };
-  document.body.innerHTML = '<span id="version"></span><main id="view"></main><p id="announce"></p>';
+  document.body.innerHTML = '<main id="view"></main><p id="announce"></p><footer><a href="https://github.com/RoniRachmani/health-records-export-for-maccabi" target="_blank">GitHub</a><span id="version"></span></footer>';
   vi.resetModules();
   await import('../src/extension/popup/popup');
   await vi.waitFor(() => expect(sent.some((m) => m.type === 'getState')).toBe(true));
@@ -85,6 +85,13 @@ describe('popup', () => {
     await flush();
     expect(sent.map((m) => m.type)).toContain('acceptNotice');
     expect(buttonNamed('Start export')).toBeTruthy();
+  });
+
+  it('hides Open Maccabi Online when already on the Maccabi sign-in host', async () => {
+    await openPopup({ run: null, tab: { onMaccabi: false, onLogin: true, loggedIn: false, tabId: 1 } });
+    expect(document.querySelector('h2')?.textContent).toBe('Log in to Maccabi Online');
+    expect(document.querySelector('.numbered li')?.textContent).toBe('Finish logging in to Maccabi Online in this tab.');
+    expect(document.querySelectorAll('button')).toHaveLength(0);
   });
 
   it('has a one-line header with the Unofficial chip, and a footer grouped by purpose', () => {
@@ -349,5 +356,38 @@ describe('popup', () => {
     expect(caution.className).toBe('caution');
     expect(caution.textContent).toBe('The ZIP contains sensitive health information. Store and share it with care.');
     expect(caution.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('moves focus to the progress heading instead of Cancel export when starting', async () => {
+    await openPopup({ run: null, tab });
+    const start = buttonNamed('Start export');
+    start.focus();
+    reply = { ...reply, run: running() };
+    start.click();
+    await flush();
+    expect(document.activeElement?.tagName).toBe('H2');
+    expect(document.activeElement?.textContent).toBe('Export in progress');
+    expect(document.activeElement).not.toBe(buttonNamed('Cancel export'));
+  });
+
+  it('opens footer links in a new window while an export is running, and normally when idle', async () => {
+    await openPopup({ run: null, tab });
+    const link = document.querySelector('footer a') as HTMLAnchorElement;
+    link.click();
+    expect(windows).toEqual([]);
+
+    storageChange(running());
+    link.click();
+    expect(windows).toEqual([{ url: 'https://github.com/RoniRachmani/health-records-export-for-maccabi', width: 1100, height: 860, focused: true }]);
+  });
+
+  it('keeps the included-items disclosure open across the busy re-render on Start export', async () => {
+    await openPopup({ run: null, tab });
+    const more = document.querySelector<HTMLDetailsElement>('details.more') as HTMLDetailsElement;
+    more.open = true;
+    buttonNamed('Start export').click();
+    expect(buttonNamed('Checking your login…')).toBeTruthy();
+    expect(document.querySelector<HTMLDetailsElement>('details.more')?.open).toBe(true);
+    await flush();
   });
 });

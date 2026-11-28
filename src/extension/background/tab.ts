@@ -1,7 +1,7 @@
 /* The Maccabi tab: reading its session, moving it between pages, and sending
    requests from inside it. Functions passed to executeScript run in the page
    and must be self-contained. */
-import { apiPath, b64bytes, jwtClaims, memberFirstName, SessionEndedError, sessionFrom, type HttpRequest, type HttpResponse, type Session, type Transport } from '../../core';
+import { apiPath, b64bytes, jwtClaims, LOGIN_ORIGIN, memberFirstName, SessionEndedError, sessionFrom, type HttpRequest, type HttpResponse, type Session, type Transport } from '../../core';
 import { MACCABI_ORIGIN, type TabInfo } from '../shared/state';
 
 const SCRIPT_TIMEOUT_MS = 60_000;
@@ -200,8 +200,11 @@ async function memberName(s: Session): Promise<string | undefined> {
  * withName also reads the member's first name (a request to the site on a cache miss).
  */
 export async function tabInfo(tab: chrome.tabs.Tab | undefined, withName = false): Promise<TabInfo> {
-  // tab.url is only visible for online.maccabi4u.co.il (the one host permission), so the
-  // login pages on mac.maccabi4u.co.il read as "not on Maccabi"; the popup's advice covers both.
+  // activeTab lets tab.url be read when the popup opens on mac.maccabi4u.co.il, so we can recognize
+  // the sign-in page without requesting host permission or running scripts there.
+  if (tab && tab.id !== undefined && tab.url && tab.url.startsWith(LOGIN_ORIGIN + '/')) {
+    return { onMaccabi: false, onLogin: true, loggedIn: false, tabId: tab.id };
+  }
   if (!tab || tab.id === undefined || !tab.url || !tab.url.startsWith(MACCABI_ORIGIN + '/')) return { onMaccabi: false, loggedIn: false, tabId: tab?.id };
   try {
     const s = sessionOf(await snapshot(tab.id));

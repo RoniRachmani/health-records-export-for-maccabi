@@ -23,7 +23,7 @@ export default defineManifest(({ mode }) => ({
     service_worker: 'src/extension/background/index.ts',
     type: 'module',
   },
-  permissions: ['storage', 'unlimitedStorage', 'scripting', 'downloads', 'offscreen', 'alarms', 'notifications'],
+  permissions: ['activeTab', 'storage', 'unlimitedStorage', 'scripting', 'downloads', 'offscreen', 'alarms', 'notifications'],
   host_permissions: ['https://online.maccabi4u.co.il/*'],
   ...(mode === 'development'
     ? {
