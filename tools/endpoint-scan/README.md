@@ -29,17 +29,19 @@ is not read.
 It reads the map the other way as well: of the requests `endpoints.json` writes out, how many the code still makes
 as calls, how many it only names (the documents the site opens in a tab), and which are not in it at all. One that
 drops out of the code is the first sign that the site moved something the export asks for.
-`docs/endpoints/scan-baseline.json` lists the seven a default run never finds, and the scan marks any other absent one
+`docs/endpoints/scan-baseline.json` lists the eight a default run never finds, and the scan marks any other absent one
 `NEW`. `--all` gives the same account of `other-endpoints.json` and `MedDream-endpoints.json`, whose requests to other
 sites (the imaging viewer, the public directory) are counted apart: this scan reads the portal's code alone.
 
-Six of the seven are the services and popups of the uploads, hospital-stays and purchased-drugs pages. The scan opens
+Six of the eight are the services and popups of the uploads, hospital-stays and purchased-drugs pages. The scan opens
 only the legacy summary page, as the extension does (any legacy page registers the session, so the export asks those
 services from there). `--legacy-pages` opens those three pages for their script files, which the extension never does:
 it is what a member's click on the menu does, and each page then loads its own data, so it is not the default. It
 finds five of the six, and those pages' other calls, their writes among them (`WsPHRManager.asmx/DeleteFile`,
 `SaveFile`); the sixth, `GetFileDetails`, is only in a block the site has commented out. The seventh is the
-recommendations page, which the code names without `/online/`.
+recommendations page, which the code names without `/online/`. The eighth, `PersonalRemindersESB/GetReminders`, is the
+service of the permissions page (ניהול הרשאות, despite its name), in a legacy script the default run does not read;
+`--legacy-pages` finds it.
 
 ```sh
 npm run endpoints                        # the services, API calls and legacy pages endpoints.json does not have
