@@ -381,6 +381,13 @@ describe('popup', () => {
     expect(windows).toEqual([{ url: 'https://github.com/RoniRachmani/health-records-export-for-maccabi', width: 1100, height: 860, focused: true }]);
   });
 
+  it('keeps focus on Cancel export when the running view re-renders for a new message', async () => {
+    await openPopup({ run: running(), tab });
+    buttonNamed('Cancel export').focus();
+    storageChange(running({ message: 'Waiting for Maccabi Online…' }));
+    expect(document.activeElement).toBe(buttonNamed('Cancel export'));
+  });
+
   it('keeps the included-items disclosure open across the busy re-render on Start export', async () => {
     await openPopup({ run: null, tab });
     const more = document.querySelector<HTMLDetailsElement>('details.more') as HTMLDetailsElement;

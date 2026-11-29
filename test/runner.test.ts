@@ -27,6 +27,8 @@ const world = {
   sessionLookups: 0,
   /** URLs passed to currentSession, in order (Start, returnToSonline, reconnects). */
   sessionUrls: [] as string[],
+  /** The session the tab gives on a page, when a test needs it to differ by page (otherwise `session`). */
+  sessionFor: undefined as ((url: string) => Session | null) | undefined,
   /** The tab's current URL, as chrome.tabs.get reports it. */
   tabUrl: 'https://online.maccabi4u.co.il/sonline/dashboard',
   navigations: [] as string[],
@@ -117,7 +119,7 @@ vi.mock('../src/extension/background/tab', () => ({
     world.sessionLookups++;
     world.sessionUrls.push(url);
     world.path = '/sonline/';
-    return world.session;
+    return world.sessionFor ? world.sessionFor(url) : world.session;
   },
   extensionFetch: async () => ({ status: 200, redirected: false, contentType: '', bytes: new Uint8Array() }),
   isVisible: async () => world.tabLook?.() ?? world.visible,
@@ -220,7 +222,7 @@ const collected = (list: readonly PlanStep[]) => list.filter((s) => !['openLegac
 beforeEach(() => {
   Object.assign(world, {
     ran: [], step: {}, orders: 0, order: { ordered: true, sent: true, to_date: '2026-10-26', from_date: '2016-10-26' }, session: MEMBER,
-    visible: true, tabLook: undefined, sessionLookups: 0, sessionUrls: [], tabUrl: 'https://online.maccabi4u.co.il/sonline/dashboard', navigations: [], path: '/sonline/', stagingCleared: 0, notices: [], downloads: 0, downloadItem: undefined, revoked: [],
+    visible: true, tabLook: undefined, sessionLookups: 0, sessionUrls: [], sessionFor: undefined, tabUrl: 'https://online.maccabi4u.co.il/sonline/dashboard', navigations: [], path: '/sonline/', stagingCleared: 0, notices: [], downloads: 0, downloadItem: undefined, revoked: [],
     local: {}, sessionStore: {}, dead: false, dieOn: undefined, keptListed: false, alarms: {}, problemsCleared: [], earlier: [], earlierDay: undefined, waited: { ready: true }, waiting: undefined, filed: [],
   });
   vi.stubGlobal('chrome', fakeChrome());
@@ -297,6 +299,43 @@ describe('a run', () => {
     expect(run?.returnUrl).toBe(cleanUrl);
     // Start keeps the open tab URL; returnToSonline and reconnect use the sanitized returnUrl.
     expect(world.sessionUrls).toEqual([startUrl, cleanUrl, cleanUrl]);
+  });
+
+  it('keeps no id from the starting page, and goes to /sonline/ when its section gives no session', async () => {
+    world.tabUrl = 'https://online.maccabi4u.co.il/sonline/visits/123456789/summary?x=1';
+    const section = 'https://online.maccabi4u.co.il/sonline/visits/';
+    const real = world.session;
+    let lookups = 0;
+    world.step.visits = (attempt) => {
+      if (attempt === 1) throw new SessionEndedError('gone');
+    };
+    // The section answers no session once (the reconnect), and /sonline/ itself does.
+    world.sessionFor = (url: string) => (url === section && lookups++ === 0 ? null : real);
+    const runner = await freshRunner();
+    await runner.start(TAB);
+    const run = await settled();
+    expect(run?.status).toBe('saving');
+    expect(run?.returnUrl).toBe(section);
+    expect(world.sessionUrls).toEqual([world.tabUrl, section, SONLINE_PAGE, section]);
+  });
+
+  it('comes back to the section of the tab it resumed in, or to /sonline/ when there is none', async () => {
+    world.tabUrl = 'https://online.maccabi4u.co.il/sonline/old/';
+    world.step.visits = () => {
+      throw new SessionEndedError('gone');
+    };
+    const runner = await freshRunner();
+    await runner.start(TAB);
+    expect((await settled())?.status).toBe('paused_session');
+    expect(stored()?.returnUrl).toBe('https://online.maccabi4u.co.il/sonline/old/');
+    world.step.visits = undefined;
+    world.tabUrl = SONLINE_PAGE;
+    world.sessionUrls = [];
+    await runner.resume(TAB);
+    const run = await settled();
+    expect(run?.status).toBe('saving');
+    expect(run?.returnUrl).toBeUndefined();
+    expect(world.sessionUrls.slice(1).every((u) => u === SONLINE_PAGE)).toBe(true);
   });
 
   it('leaves returnUrl unset and falls back to SONLINE_PAGE when started on a legacy /online/ page', async () => {

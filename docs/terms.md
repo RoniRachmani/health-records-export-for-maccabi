@@ -2,7 +2,7 @@
 
 [Maccabi Health Records Takeout](https://maccabi.ronirachmani.com/)
 
-Effective 27 October 2026
+Effective 29 November 2026
 
 <!-- public/terms.html, which ships in the extension at chrome-extension://<id>/terms.html, is written from this: run `node scripts/policy-pages.mjs` after editing. -->
 

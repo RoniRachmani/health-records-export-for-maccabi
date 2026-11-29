@@ -7,7 +7,7 @@ export const MACCABI_ORIGIN = 'https://online.maccabi4u.co.il';
  * Effective date of the Terms of Use and Privacy Policy the first-use notice asks users to accept. Change it (with the
  * date at the top of both documents) when either changes materially: the popup then asks everyone to accept again.
  */
-export const TERMS_EFFECTIVE = '2026-09-17';
+export const TERMS_EFFECTIVE = '2026-11-29';
 /**
  * The extension's website, at its section on opening an export in an AI assistant, and at the one on what to ask. The
  * popup, the "Export ready" notification and every export's README link to them, and a link opens in the member's own
@@ -106,7 +106,7 @@ export interface RunState {
   id: string;
   status: RunStatus;
   tabId: number;
-  /** Sanitized starting /sonline/ URL (origin + pathname, no query/hash), so returnToSonline and reconnect land back where the member started. */
+  /** The /sonline/ section the run started (or last resumed) on, cut to plain words (`sonlineReturnUrl`), for the tab to come back to. */
   returnUrl?: string;
   startedAt: string;
   finishedAt?: string;

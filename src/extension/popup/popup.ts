@@ -2,7 +2,7 @@ import { countOf } from '../../core/util';
 import { SITE_ASK, SITE_OPEN, withoutLateFile, type Request, type RunState, type StateReply } from '../shared/state';
 import {
   announcement, bandSpan, canSaveNow, countText, devFlagsText, doneSummary, groupProblems, hintText, keptConfirm, lateFileText, nextAction, pausedProgressText, problemCount, problemText, progressTexts, STAGES,
-  stageFileCounts, stageStates, statsText, stepText, viewKey, waitingForFile, type Announced, type Confirm, type UiFlags,
+  stageFileCounts, stageStates, statsText, stepText, viewKey, viewKind, waitingForFile, type Announced, type Confirm, type UiFlags,
 } from './model';
 
 const view = document.getElementById('view') as HTMLElement;
@@ -15,6 +15,9 @@ const ui: UiFlags = { busy: null, confirm: null, stopping: false, error: '' };
 /** The run a successful Cancel applies to, until it disappears. */
 let stoppingRunId: string | null = null;
 let renderedKey = '';
+/** viewKind of what is on screen; a render that changes it enters a new screen. */
+let renderedKind = '';
+let enteringView = true;
 let announced: Announced | null = null;
 
 /** Nodes that progress updates write to in place. */
@@ -286,7 +289,8 @@ function progressView(run: RunState): Child[] {
   reminder.insertAdjacentHTML('afterbegin', TAB_ICON + ASK_ICON);
   live = { status: pill, bar, fill, band, activity, count, stats, stages, hint, reminder, ask };
   return [
-    h('h2', { class: 'visually-hidden', tabindex: '-1', ...(!ui.confirm && !ui.busy ? { 'data-autofocus': '' } : {}) }, 'Export in progress'),
+    // Focus lands here on entering the running view; a re-render of it keeps focus where it was.
+    h('h2', { class: 'visually-hidden', tabindex: '-1', ...(enteringView && !ui.confirm && !ui.busy ? { 'data-autofocus': '' } : {}) }, 'Export in progress'),
     h('div', { class: 'panel' },
       pill,
       h('p', { class: 'activity' }, activity, count),
@@ -505,6 +509,7 @@ function render(): void {
   if (!last) {
     if (!ui.error) return;
     renderedKey = '';
+    renderedKind = '';
     view.replaceChildren(
       note('err', ui.error),
       actions(button('Try again', () => {
@@ -525,8 +530,13 @@ function render(): void {
     return;
   }
   renderedKey = key;
-  const hadFocus = view.contains(document.activeElement);
-  const moreOpen = view.querySelector<HTMLDetailsElement>('details.more')?.open ?? false;
+  const kind = viewKind(last, ui);
+  enteringView = kind !== renderedKind;
+  renderedKind = kind;
+  const focused = view.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null;
+  const focusedText = focused?.textContent ?? '';
+  // Only the same screen keeps its disclosure open: another screen's would open unasked.
+  const moreOpen = !enteringView && (view.querySelector<HTMLDetailsElement>('details.more')?.open ?? false);
   live = {};
   const parts = ui.stopping ? stoppingView() : run ? runView(run, last) : last.noticeAccepted ? idleView(last) : noticeView();
   if (ui.error) parts.push(note('err', ui.error));
@@ -537,8 +547,10 @@ function render(): void {
   }
   if (run) updateLive(run);
   // Keep keyboard users in the popup: the element they were on was just replaced.
-  if (hadFocus) {
-    const target = view.querySelector<HTMLElement>('[data-autofocus]') ?? view.querySelector<HTMLElement>('button.primary') ?? view.querySelector<HTMLElement>('button');
+  if (focused) {
+    // On the same screen, the control of the same name stands in for the one that was replaced.
+    const same = enteringView ? undefined : [...view.querySelectorAll<HTMLElement>('button, a[href], summary')].find((el) => el.textContent === focusedText);
+    const target = view.querySelector<HTMLElement>('[data-autofocus]') ?? same ?? view.querySelector<HTMLElement>('button.primary') ?? view.querySelector<HTMLElement>('button');
     target?.focus();
   }
 }

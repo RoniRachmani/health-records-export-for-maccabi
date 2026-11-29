@@ -412,6 +412,12 @@ describe('the done view', () => {
     expect(doneSummary({ status: 'done', startedAt: '2026-10-01T10:00:00Z' } as RunState)).toBe('0 files · in your Downloads folder');
   });
 
+  it('floors how long it took, as the running view floors the elapsed time', () => {
+    const run = { status: 'done', startedAt: '2026-10-01T10:00:00Z', finishedAt: '2026-10-01T10:04:40Z', fileCount: 1 } as RunState;
+    expect(doneSummary(run)).toBe('1 file · took 4 min · in your Downloads folder');
+    expect(statsText({ ...run, status: 'running', finishedAt: undefined }, Date.parse('2026-10-01T10:04:40Z'))).toContain('4 min elapsed');
+  });
+
   it('counts the problems as the total kept, never fewer than are listed', () => {
     const p = { where: 'x', what: 'HTTP 500', at: '' };
     expect(problemCount({ problems: [p, p], problemCount: 30 } as RunState)).toBe(30);

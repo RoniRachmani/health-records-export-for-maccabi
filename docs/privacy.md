@@ -2,7 +2,7 @@
 
 [Maccabi Health Records Takeout](https://maccabi.ronirachmani.com/)
 
-Effective 28 November 2026
+Effective 29 November 2026
 
 <!-- public/privacy.html, which ships in the extension at chrome-extension://<id>/privacy.html, is written from this: run `node scripts/policy-pages.mjs` after editing. -->
 
@@ -51,8 +51,9 @@ not used for any other purpose.
 - The session token, with the member ID number and gender that come with it, is kept in Chrome's in-memory session
   storage and is not written to disk. It is deleted when the ZIP is saved, when you cancel or discard the export, or
   when Chrome closes.
-- Export progress, including the list of problems, your birth date and the code computed from your member ID, is
-  kept in the extension's local storage, on your computer's disk. While a long section is being collected, it also
+- Export progress, including the list of problems, your birth date, the code computed from your member ID and the
+  section of Maccabi Online you started the export on (its address up to the first part that is not a plain word, so
+  no number or ID in it), is kept in the extension's local storage, on your computer's disk. While a long section is being collected, it also
   holds short codes computed from the names of the records already collected, so a resumed export does not ask for them
   again. It is deleted when you press Clear this summary, or cancel or discard the export, and 7 days after the export
   last made progress.

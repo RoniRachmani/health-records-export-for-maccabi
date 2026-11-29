@@ -305,6 +305,17 @@ export interface UiFlags {
 }
 
 /**
+ * Which screen the popup shows, coarser than viewKey: a busy label, a confirm or a new message re-render the same
+ * screen, which keeps what the member had open and where they were; a different screen starts fresh.
+ */
+export function viewKind(st: StateReply, ui: UiFlags): string {
+  if (ui.stopping) return 'stopping';
+  if (st.run) return ['run', st.run.id, st.run.status].join('|');
+  if (!st.noticeAccepted) return 'notice';
+  return st.tab.onMaccabi && st.tab.loggedIn ? 'ready' : 'login';
+}
+
+/**
  * Changes only when the popup's structure must change. Progress updates (percent, detail,
  * step) keep the key, so they are applied in place and never replace a button under the pointer.
  */
@@ -375,7 +386,8 @@ export function pausedProgressText(run: RunState): string {
 
 /** The finished export's line under its name: files, size, how long it took, where it is. */
 export function doneSummary(run: RunState): string {
-  const took = run.finishedAt ? 'took ' + formatDuration(Date.parse(run.finishedAt) - Date.parse(run.startedAt)) : '';
+  // Floored like the running view's elapsed time, so the two never disagree about the same run.
+  const took = run.finishedAt ? 'took ' + formatDuration(Date.parse(run.finishedAt) - Date.parse(run.startedAt), true) : '';
   return [countOf(run.fileCount ?? 0, 'file', 'files'), run.zipBytes !== undefined && formatBytes(run.zipBytes), took, 'in your Downloads folder']
     .filter(Boolean)
     .join(' · ');

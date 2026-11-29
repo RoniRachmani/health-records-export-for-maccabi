@@ -132,24 +132,46 @@ async function sameMember(run: RunState, s: Session): Promise<boolean> {
 // ---- entry points (popup / dev bridge) ---------------------------------
 export class UserError extends Error {}
 
-/** Keeps a starting /sonline/ page as origin + pathname (dropping query and hash so nothing sensitive is stored). */
-function sonlineReturnUrl(url: string | undefined): string | undefined {
+/**
+ * The /sonline/ section the member started on, for returning the tab there: origin and path only, cut before the first
+ * part of the path that is not a plain word (an id, a date, anything with a digit), so no identifier is stored. Undefined
+ * when that leaves just /sonline/, which is where the tab goes anyway.
+ */
+export function sonlineReturnUrl(url: string | undefined): string | undefined {
   if (!url) return undefined;
   try {
     const u = new URL(url);
-    return u.origin === MACCABI_ORIGIN && /^\/sonline\//i.test(u.pathname) ? MACCABI_ORIGIN + u.pathname : undefined;
+    if (u.origin !== MACCABI_ORIGIN) return undefined;
+    const parts = u.pathname.split('/').filter(Boolean);
+    if (parts[0] !== 'sonline') return undefined;
+    const kept: string[] = [];
+    for (const p of parts.slice(1)) {
+      if (!/^[A-Za-z][A-Za-z_-]*$/.test(p)) break;
+      kept.push(p);
+    }
+    return kept.length ? SONLINE_PAGE + kept.join('/') + '/' : undefined;
   } catch {
     return undefined;
   }
 }
 
+/**
+ * A fresh session from the tab, taken on the member's own section when there is one. A section that issues no token
+ * (one that needed its query, or is gone) falls back to /sonline/ itself, which always does.
+ */
+async function sessionOnReturn(tabId: number, returnUrl: string | undefined): Promise<Session | null> {
+  const s = await currentSession(tabId, returnUrl || SONLINE_PAGE);
+  if (s || !returnUrl) return s;
+  return currentSession(tabId, SONLINE_PAGE);
+}
+
 async function loggedInSession(tabId: number): Promise<{ session: Session; returnUrl?: string }> {
   const tab = await chrome.tabs.get(tabId).catch(() => undefined);
   if (!tab || !tab.url || !tab.url.startsWith(MACCABI_ORIGIN + '/')) throw new UserError('Open Maccabi Online in this tab first.');
-  const returnUrl = sonlineReturnUrl(tab.url);
-  const session = await currentSession(tabId, returnUrl ? tab.url : SONLINE_PAGE, true);
+  const onSonline = new URL(tab.url).pathname.startsWith('/sonline/');
+  const session = await currentSession(tabId, onSonline ? tab.url : SONLINE_PAGE, true);
   if (!session) throw new UserError('Log in to Maccabi Online in this tab first.');
-  return { session, returnUrl };
+  return { session, returnUrl: sonlineReturnUrl(tab.url) };
 }
 
 export async function start(tabId: number): Promise<void> {
@@ -184,13 +206,16 @@ export async function resume(tabId: number): Promise<void> {
   const run = await loadRun();
   if (!run || !canMove(run.status, 'resume')) throw new UserError('There is no paused export to resume.');
   if (run.planMismatch) throw new UserError(OLD_VERSION_MESSAGE);
-  const { session: s } = await loggedInSession(tabId);
+  const { session: s, returnUrl } = await loggedInSession(tabId);
   if (!(await sameMember(run, s))) {
     throw new UserError('This export belongs to a different member. Log in as them to resume it, or cancel it to start a new one.');
   }
   await setSession(s);
   cancelRequested = false;
   run.tabId = tabId;
+  // The tab it resumes in is the one to come back to: its section, or none.
+  if (returnUrl) run.returnUrl = returnUrl;
+  else delete run.returnUrl;
   run.next = resumeIndex(run.next);
   move(run, 'resume');
   run.message = undefined;
@@ -376,7 +401,7 @@ async function reconnect(): Promise<boolean> {
   try {
     await waitVisible();
     if (!state) return false;
-    const s = await currentSession(state.tabId, state.returnUrl || SONLINE_PAGE);
+    const s = await sessionOnReturn(state.tabId, state.returnUrl);
     if (!s || !state || !(await sameMember(state, s))) return false;
     await setSession(s);
     // The tab is on /sonline/ now: a step that needs another page opens it again.
@@ -571,7 +596,7 @@ async function rememberOrder(run: RunState, confirmed: boolean, code?: string, r
 
 /** Takes the tab back to /sonline/ and its fresh token, refusing another member's session. */
 async function backToSonline(run: RunState, ended: string): Promise<void> {
-  const s = await currentSession(run.tabId, run.returnUrl || SONLINE_PAGE);
+  const s = await sessionOnReturn(run.tabId, run.returnUrl);
   if (!s || !(await sameMember(run, s))) throw new SessionEndedError(ended);
   await setSession(s);
 }
