@@ -293,6 +293,12 @@ Saves the signed-in member's own medical records from Maccabi Online (online.mac
 Reads the signed-in member's records and their PDFs from Maccabi Online, using the session the member is already logged in with. Each export also orders the member's full medical file, which the member is told about before starting. The extension accesses no other site. activeTab isn't enough: its access ends when the tab navigates, and an export moves the tab between the site's pages and can run for up to 35 minutes.
 ```
 
+**activeTab:**
+
+```
+When the member opens the popup, reads the current tab's address to tell whether it is on Maccabi Online's sign-in page (mac.maccabi4u.co.il). If it is, the popup asks the member to finish logging in there instead of opening a second Maccabi Online tab. Nothing is run on that page and nothing is read from it but its address.
+```
+
 **scripting:**
 
 ```

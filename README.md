@@ -267,6 +267,7 @@ Read the full [Privacy Policy](docs/privacy.md) and [Terms of Use](docs/terms.md
 | Permission | Used to |
 |---|---|
 | `online.maccabi4u.co.il` | Read your records from the site you're logged in to. No other sites. |
+| `activeTab` | When you open the popup, see whether the tab is on Maccabi Online's sign-in page, so it doesn't open a second one |
 | `scripting` | Read the login session from the Maccabi Online tab, and send the requests the site accepts only from its own pages |
 | `downloads` | Save the ZIP |
 | `storage`, `unlimitedStorage` | Keep export progress, and collected files until the ZIP is saved (PDFs can be large) |
