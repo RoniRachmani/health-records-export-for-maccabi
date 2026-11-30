@@ -139,6 +139,53 @@ describe('scripts/', () => {
   });
 });
 
+// ---- the manifest's permissions ---------------------------------------------------------------------
+
+describe("the manifest's permissions", () => {
+  // Each permission is explained in three places a reader sees: the README's table, the Privacy Policy, and the store
+  // listing's justifications (which are pasted into the dashboard). docs/store-listing.md's table of what to update
+  // says so; this holds them to the manifest, so a permission added in code can't ship unexplained.
+  const config = read('manifest.config.ts');
+  const list = (key: string) => {
+    const m = config.match(new RegExp(`\\b${key}: \\[([^\\]]*)\\]`));
+    if (!m) throw new Error(`manifest.config.ts has no ${key} list`);
+    return [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]);
+  };
+  const permissions = list('permissions');
+  const hosts = list('host_permissions');
+  const hostName = (pattern: string) => new URL(pattern.replace('/*', '/')).host;
+  /** The text from a heading to the next heading of the same level or above. */
+  const section = (text: string, heading: string) => {
+    const level = heading.match(/^#+/)![0].length;
+    const start = text.indexOf('\n' + heading + '\n');
+    if (start < 0) throw new Error(`no "${heading}" section`);
+    const rest = text.slice(start + heading.length + 2);
+    const end = rest.search(new RegExp(`^#{1,${level}} `, 'm'));
+    return end < 0 ? rest : rest.slice(0, end);
+  };
+  const readme = section(read('README.md'), '### Permissions');
+  const privacy = section(read('docs/privacy.md'), '## Permissions');
+  const store = section(read('docs/store-listing.md'), '### Permission justifications');
+
+  it('reads a list of each from manifest.config.ts', () => {
+    expect(permissions.length).toBeGreaterThan(0);
+    expect(hosts.length).toBeGreaterThan(0);
+  });
+
+  it("are each named in the README's table and the Privacy Policy", () => {
+    for (const [name, text] of [['README.md', readme], ['docs/privacy.md', privacy]]) {
+      expect(permissions.filter((p) => !text.includes('`' + p + '`')), name).toEqual([]);
+      expect(hosts.filter((h) => !text.includes(hostName(h))), name).toEqual([]);
+    }
+  });
+
+  it('each have a justification in docs/store-listing.md, and nothing else does', () => {
+    const justified = [...store.matchAll(/^\*\*([A-Za-z]+):\*\*$/gm)].map((m) => m[1]);
+    expect([...justified].sort()).toEqual([...permissions].sort());
+    expect([...store.matchAll(/^\*\*Host permission\*\* \(`([^`]+)`\):$/gm)].map((m) => m[1])).toEqual(hosts);
+  });
+});
+
 // ---- the product's name ---------------------------------------------------------------------------
 
 describe("the product's name", () => {
