@@ -3,7 +3,7 @@
 # is the release's name, and the rest its notes. It runs the gate, builds the store package (npm run package,
 # which refuses a development build), and tags main's head v<version> as it publishes the release with that ZIP.
 # It refuses a version whose tag already exists, so a release is never replaced. The Chrome Web Store upload
-# stays by hand: download the ZIP from the release.
+# is separate: the release's ZIP goes up through the store's API (CONTRIBUTING.md's *Releasing*).
 # Two jobs: `package` installs the dependencies and runs their code, so it can only read; `publish`, the one that can
 # write, runs none of it, and only tags the commit `package` built and attaches the ZIP it handed over.
 name: Release

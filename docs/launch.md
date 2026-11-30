@@ -178,7 +178,7 @@ regions come from each user's account and can be wrong, but read them every week
 shows in *Users* is not a member. `users-7d` is the dashboard's *Weekly users*; with `dimensions=country` it showed none of the Romanian installs on
 21 November (23 in Israel, 3 in the US), so they are not users.
 
-The API also uploads and publishes, but the upload stays by hand ([CONTRIBUTING.md](../CONTRIBUTING.md)'s *Releasing*).
+The API also uploads and submits a release ([CONTRIBUTING.md](../CONTRIBUTING.md)'s *Releasing*).
 The dashboard's Analytics pages show the same numbers for the last 30 days, if the API is ever down.
 
 **Google Analytics** (the store's property, `properties/558851850`) adds nothing the log needs: it sees only installs

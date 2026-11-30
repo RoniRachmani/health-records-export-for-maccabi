@@ -400,12 +400,27 @@ A release, in order:
 4. **Publish.** Push the bump and the notes to `main`, wait for `check`, then run the *Release* workflow from the
    Actions tab with the version. It refuses a version whose notes are missing or whose tag exists, runs the gate,
    packages, tags `main`'s head and publishes the release with the ZIP. This is the step that can't be undone.
-5. **The Chrome Web Store, by hand.** Download the ZIP from the release and upload it on the developer dashboard.
-   If `git diff v<last> -- docs/store-listing.md store/assets/` shows anything, update the listing from them: paste the
-   whole description block rather than editing the dashboard's copy line by line, so the two can't drift (and upload a
-   re-rendered video, its captions and its thumbnail on YouTube). Then submit for review. A listing change can slow review.
-   The store's API can report what it serves (*Reading the numbers* in [docs/launch.md](docs/launch.md)), but the upload
-   stays by hand.
+5. **The Chrome Web Store.** Upload the release's own ZIP through the store's API (the service account is described in
+   *Reading the numbers* in [docs/launch.md](docs/launch.md); uploading needs the full scope, not `.readonly`), then
+   check that the answer says `"uploadState": "SUCCEEDED"` and the new `crxVersion`:
+
+   ```sh
+   T=$(gcloud auth print-access-token --scopes=https://www.googleapis.com/auth/chromewebstore \
+     --impersonate-service-account=cws-publisher@hrem-chrome-web-store.iam.gserviceaccount.com)
+   N=publishers/e24b428f-1d4b-49ad-99fc-9c4b6e03eda8/items/lmjcbhajlnbpldofejcglcdclceampjp
+   gh release download v<version> -p '*.zip' -D /tmp/rel
+   curl -s -X POST -H "Authorization: Bearer $T" -T /tmp/rel/health-records-export-for-maccabi-<version>.zip \
+     "https://chromewebstore.googleapis.com/upload/v2/${N}:upload"
+   ```
+
+   The upload is a draft until it is submitted. The API can't change the dashboard's other fields, so first, by hand on the
+   dashboard: a new permission's justification (*Permission justifications* in [docs/store-listing.md](docs/store-listing.md))
+   under *Privacy practices*, and, if `git diff v<last> -- docs/store-listing.md store/assets/` shows anything, the
+   listing (paste the whole description block rather than editing the dashboard's copy line by line, so the two can't
+   drift, and upload a re-rendered video, its captions and its thumbnail on YouTube). A listing change can slow review.
+   Then submit it for review, which publishes it once approved: `curl -s -X POST -H "Authorization: Bearer $T"
+   "https://chromewebstore.googleapis.com/v2/${N}:publish"`. A GET of `${N}:fetchStatus` on the same host shows the
+   review's state.
 6. **After.** Check the website and its policy pages. Once the store approves the update, install it from the store
    and run one export.
 
