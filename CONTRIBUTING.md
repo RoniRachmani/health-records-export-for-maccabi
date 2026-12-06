@@ -340,7 +340,9 @@ feature flag that changed or could not be read, or a run that stopped), and 2 wh
 sign-in Maccabi gives no answer to within the request timeout (`TAB_FETCH_TIMEOUT_MS`) is said as that, and never
 resent. The report names endpoints, field paths, steps, folders, statuses and counts, never a value (but the site's
 own flags, which are its settings), a title or a file name, and a line of it that holds Hebrew or a long number (a
-flag named after a ticket number, say) is left out, with a note where it was, so the rest is still written. It never writes `shapes.json`: a difference is for you to read, then
+value that got past the rules above) is left out, with a note where it was, so the rest is still written. A changed
+feature flag's line is the exception and is kept whole, a ticket number or Hebrew in its name included, since it names
+the site's own setting and `state.json` keeps the names anyway; only the signed-in member's id in it still takes it out. It never writes `shapes.json`: a difference is for you to read, then
 fix the fake site or the collector and record the shapes with `npm run live -- --shapes`.
 
 Its rules are the no-browser export's: one sign-in, never resubmitted, which ends your other Maccabi sessions (so the

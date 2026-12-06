@@ -141,6 +141,14 @@ describe('what the report may name', () => {
     expect(r.text).toBe('# Report\n\n- GET /sonline/X/{mid}\n- (a line left out here: it held Hebrew or a long number)\n(a line left out here: it held Hebrew or a long number)\n');
     expect(safeToWrite(r.text)).toBe(true);
   });
+
+  it('keeps a changed flag\'s line whole, Hebrew or a ticket number in its name, unless it holds the member id', () => {
+    const flags = '- Feature flag: TravelAbroadInsurance_5747012: gone, was true\n- Feature flag: דגל: new, true\n';
+    expect(withoutUnsafeLines(flags, MID)).toEqual({ text: flags, left: 0 });
+    const r = withoutUnsafeLines('- Feature flag: Banner_' + MID + ': new, true\n- GET /sonline/X/' + MID + '7\n', MID);
+    expect(r.left).toBe(2);
+    expect(r.text).not.toContain(MID);
+  });
 });
 
 describe('the site\'s feature flags', () => {

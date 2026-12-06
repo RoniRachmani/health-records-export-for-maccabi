@@ -499,15 +499,23 @@ export function safeToWrite(text) {
   return !/[֐-׿]|\d{6,}/.test(text);
 }
 
+/** A report line naming a feature flag that changed (`flagChanges`, as `driftReport` lists it). */
+const FLAG_LINE = '- Feature flag: ';
+
 /**
  * The report with every line that fails `safeToWrite` replaced by a note saying one was left out, and how many were:
- * the rest of the report is still written, and the differences it counts still count.
+ * the rest of the report is still written, and the differences it counts still count. A changed flag's line is kept
+ * whole: its name is the site's own setting, the same for every member (one named after a ticket number, or in
+ * Hebrew, is still worth reading), and `state.json` keeps the names anyway. Only the signed-in member's id, when
+ * given, still takes it out.
  * @param {string} text
+ * @param {string | null} [mid]
  */
-export function withoutUnsafeLines(text) {
+export function withoutUnsafeLines(text, mid = null) {
   let left = 0;
   const lines = text.split('\n').map((l) => {
     if (safeToWrite(l)) return l;
+    if (l.startsWith(FLAG_LINE) && !(mid && l.includes(mid))) return l;
     left++;
     return (l.startsWith('- ') ? '- ' : '') + '(a line left out here: it held Hebrew or a long number)';
   });

@@ -21,7 +21,8 @@
 // never writes shapes.json: what moved is for a person to read, then accept with `npm run live -- --shapes` and a
 // change to the fake site or the collector. It keeps no record: the run's sink holds JSON in memory and documents
 // as digests, and the scan's scripts are held in memory too. The report names endpoints, fields, steps, folders,
-// statuses and counts, never a value, and a line of the report with Hebrew or a long number in it is left out.
+// statuses and counts, never a value, and a line of the report with Hebrew or a long number in it is left out (but a
+// changed feature flag's, which names the site's own setting, unless it holds the member's id).
 //
 // Like the no-browser export, it signs in once with the password from .env or 1Password, never resubmits it, and
 // so ends the member's other Maccabi sessions; every request goes through MaccabiSession.request's one queue, paced
@@ -125,10 +126,13 @@ async function check() {
     date, seconds: 0, requests: 0, stopped: null, signIn: null, drift: [], missing: [], endpoints: 0,
     problems: [], before, statuses: {}, counts: {}, scan: null, flags: null,
   };
+  /** The signed-in member's id, once there is one: a changed flag's line holding it is still left out. */
+  /** @type {string | null} */
+  let mid = null;
   const finish = () => {
     r.seconds = (Date.now() - started) / 1000;
     const report = driftReport(r);
-    const safe = withoutUnsafeLines(report.text);
+    const safe = withoutUnsafeLines(report.text, mid);
     if (safe.left) console.log(`${safe.left} line${safe.left > 1 ? 's' : ''} of the report held Hebrew or a long number, and ${safe.left > 1 ? 'were' : 'was'} left out.`);
     report.text = safe.text;
     writeFileSync(join(OUT, 'latest.md'), report.text);
@@ -162,6 +166,7 @@ async function check() {
     return finish();
   }
   console.log('Signed in. The session ends on its own within the hour.');
+  mid = m.mid ?? null;
 
   const scan = { files: new Map(), failed: new Map(), capped: false };
   const get = sessionGet(m);
