@@ -5,7 +5,6 @@ gathered on 18 November 2026 from what the repo cites and from Claude Code's ses
 the repo's history and the Codex and Antigravity sessions added what that pass missed, and every link was checked.
 
 How to add, check or trim an entry is in the [keeping-sources skill](../.agents/skills/keeping-sources/SKILL.md).
-Pages read but not relied on are under [Also read](#also-read).
 
 ## What a source decided
 
@@ -99,6 +98,8 @@ Portability Law takes effect. *Checked* 10 December 2026.
   [דרישות מפורטות מהארגונים להטמעת SNOMED-CT בתיק הקליני (PDF)](https://www.gov.il/BlobFolder/guide/snomed-102022/he/units_terminology_project_snomed-requierments-feb-2023.pdf)
   (edition 3, 16 February 2023): SNOMED CT for clinical use, mandatory, beside ICD-9-CM for administration, with ICD-11
   to follow. The 2024 coding document above dropped the mandate.
+- [מיזם טרמינולוגיה רפואית – מערך הכלים והשירותים (PDF)](https://www.gov.il/BlobFolder/guide/snomed-102022/he/units_terminology_project_snomed-ct-102022-03.pdf)
+  (October 2022): the tools and services offered to the funds.
 - [אגף בריאות דיגיטלית](https://www.gov.il/he/departments/units/digital-health-unit/govil-landing-page), and its pages:
   - [מדריך מקצועי להתממת מידע רפואי](https://www.gov.il/he/pages/medinfoguide-moh), with the 2026 guide (PDF)
   - [עקרונות לניהול ולהטמעה של בינה מלאכותית (AI Governance) בארגוני בריאות](https://www.gov.il/he/pages/ai-governance-implementers),
@@ -138,6 +139,7 @@ Portability Law takes effect. *Checked* 10 December 2026.
     Maariv (22 July 2024)
   - [עדכון בנושא תיקון לחוק ניוד מידע רפואי](https://arnontl.com/he/news/עדכון-בנושא-תיקון-לחוק-ניוד-מידע-רפואי/), Arnon,
     Tadmor-Levy (17 July 2025), on the amendment
+  - [Outburn on the interoperability law](https://outburn.health/fhir-interoperability-law-in-israel/)
 
 ### Israeli FHIR
 
@@ -167,6 +169,8 @@ Portability Law takes effect. *Checked* 10 December 2026.
   the Israeli FHIR standard and bring it into the health system. It leads to IL Core, the profiles and extensions, the
   certification and terminology pages, working groups, trainings and events, and to the Ministry's certification
   overview, *"מבט על": סרטיפיקציה לניוד מידע בריאות* (May 2024). It names no health fund.
+- [The Israel Core team](https://www.fhir-il-community.org/fhir-israel-core), whose last notice is from November 2024,
+  and [the FHIR packages for Israel](https://packages.fhir.org/jurisdictions/IL), which give totals only.
 
 ### Israel's health system
 
@@ -200,6 +204,7 @@ The site the extension exports from, its rules, and what Maccabi says about its 
   the [App Store](https://apps.apple.com/il/app/id379119093?see-all=reviews), read for what members ask of it
   ([positioning.md](positioning.md)).
 - [Maccabi in English](https://www.maccabi4u.co.il/en/46562/main_english/): its home page, About Maccabi and the app.
+- [איתור רופאים/ות](https://serguide.maccabi4u.co.il/heb/doctors/), the doctor search.
 - Press on Maccabi's AI:
   - [מכבי שירותי בריאות השיקה מערכת AI לחוויית מטופל](https://www.pc.co.il/news/בריאות-דיגיטלית/441244/), People &
     Computers (25 November 2025): messages on WhatsApp that walk new members through Maccabi's services, built on
@@ -208,6 +213,8 @@ The site the extension exports from, its rules, and what Maccabi says about its 
     (15 January 2025)
   - [אפליקציית מכבי החדשה: עוזרת AI אישית והתראות חכמות](https://www.ice.co.il/digital-140/news/article/1106404), ice
     (16 March 2026)
+  - ["מערכת 'קוקפיט AI' של מכבי - שדרוג בעולם הבריאות הדיגיטלית"](https://www.haaretz.co.il/labels/health/doctors2026/2026-01-28/ty-article-labels/0000019c-0427-daca-a1fd-f4eff95f0000),
+    Haaretz, sponsored by Maccabi
 
 ### How the site works
 
@@ -232,7 +239,7 @@ What the AI assistants' own health features do and where they work. None reaches
   which dates each change. Today it is for logged-in Free, Go, Plus and Pro users in the U.S. only, on web, iOS, Android
   and the desktop app (Android and desktop from 19 November 2026, still rolling out), with records from U.S. providers
   and, from 9 December 2026, lab results from Labcorp and Quest and booking through Zocdoc, Labcorp and Quest. Teens
-  are handled by age prediction and parental controls. Nothing says it reaches Codex or ChatGPT Work. Also read there:
+  are handled by age prediction and parental controls. Nothing says it reaches Codex or ChatGPT Work. Read there too:
   *ChatGPT for Healthcare*, and *Using healthcare public data in ChatGPT and Codex*, a read-only plugin for health
   organisations that touches no patient records.
 
@@ -280,6 +287,9 @@ changes these pages often, so recheck a plan, a limit or a model name before rel
 - [openai/codex#45494](https://github.com/openai/codex/issues/45494): a project's local AGENTS.md can drift from the
   instructions in the project's settings. Found on 30 September 2026, it confirmed that the export's `AGENTS.md` should
   only point to its `README.md`.
+- [OpenAI's business page on plugins for ChatGPT and Codex](https://openai.com/business/plugins/), and guides by others:
+  [bigprompthub on Work's local folders](https://www.bigprompthub.com/chatgpt-work-local-folder-guide/) and
+  [fileuploadgpt on project file limits](https://www.fileuploadgpt.com/blog/chatgpt-projects-file-limit).
 
 ## Claude
 
@@ -330,6 +340,8 @@ How good a record has to be before an assistant can lean on it, and when a chang
   [the build of its second edition](https://build.fhir.org/ig/HL7/piqi/en/) (STU 2, balloted from September 2026).
 - [Clinical Architecture](https://clinicalarchitecture.com/), whose people wrote PIQI before HL7 took it up and are
   still among its authors: PIQXL Gateway is its PIQI product, Symedical its terminology product.
+- [MedCity News on clinical data quality and AI](https://medcitynews.com/2025/10/the-future-of-ai-in-healthcare-depends-on-clinical-data-quality-assessment/),
+  sponsored.
 
 ## Similar projects
 
@@ -412,6 +424,8 @@ Not studied.
   assistant (its transcript read; the skill it links was not found on GitHub).
 - [Juno](https://junocompanion.com/): a chronic-illness app that logs symptoms you tell it and writes a report for your
   doctor. It doesn't import records. Takeaways in [positioning.md](positioning.md#ideas-from-other-products).
+- [Apple's health features with Apple Intelligence](https://www.apple.com/newsroom/2026/09/apple-advances-health-and-fitness-capabilities-using-apple-intelligence/),
+  in U.S. English only.
 
 ### Outside health
 
@@ -481,6 +495,12 @@ Read for how to use a tool, not for anything the project says. *Checked* 10 Dece
   - downloads, adding a popup, the migration to MV3, security, user privacy, permission warnings and `chrome.tabs`
 - [bfcache and extension messaging](https://developer.chrome.com/blog/bfcache-extension-messaging-changes) and
   [web.dev on bfcache](https://web.dev/articles/bfcache).
+- [Puppeteer and extensions](https://pptr.dev/guides/chrome-extensions),
+  [Playwright and extensions](https://playwright.dev/docs/chrome-extensions) and
+  [WXT](https://wxt.dev/guide/introduction.html), considered before plain Vite and TypeScript.
+- [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp), which the
+  [live-extension-testing skill](../.agents/skills/live-extension-testing/SKILL.md) drives, and
+  [Google Antigravity](https://antigravity.google/docs/getting-started/), which ran those audits.
 
 ### Running the repo
 
@@ -509,32 +529,3 @@ Read for how to use a tool, not for anything the project says. *Checked* 10 Dece
   skill).
 - Fonts: Heebo ([Google Fonts](https://fonts.google.com/specimen/Heebo/about),
   [OdedEzer/heebo](https://github.com/OdedEzer/heebo)) and Roboto ([google/fonts](https://github.com/google/fonts/tree/main/ofl/roboto)).
-
-## Also read
-
-Read, but nothing here depends on them.
-
-- Israel:
-  - [The FHIR packages for Israel](https://packages.fhir.org/jurisdictions/IL): totals only
-  - [The Israel Core team](https://www.fhir-il-community.org/fhir-israel-core), whose last notice is from November 2024
-  - [מיזם טרמינולוגיה רפואית – מערך הכלים והשירותים (PDF)](https://www.gov.il/BlobFolder/guide/snomed-102022/he/units_terminology_project_snomed-ct-102022-03.pdf)
-    (October 2022): the tools and services offered to the funds
-  - [Outburn on the interoperability law](https://outburn.health/fhir-interoperability-law-in-israel/)
-- Maccabi:
-  - [איתור רופאים/ות](https://serguide.maccabi4u.co.il/heb/doctors/), the doctor search
-  - ["מערכת 'קוקפיט AI' של מכבי - שדרוג בעולם הבריאות הדיגיטלית"](https://www.haaretz.co.il/labels/health/doctors2026/2026-01-28/ty-article-labels/0000019c-0427-daca-a1fd-f4eff95f0000),
-    Haaretz, sponsored by Maccabi
-- OpenAI: [its business page on plugins for ChatGPT and Codex](https://openai.com/business/plugins/), and guides by others:
-  [bigprompthub on Work's local folders](https://www.bigprompthub.com/chatgpt-work-local-folder-guide/) and
-  [fileuploadgpt on project file limits](https://www.fileuploadgpt.com/blog/chatgpt-projects-file-limit)
-- Clinical data quality: [MedCity News on clinical data quality and AI](https://medcitynews.com/2025/10/the-future-of-ai-in-healthcare-depends-on-clinical-data-quality-assessment/),
-  sponsored
-- Health apps: [Apple's health features with Apple Intelligence](https://www.apple.com/newsroom/2026/09/apple-advances-health-and-fitness-capabilities-using-apple-intelligence/),
-  U.S. English only
-- Tools:
-  - [Puppeteer and extensions](https://pptr.dev/guides/chrome-extensions),
-    [Playwright and extensions](https://playwright.dev/docs/chrome-extensions) and
-    [WXT](https://wxt.dev/guide/introduction.html), considered before plain Vite and TypeScript
-  - [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp), which the
-    [live-extension-testing skill](../.agents/skills/live-extension-testing/SKILL.md) drives, and
-    [Google Antigravity](https://antigravity.google/docs/getting-started/), which ran those audits

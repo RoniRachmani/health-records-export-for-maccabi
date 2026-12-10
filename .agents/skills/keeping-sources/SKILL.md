@@ -16,9 +16,9 @@ public, so everything in it is public too.
 
 - **Add a source** when it shapes a decision or backs a fact a file in the repo states.
   Put it in the section it belongs to and say what it was used for.
-- **The main file** holds what is worth rereading. **Also read** holds the rest, a link
-  and a few words each. Something moves up from *Also read* only when it decides or backs
-  something.
+- **Every source sits in the section it belongs to**: there is no separate list for what
+  was only read. Say in a few words what it was read for, and mark one nothing depends on
+  (sponsored, totals only, considered and not used) so no one cites it as backing.
 - **What a source decided** gets one line for each decision: what was decided, the file
   or commit that carries it, and a link to the entry. The detail stays in the entry, and
   a fact is stated once.
