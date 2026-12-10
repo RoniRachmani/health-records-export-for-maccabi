@@ -74,8 +74,9 @@ jobs:
           # the popup over a white page and no pointer. The crop, in the film's 3840x2160, is flush with the popup's
           # sides and top and runs below its tallest; the size is twice the page's. The loop starts halfway through the
           # export (5.3s in), so its first frame, which is also the poster and the picture under reduced motion, shows
-          # the run under way; the hard cut from "Saved" back to 0% falls inside it.
-          npm run store-video -- 19.25 32.25 --silent --clip
+          # the run under way; the hard cut from "Saved" back to 0% falls inside it. The script, not `npm run
+          # store-video`, which wraps it in 1Password's `op run` for the ElevenLabs key: --silent needs none.
+          node scripts/store-video.mjs 19.25 32.25 --silent --clip
           ffmpeg -y -loglevel error -i store/assets/promo-video.mp4 -an \
             -filter_complex "[0:v]crop=1134:1890:2471:208,scale=756:1260:flags=lanczos,fps=30,split[a][b];[a]trim=start=5.3,setpts=PTS-STARTPTS[late];[b]trim=end=5.3,setpts=PTS-STARTPTS[early];[late][early]concat[v]" \
             -map "[v]" -c:v libx264 -preset slow -crf 23 -tune animation -pix_fmt yuv420p \

@@ -210,7 +210,8 @@ MACCABI_PASSWORD=op://<vault>/<item>/password
 (`op item get <item> --format json` lists each field's `reference`; IDs in place of names survive a rename).
 The maintainer's references, and those of the ElevenLabs and GoatCounter keys, are kept in `.env.tpl`, and `npm run env:refs` copies them
 to `.env`. `store-video` resolves no reference, so its npm scripts run it under `op run --env-file=.env.tpl`, which
-hands it the key for that run only and writes nothing to disk. `npm run env` writes `.env` with the values themselves
+hands it the key for that run only and writes nothing to disk (the Pages and Store video workflows, which render
+without sound and have no `op`, run the script itself). `npm run env` writes `.env` with the values themselves
 (`op inject`): keep that for the unattended drift checkout below. Keep every key the scripts read in 1Password and
 its reference in `.env.tpl`.
 Without them, the item named by `MACCABI_OP_ITEM` (default `Maccabi`) is used. The script walks Maccabi's three sign-in pages itself:

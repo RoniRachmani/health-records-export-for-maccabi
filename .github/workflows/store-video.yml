@@ -1,4 +1,4 @@
-# Renders the promo video's picture (npm run store-video -- --silent) on Linux with Roboto installed, and keeps it as
+# Renders the promo video's picture (node scripts/store-video.mjs --silent) on Linux with Roboto installed, and keeps it as
 # the run's artifact: the MP4 is gitignored, since it goes to YouTube, not the repo. This is not the default route: the
 # video is rendered on a Mac, with its sound, by `npm run store-video`, beside the store images (store/README.md). Run
 # this by hand from the Actions tab to check that a render still works, or when no Mac is at hand.
@@ -42,7 +42,9 @@ jobs:
           # Ubuntu's AppArmor keeps Chrome's sandbox from starting without this.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Render the picture
-        run: npm run store-video -- --silent
+        # The script, not `npm run store-video`, which wraps it in 1Password's `op run` for the ElevenLabs key: --silent
+        # needs none, and the runner has no `op`.
+        run: node scripts/store-video.mjs --silent
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: promo-video
