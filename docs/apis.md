@@ -78,7 +78,7 @@ Hours are UTC. Referrers are all "(unknown)", since the counter image sends none
 
 ## GitHub: the repo's traffic
 
-Traffic needs push access and keeps 14 days:
+Traffic needs write access and keeps 14 days:
 
 ```sh
 R=RoniRachmani/health-records-export-for-maccabi

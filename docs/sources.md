@@ -522,7 +522,7 @@ Read for how to use a tool, not for anything the project says. *Checked* 10 Dece
 - [Introducing Personal Finance in Claude](https://www.youtube.com/watch?v=UTubvRLX2j4), the film whose format the
   promo film follows.
 - [ElevenLabs' docs](https://elevenlabs.io/docs/overview/intro), for the film's voice and sound. Read in them: the models
-  (Eleven v4 for speech, music v2, sound effects v3), speech, dialogue, music and composition plans (a section's
+  (Eleven v4 for speech, music v2.5, sound effects v3), speech, dialogue, music and composition plans (a section's
   duration is enforced), sound effects, forced alignment, pricing, and publishing what it makes: paid plans carry a
   commercial licence, except for beta services. Its [Beta Services Addendum](https://elevenlabs.io/bsa) bars any
   commercial or production use of a beta service (s.3(a)), so the films use none (commit d581311, the `store-media`
