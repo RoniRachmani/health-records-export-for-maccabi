@@ -37,6 +37,7 @@ public, so everything in it is public too.
 - Work a number out again from its source, and give the source and the method.
 - Keep version numbers (IL Core 0.22.0, a plugin's 3.0.2): they are facts, not dates.
 - Similar projects carry no state, date or licence: GitHub shows those.
+- Don't define a term anyone can look up online (an acronym, a standard, a product): the file keeps no glossary.
 
 ## Links
 

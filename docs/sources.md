@@ -5,7 +5,7 @@ gathered on 18 November 2026 from what the repo cites and from Claude Code's ses
 the repo's history and the Codex and Antigravity sessions added what that pass missed, and every link was checked.
 
 How to add, check or trim an entry is in the [keeping-sources skill](../.agents/skills/keeping-sources/SKILL.md).
-Pages read but not relied on are under [Also read](#also-read), and the acronyms are in the [glossary](#glossary).
+Pages read but not relied on are under [Also read](#also-read).
 
 ## What a source decided
 
@@ -538,26 +538,3 @@ Read, but nothing here depends on them.
   - [Chrome DevTools MCP](https://github.com/ChromeDevTools/chrome-devtools-mcp), which the
     [live-extension-testing skill](../.agents/skills/live-extension-testing/SKILL.md) drives, and
     [Google Antigravity](https://antigravity.google/docs/getting-started/), which ran those audits
-
-## Glossary
-
-- **CLEAR**: a U.S. identity-verification service, which checks the government ID HealthEx asks for.
-- **CPT**: Current Procedural Terminology, the American Medical Association's codes for procedures, used in U.S.
-  billing.
-- **CVi**: within-person biological variation, how much a test's result moves in a healthy person from one test to
-  the next.
-- **EFLM**: the European Federation of Clinical Chemistry and Laboratory Medicine, which keeps the Biological
-  Variation Database.
-- **FHIR**: HL7's standard for exchanging health records. **IL Core** is its Israeli base profile.
-  **IL HDP** is the Israeli health data portability guide built on IL Core.
-- **Glama**: an AI workspace that keeps a directory of MCP servers.
-- **HL7**: the standards body behind FHIR and PIQI.
-- **ICD**: the World Health Organization's International Classification of Diseases. **ICD-9-CM** is the U.S.
-  clinical edition of its ninth revision, which Israel still codes diagnoses in (as ICD9cm.IL); **ICD-10-CM** is the
-  U.S. edition of the tenth.
-- **LOINC** and **SNOMED CT**: international code systems, for lab tests and for clinical terms.
-- **MCP**: the Model Context Protocol, which lets an AI assistant call a tool, such as a connector to an account.
-- **MV3**: Manifest V3, the current format for Chrome extensions.
-- **PIQI**: Patient Information Quality Improvement, HL7's framework for scoring how usable a record is.
-- **REA**: Reverse Engineer Anything, a tool that parses a site's scripts for the requests they make.
-- **WICG**: the W3C's Web Platform Incubator Community Group, where proposed web standards are drafted.
