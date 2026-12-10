@@ -2,39 +2,43 @@
 name: live-extension-testing
 description: >-
   Run and inspect the Maccabi Health Records Takeout Chrome MV3 extension live
-  using Chrome DevTools MCP, 1Password autofill, and the dev bridge. Use when
-  testing the unpacked extension against Maccabi Online, verifying popup UI
-  states, or inspecting a live export run.
+  with `npm run live`, or with Chrome DevTools MCP and the dev bridge once the
+  owner has signed in by hand. Use when testing the unpacked extension against
+  Maccabi Online, verifying popup UI states, or inspecting a live export run.
 ---
 
 # Live Chrome Extension Testing
 
-Runbook for testing the unpacked development build (`dist-dev/`) against Maccabi
-Online with Chrome DevTools MCP (`chrome-devtools`) without exposing secrets or
-leaving staged health records behind.
+Runbook for testing the development build (`dist-dev/`) against Maccabi Online
+without exposing secrets or leaving staged health records behind.
 
-For a plain test run, use `npm run live` instead (CLAUDE.md).
+## Running a Test: `npm run live`
 
-## Prerequisites
+Asked to run a test on the owner's account, start `npm run live` in a
+Terminal-panel tab (CLAUDE.md). It builds `dist-dev/`, opens a browser with it
+loaded, signs itself in through the 1Password references in `.env`, turns on
+`dev:skipOrder` (so nothing is ordered and no SMS is sent), stops before `save`
+and discards the run. Its flags (`--keep`, `--names`, `--shapes`,
+`--screenshots`, …) are in CONTRIBUTING.md's *A live run from the terminal*;
+`--export` is a real export that orders the medical file, so run it only when
+explicitly asked.
 
-- Build/update `dist-dev/` before reloading:
-  `npx vite build --mode development`
+## Inspecting by Hand (Chrome DevTools MCP)
+
+For what `npm run live` does not cover (popup UI checks, poking at a run),
+`npm run live -- --keep` leaves its browser and the paused run in place. Or
+load the dev build yourself:
+
+- Build/update `dist-dev/` before reloading: `npm run dev` (watch) or
+  `npx vite build --mode development`.
 - Locate the dev extension and open tabs with `list_extensions` and `list_pages`.
 - Reload after code changes with `reload_extension` using the dev extension ID.
 
-## Signing In Without Exposing Secrets
-
-Never run `op read` or print credentials into tool output when the 1Password
-browser extension is unlocked in Chrome:
-
-1. Select the Maccabi tab (`mac.maccabi4u.co.il/login`) and `take_snapshot`.
-2. Click the ID textbox to trigger the 1Password inline menu, then click the
-   `Maccabi Online` autofill button and click `המשך`.
-3. On `#/chooseType`, click `כניסה עם סיסמה` (never SMS/voice).
-4. On `#/loginPassword`, click the ID textbox if empty and click the 1Password
-   `Sign in with Maccabi Online` button.
-5. Verify login via `evaluate_script` on the Maccabi tab (never log the token):
-   `() => ({ origin: location.origin, path: location.pathname, hasToken: Boolean(sessionStorage.getItem('token')) })`
+**Never sign in through a browser with 1Password autofill**: it fails on
+Maccabi's ID-first page. Ask the owner to sign in by hand in that browser, and
+never run `op read` or print credentials. Then verify the session on the
+Maccabi tab via `evaluate_script` (never log the token):
+`() => ({ origin: location.origin, path: location.pathname, hasToken: Boolean(sessionStorage.getItem('token')) })`
 
 ## Controlling Dev Flags (`__hremDev`)
 
