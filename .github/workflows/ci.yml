@@ -39,8 +39,8 @@ jobs:
   # Dependabot's pull requests merge themselves once the gate above passes, squashed like any other.
   # Not fflate, the one dependency that ships in the extension, and not a major version of an action,
   # which the release, Pages and render workflows use without this gate running them: those wait for a
-  # person. The merge isn't GitHub's auto-merge, which with no required checks would merge before this
-  # job had run.
+  # person. fetch-metadata calls every action `direct:production`, so that test is npm's alone. The merge
+  # isn't GitHub's auto-merge, which with no required checks would merge before this job had run.
   dependabot:
     needs: check
     if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]'
@@ -54,7 +54,7 @@ jobs:
         # which Dependabot moves along with the tag.
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
       - if: >-
-          steps.meta.outputs.dependency-type != 'direct:production' &&
+          !(steps.meta.outputs.package-ecosystem == 'npm_and_yarn' && steps.meta.outputs.dependency-type == 'direct:production') &&
           !(steps.meta.outputs.package-ecosystem == 'github_actions' && steps.meta.outputs.update-type == 'version-update:semver-major')
         run: gh pr merge "$PR" --squash
         env:
