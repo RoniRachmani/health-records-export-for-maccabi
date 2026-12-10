@@ -7,7 +7,7 @@ records as one ZIP. `README.md` is the user-facing document and `CONTRIBUTING.md
 both are kept current: read `CONTRIBUTING.md`'s *How a run works* before changing the run, and update them when
 behaviour changes. `docs/README.md` says what each file in `docs/` is for; `tools/endpoint-scan/README.md` describes the
 endpoint scan. Outside facts and where they came from are in `docs/sources.md`: add a source there when you learn from
-one, following its *How to keep this file*.
+one, following the `keeping-sources` skill (`.agents/skills/keeping-sources/SKILL.md`).
 
 ## Commands
 
