@@ -101,6 +101,13 @@ Portability Law takes effect. Checked 1 November 2026.
     (October 2024)
 - [המיזם להטמעת SNOMED CT](https://www.gov.il/he/departments/units/terminology/govil-landing-page), the terminology unit's page, and
   [אגף בריאות דיגיטלית](https://www.gov.il/he/departments/units/digital-health-unit).
+- [וובינרים במיזם הטרמינולוגיה הרפואית](https://www.gov.il/he/pages/terminology-webinars), the initiative's three
+  webinar decks, November 2021 to March 2022 (none since; the page was last updated 20 March 2023): SNOMED CT for
+  clinical use, mapped both ways to ICD-9-CM so a record keeps both codes, mandatory from July 2023, with ICD-11 to
+  follow. That mandate never came: the December 2024 diagnosis
+  coding document above says the portability law does not require SNOMED at the source, so the organisations map their
+  own catalogues (mostly ICD-9-CM with local additions) to SNOMED for FHIR, and are told to send the original code
+  and description beside it. Read 7 December 2026.
 - [מדריך מקצועי להתממת מידע רפואי](https://www.gov.il/he/pages/medinfoguide-moh), and
   [the guide itself, 2026 (PDF)](https://www.gov.il/BlobFolder/generalpage/medinfoguide/he/media_media_MedInfoGuide2026.pdf).
 - [עקרונות לניהול ולהטמעה של בינה מלאכותית (AI Governance) בארגוני בריאות](https://www.gov.il/he/pages/ai-governance-implementers),
