@@ -154,9 +154,41 @@ Portability Law takes effect. Checked 1 November 2026.
   0.22.0, from 17 September 2026). Read in it: the information buckets (CodeSystem `il-hdp-information-buckets`,
   0.21.0) and its codes for conditions (ValueSet `il-core-condition-code`, 0.16.2), lab tests
   (`il-core-observation-lab-code`, 0.17.5) and languages (`vs-il-core-languages`, 0.21.0). Their pages in the
-  package index were all a 404 by 18 November 2026, so they are not linked.
-- The FHIR IL community's [Israel Core team](https://www.fhir-il-community.org/fhir-israel-core) and
+  package index were all a 404 by 18 November 2026; Simplifier has them (next entry).
+- [Israel Core on Simplifier](https://simplifier.net/ILCore/), IL Core's public project on Firely's Simplifier.net:
+  FHIR R4, national scope for Israel, kept by the Ministry of Health's IL Core team. Its resources, guides and
+  releases are drawn by script, so a plain fetch of the page shows none of them; the packages
+  (`packages.simplifier.net/il.core.fhir.r4`, `il.hdp.fhir.r4`) and its FHIR endpoint (`fhir.simplifier.net/ILCore`)
+  hold the same resources. A resource's page is `simplifier.net/ilcore/<id>`. Read on 7 December 2026, in IL Core
+  0.22.0 (17 September 2026, the 55th version, still 0.x, about a third of it draft) and IL HDP 0.6.0:
+  - [the information buckets](https://simplifier.net/ilcore/il-hdp-information-buckets) (סלי מידע): the law's 19
+    kinds of portable record, from demographics, diagnoses and sensitivities to measurements, assessments,
+    genetics and research participation. IL HDP tags every resource with one, in `meta.security`.
+  - [the sensitivity labels](https://simplifier.net/ilcore/il-core-sensitivity-labels): eight areas that need
+    special handling (genetics, mental health, gynecology, fertility, adoption and surrogacy, domestic violence,
+    sexual violence, social work), which HDP adds beside the bucket.
+  - [the HMO codes](https://simplifier.net/ilcore/israel-hmo): Maccabi is 103 in the Ministry's paying-entity list.
+  - [the Ministry's medical-service codes](https://simplifier.net/ilcore/medical-service-moh) (2,269, in Hebrew):
+    they look like CPT and reuse many CPT numbers, but the Ministry says they must not be read as CPT, since some
+    numbers mean something else. Maccabi's referrals call a field `cpt_code`, but in one account's 33 referrals
+    (7 December 2026) it was always empty, and an action's `action_number` was Maccabi's own. A referral's
+    `type_code` and `sub_type_code` are Maccabi's referral types: mostly its own codes, and a few CPT-like numbers,
+    only some of them in the Ministry's list. Its `displaying_name` says what it is.
+  - [ICD9IL](https://simplifier.net/ilcore/icd9il): the Ministry's 86 additions to ICD-9-CM (COVID-19, bariatric
+    complications, newborn hearing screens, cannabis use), and the
+    [condition codes](https://simplifier.net/ilcore/il-core-condition-code), which accept SNOMED, ICD-10, ICD-9-CM,
+    ICD9IL and ICD-O-3.
+  - Medications are coded in SNOMED, ATC, RxNorm, GTIN, the Ministry's drug registry or the Yarpa catalogue; labs in
+    LOINC; units in UCUM. Maccabi's own codes (`largo_code`, `diagnosis_number`, a test's id) are none of these.
+  *Checked* 7 December 2026.
+- [קהילת FHIR ישראל](https://www.fhir-il-community.org/), the FHIR IL community, founded in January 2021 by 8400 Health
+  Network, the Ministry of Health, the Israel Innovation Authority, Israel Digital, JDC-Eshel and Yad Hanadiv to define
+  the Israeli FHIR standard and bring it into the health system. Its home page leads to IL Core, the profiles and
+  extensions, the regulatory profiles, the certification and terminology pages, working groups, trainings and events
+  (a SMART on FHIR day among them). It names no health fund. Read on it: the
+  [Israel Core team](https://www.fhir-il-community.org/fhir-israel-core) and the
   [certification overview (PDF)](https://fhir-il-community.org/_files/ugd/3ca9ed_81516f77c9f542cabcbcb737cb865baf.pdf).
+  *Checked* 7 December 2026.
 
 ### Israel's health system
 
