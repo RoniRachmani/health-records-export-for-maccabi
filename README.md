@@ -97,7 +97,7 @@ Then load the `dist/` folder the same way.
 
 <p align="center">
   <a href="docs/images/screenshot.png">
-    <img src="docs/images/screenshot.png" alt="Maccabi Online with the extension showing a demo export at 20%, processing test result 5 of 22" width="720">
+    <img src="docs/images/screenshot.png" alt="Maccabi Online with the extension showing an export at 80%, reading messages with the doctor" width="720">
   </a><br>
   <sub>Demo export shown. Click the screenshot for the full-size image.</sub>
 </p>
