@@ -78,7 +78,8 @@ JSON names a diagnosis, though some are a purpose, not a condition (\`CHRONIC ME
 \`TEST LABORATORY\`, \`PERIODIC COMPREHENSIVE HEALTH ASSESSMENT\`), or a risk (\`FAMILY HISTORY OF COLON CANCER\`); what was ordered is \`lab_tests[]\`, or \`actions[]\`, or when both are empty only
 \`displaying_name\` (\`title_name\` is just the kind, such as a specialist consultation).
 \`diagnosis_number\` is Maccabi's own code, not an ICD code (ICD-9 or ICD-10), and \`type_code\` and
-\`sub_type_code\` are Maccabi's referral types, not CPT codes, even where a number looks like one.
+\`sub_type_code\` are Maccabi's referral types, not CPT codes, even where a number looks like one; in \`actions[]\`,
+\`action_number\` is Maccabi's own number too, and \`cpt_code\` is usually empty.
 \`chronic_medications[]\` is the member's chronic drug list on the referral's day.`,
   },
   {
