@@ -184,17 +184,18 @@ function noticeView(): Child[] {
   return [
     status('Before you start'),
     h('h2', {}, 'How the export works'),
-    // What it does. The others are one line each: a second would take the view past the popup's 600px.
+    // What it does. The others are one line each: one more line would take the view past the popup's 600px.
     h('ul', { class: 'points' },
       h('li', {}, h('strong', {}, 'Each export orders a fresh copy of your full medical file'),
         ', for your whole history: a wider range than the site’s own form offers. Maccabi texts you about it.' +
         ' A copy ordered today, or a recent one not yet exported, is reused.'),
-      h('li', {}, 'Everything stays on this computer, in one ZIP.'),
+      // What is read and where it goes, in the notice itself: the store's user data policy wants it here, before consent.
+      h('li', {}, 'It reads your medical records and profile from Maccabi Online into one ZIP on this computer,' +
+        ' and sends them nowhere else.'),
       h('li', {}, 'It keeps you logged in to Maccabi while it runs.')),
     note('warn', h('strong', {}, 'The new copy replaces the medical file now on the site.')),
     // What is asked of the member.
     h('ul', { class: 'points' },
-      h('li', {}, 'The ZIP holds sensitive health information.'),
       h('li', {}, 'Use it only for records you may legally access.')),
     // Pinned with the button, in case a larger font takes the text past the popup's height: what the click
     // agrees to must be in view when it is clicked.
