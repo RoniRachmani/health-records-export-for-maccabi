@@ -3,7 +3,7 @@ Its own license is in LICENSE, in the project's repository:
 https://github.com/RoniRachmani/health-records-export-for-maccabi
 
 
-fflate 0.8.3 (ZIP file creation)
+fflate 0.8.4 (ZIP file creation)
 https://github.com/101arrowz/fflate
 
 MIT License
@@ -29,7 +29,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-Vite 8.4.1 (module preload polyfill, added to the popup and offscreen pages by the build)
+Vite 8.4.2 (module preload polyfill, added to the popup and offscreen pages by the build)
 https://github.com/vitejs/vite
 
 MIT License
