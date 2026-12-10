@@ -13,6 +13,8 @@ Runbook for testing the unpacked development build (`dist-dev/`) against Maccabi
 Online with Chrome DevTools MCP (`chrome-devtools`) without exposing secrets or
 leaving staged health records behind.
 
+For a plain test run, use `npm run live` instead (CLAUDE.md).
+
 ## Prerequisites
 
 - Build/update `dist-dev/` before reloading:

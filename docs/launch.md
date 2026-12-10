@@ -112,82 +112,9 @@ and one listing view in four installs, which is a guess:
 
 How the log's rows were read on 29 October, so each Sunday reads them the same way. A row dated Sunday covers the days
 up to the Saturday before it, and its totals count from 14 October itself. Read only what the row needs: each place
-shows the whole account.
-
-**GoatCounter.** Open the dashboard for exactly the row's days, by the day:
-`https://maccabi-export.goatcounter.com/?period-start=2026-10-14&period-end=<Saturday>&daily=true`. The page's text
-shows only the period's total; the counts by day and hour are in the chart's `data-stats`, which the browser's console
-reads with:
-
-```js
-JSON.parse(document.querySelector('.widget-loaded[data-stats]').dataset.stats)
-  .map(d => `${d.day} ${d.daily} ${d.hourly.map((v, h) => v ? `${h}h×${v}` : '').filter(Boolean)}`)
-```
-
-Its hours are UTC: a post at 17:18 in Israel lands in the 14h slot (15h in winter time). Every referrer shows as
-"(unknown)", as [Measuring](#measuring) expects.
-
-The API gives the same counts without the browser. Its token is the "GoatCounter API" item in 1Password
-(`GOATCOUNTER_API_KEY` in `.env.tpl`), and the dates must be full timestamps (a bare date is refused with an error page):
-
-```sh
-op run --env-file=.env.tpl -- sh -c 'curl -s -H "Authorization: Bearer $GOATCOUNTER_API_KEY" \
-  "https://maccabi-export.goatcounter.com/api/v0/stats/total?start=2026-10-14T00:00:00Z&end=<Saturday>T23:59:59Z"' \
-  | jq -r '"total \(.total)", (.stats[] | "\(.day) \(.daily)")'
-```
-
-**GitHub**, with `gh` (the traffic needs push access, and keeps 14 days only):
-
-```sh
-R=RoniRachmani/health-records-export-for-maccabi
-gh api repos/$R --jq .stargazers_count
-gh api repos/$R/stargazers -H "Accept: application/vnd.github.star+json" --jq '.[].starred_at'
-gh api repos/$R/traffic/views --jq '.views[] | "\(.timestamp[:10]) \(.count) views, \(.uniques) people"'
-gh api repos/$R/traffic/popular/referrers --jq '.[] | "\(.referrer) \(.count)/\(.uniques)"'
-```
-
-**The store**, through the Chrome Web Store API (V2), which returns the dashboard's own numbers: it gave the 18 and
-25 October rows exactly. It signs in as the service account
-`cws-publisher@hrem-chrome-web-store.iam.gserviceaccount.com` (Google Cloud project `hrem-chrome-web-store`, added on the
-dashboard's *Account* page), which the maintainer's gcloud sign-in impersonates, so there is no key to keep and nothing
-to open in a browser. Name the publisher in the path (`publishers/-` is refused), and keep the URL in braces: in zsh,
-`$I:queryMetrics` reads `:q` as a modifier and the call answers 404.
-
-```sh
-T=$(gcloud auth print-access-token --scopes=https://www.googleapis.com/auth/chromewebstore.readonly \
-  --impersonate-service-account=cws-publisher@hrem-chrome-web-store.iam.gserviceaccount.com)
-I=https://chromewebstore.googleapis.com/v2/publishers/e24b428f-1d4b-49ad-99fc-9c4b6e03eda8/items/lmjcbhajlnbpldofejcglcdclceampjp
-R='timeSpec.firstDate.year=2026&timeSpec.firstDate.month=10&timeSpec.firstDate.day=14&timeSpec.lastDate.year=2026&timeSpec.lastDate.month=<m>&timeSpec.lastDate.day=<Saturday>&pageSize=1000'
-m() { curl -s -H "Authorization: Bearer $T" "${I}:queryMetrics?${R}&$1" \
-  | jq -r '.metricRows[]? | "\(.date.month)-\(.date.day) \(.dimensionValues | join(",")) \([.metricValues[] | "\(.metric)=\(.value)"] | join(" "))"'; }
-m 'metrics=page-views&dimensions=utm-source'          # listing views by source; the rest are untagged
-m 'metrics=page-views'                                 # all listing views, by day
-m 'metrics=installs&metrics=uninstalls&dimensions=install-type'
-m 'metrics=installs&dimensions=country'
-m 'metrics=users-7d'                                   # read the row's Saturday
-curl -s -H "Authorization: Bearer $T" "${I}/ratingSummary"; curl -s -H "Authorization: Bearer $T" "${I}:fetchReviews"
-```
-
-Each call returns days, not totals, and leaves out days with nothing, so add them up from 14 October. One dimension per
-call; the others are `country`, `language`, `os`, `install-source`, `utm-medium` and `utm-campaign`. *Untagged* listing
-views are all of them less `site` and `github`, so they include the other sources (`chatgpt.com`, so far), which the
-note names. Installs are split by `install-type`: `from_webstore` is someone pressing *Add to Chrome*, and `other` is
-everything else. Since 30 October about 24 `other` installs a day come from Romania, which no member would be, so the
-column gives the two apart (`store / other`), and the 18 and 25 October rows' 10 and 23 were 5 + 5 and 11 + 12. The
-regions come from each user's account and can be wrong, but read them every week: an install from abroad that never
-shows in *Users* is not a member. `users-7d` is the dashboard's *Weekly users*; with `dimensions=country` it showed none of the Romanian installs on
-21 November (23 in Israel, 3 in the US), so they are not users.
-
-The API also uploads and submits a release ([CONTRIBUTING.md](../CONTRIBUTING.md)'s *Releasing*).
-The dashboard's Analytics pages show the same numbers for the last 30 days, if the API is ever down.
-
-**Google Analytics** (the store's property, `properties/558851850`) adds nothing the log needs: it sees only installs
-made from the listing page, and the API above already splits listing views by source. It is readable from here through
-gcloud's application-default sign-in with the "gcloud analytics" Desktop client in `hrem-chrome-web-store`
-(`~/.config/gcloud/hrem-analytics-client.json`, outside the repo; gcloud's own client is refused the Analytics scope),
-and it keeps two months.
-
-**Reviews** come from the same API: `ratingSummary` gives the count and the stars, and `fetchReviews` any written ones.
+shows the whole account. The commands, and what each source's numbers mean, are in [apis.md](apis.md): visits from
+GoatCounter, installs, users, listing views and reviews from the Chrome Web Store API, and stars and traffic from
+GitHub. Google Analytics adds nothing the log needs.
 
 ### Log
 

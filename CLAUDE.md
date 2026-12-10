@@ -49,6 +49,9 @@ npm run site-check -- frames .path scroll 10 375x812   # photograph one picture 
 npm run site-check -- styles save   # keep every computed style of the page, popup and store images; `-- styles` after a CSS change proves nothing moved
 ```
 
+Asked to run a test on the owner's account: start `npm run live` in a Terminal-panel tab (it signs itself in and
+orders nothing). Don't sign in through a browser with 1Password autofill; it fails on Maccabi's ID-first page.
+
 There is no linter or formatter configured; `typecheck` and `coverage` (the tests, and the floors in
 `vitest.config.ts`) are the whole gate you can run here, and CI adds `build` and `site-check -- popup` in its own Chrome. GitHub adds one more: CodeQL default setup
 scans pull requests and runs weekly, and it has no workflow file in the repo — it is configured in the
@@ -83,7 +86,7 @@ The secrets the scripts use (the Maccabi username and password, the ElevenLabs k
 never read, print or write a secret's value to disk (`npm run env` is for the unattended drift checkout only). If `op`
 or the plugin's `authenticate` fails, ask the owner to unlock 1Password and turn on Settings → Developer → "Integrate
 with 1Password CLI" and "Integrate with MCP clients"; don't change 1Password settings yourself.
-The Chrome Web Store API needs no secret: gcloud impersonates a service account (*Reading the numbers* in `docs/launch.md`).
+The Chrome Web Store API needs no secret: gcloud impersonates a service account (`docs/apis.md`, with GoatCounter's and GitHub's).
 
 ## Architecture
 
