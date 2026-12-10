@@ -136,6 +136,9 @@ describe('headless export', () => {
     dirs.push(dir);
     expect(() => refreshFolder(core, dir)).toThrow('generated README.md');
     const sink = folderSink(core, dir, '0.0.0');
+    sink.writeRootFiles(new Date().toISOString(), ['visits']);
+    // Nothing says whose records these are, so no signed-in member may refresh them.
+    expect(() => refreshFolder(core, dir)).toThrow('Could not tell whose records');
     await sink.putJson('test-results/list.json', { data: { tests: [{ member_id: '0' + MID }] } });
     sink.writeRootFiles(new Date().toISOString(), ['testResults']);
 

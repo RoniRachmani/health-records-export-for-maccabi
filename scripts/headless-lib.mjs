@@ -121,6 +121,11 @@ export function refreshFolder(core, dir) {
   const profileId = read('profile/member.json')?.id_number;
   const tests = profileId ? undefined : read('test-results/list.json')?.tests;
   const ids = profileId ? [profileId] : Array.isArray(tests) ? tests.map((test) => test?.member_id).filter(Boolean) : [];
+  // With nothing to compare, any account would pass and the refresh could mix two members' records: refuse instead.
+  if (!ids.length) {
+    throw new ExportMessage('Could not tell whose records are in this folder: it has no profile/member.json or test-results/list.json. '
+      + 'Refresh only an export that includes your details or test results.');
+  }
   /** @param {string} id */
   const normalize = (id) => id.trim().replace(/^0+(?=\d)/, '');
   /** @param {string | null} mid */

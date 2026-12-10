@@ -80,8 +80,9 @@ npm run export -- --refresh ~/health/maccabi-export-2026-12-01
 npm run export -- --all --refresh ~/health/maccabi-export-2026-12-01
 ```
 
-Use the same Maccabi account that made the export. The CLI rejects a mismatch when the saved profile or
-test list identifies the member. Section selection works as usual. The default refreshes test results and lab
+Use the same Maccabi account that made the export. The CLI reads the member from the saved profile, or else the
+test list, and rejects a mismatch. A folder with neither is refused before sign-in, since nothing in it says whose
+records it holds. Section selection works as usual. The default refreshes test results and lab
 histories, and `--all` checks every section the CLI collects.
 
 The collector checks Maccabi again and rewrites record JSON only when its content changes. It reuses documents
