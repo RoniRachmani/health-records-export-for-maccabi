@@ -257,6 +257,20 @@ function idleView(st: StateReply): Child[] {
       !st.tab.onMaccabi && !st.tab.onLogin && actions(actionButton('Open Maccabi Online', { type: 'openMaccabi' }, 'primary block')),
     ];
   }
+  // A family member on screen: the export would still save the logged-in member's records, so it says so and offers
+  // no Start until the site is back on them (the service worker refuses one too).
+  if (st.tab.otherMember) {
+    return [
+      accountRow(st),
+      devBanner(st),
+      h('h2', {}, 'Switch back to yourself first'),
+      h('p', { class: 'lead' }, 'Maccabi Online is showing a family member’s records. The export saves only the logged-in member’s own.'),
+      h('ol', { class: 'numbered' },
+        h('li', {}, 'On Maccabi Online, switch back to yourself.'),
+        h('li', {}, 'Click this extension’s icon again.')),
+      includedDetails(),
+    ];
+  }
   // The account line's green dot says it is ready: no pill between it and the heading.
   return [
     accountRow(st),

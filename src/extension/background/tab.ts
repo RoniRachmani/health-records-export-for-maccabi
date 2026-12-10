@@ -11,6 +11,11 @@ interface PageSnapshot {
   path: string;
   cookieMid: string | null;
   jwt: string | null;
+  /**
+   * The site shows another member than the signed-in one (a child or a parent picked in its family-member switcher;
+   * docs/members-and-hosts.md). Decided in the page, so no member id leaves it for this.
+   */
+  otherMember: boolean;
 }
 
 async function inTab<A extends unknown[], R>(tabId: number, func: (...args: A) => R | Promise<R>, args: A, timeoutMs = SCRIPT_TIMEOUT_MS): Promise<R> {
@@ -38,6 +43,16 @@ export function snapshotInPage(): PageSnapshot {
     path: location.pathname,
     cookieMid: (document.cookie.match(/cookie_sessionId_0_(\d+)/) || [])[1] || null,
     jwt: sessionStorage.getItem('token'),
+    otherMember: ((): boolean => {
+      try {
+        const c = JSON.parse(sessionStorage.getItem('customerData') || 'null');
+        const signedIn = c && c.logged_customer_info && c.logged_customer_info.member_id;
+        const onScreen = c && c.current_customer_info && c.current_customer_info.member_id;
+        return !!signedIn && !!onScreen && String(signedIn) !== String(onScreen);
+      } catch {
+        return false;
+      }
+    })(),
   };
 }
 
@@ -125,6 +140,11 @@ async function fetchMember(s: Session, timeoutMs: number): Promise<HttpResponse>
  * there is nothing for a reload to fix, and skipping it leaves the popup open -- Chrome closes a
  * popup when the tab under it navigates. Null whenever anything is off, and the caller reloads.
  */
+/** Whether the site shows a family member rather than the signed-in member, in the tab now. */
+export async function showsOtherMember(tabId: number): Promise<boolean> {
+  return (await snapshot(tabId)).otherMember;
+}
+
 async function reusableSession(tabId: number): Promise<Session | null> {
   const snap = await snapshot(tabId);
   if (snap.host !== new URL(MACCABI_ORIGIN).hostname || !/^\/sonline\//i.test(snap.path)) return null;
@@ -207,10 +227,11 @@ export async function tabInfo(tab: chrome.tabs.Tab | undefined, withName = false
   }
   if (!tab || tab.id === undefined || !tab.url || !tab.url.startsWith(MACCABI_ORIGIN + '/')) return { onMaccabi: false, loggedIn: false, tabId: tab?.id };
   try {
-    const s = sessionOf(await snapshot(tab.id));
+    const snap = await snapshot(tab.id);
+    const s = sessionOf(snap);
     const loggedIn = !!(s.mid && s.jwt);
     const name = loggedIn && withName ? await memberName(s) : undefined;
-    return { onMaccabi: true, loggedIn, tabId: tab.id, ...(name ? { name } : {}) };
+    return { onMaccabi: true, loggedIn, tabId: tab.id, ...(name ? { name } : {}), ...(loggedIn && snap.otherMember ? { otherMember: true } : {}) };
   } catch {
     return { onMaccabi: true, loggedIn: false, tabId: tab.id };
   }

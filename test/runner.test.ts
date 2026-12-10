@@ -21,6 +21,8 @@ const world = {
   orders: 0,
   order: { ordered: true, sent: true, to_date: '2026-10-26', from_date: '2016-10-26' } as OrderResult,
   session: MEMBER as Session | null,
+  /** The site shows a family member rather than the signed-in member. */
+  otherMember: false,
   visible: true,
   /** Whether the tab is there and in front, when a test needs more than `visible` says. */
   tabLook: undefined as (() => boolean) | undefined,
@@ -129,6 +131,7 @@ vi.mock('../src/extension/background/tab', () => ({
     world.path = new URL(url).pathname;
   },
   routedTransport: () => ({ fetch: async () => ({}), xhr: async () => ({}), pagePath: async () => '/sonline/' }),
+  showsOtherMember: async () => world.otherMember,
   snapshot: async () => ({ host: 'online.maccabi4u.co.il', path: world.path, cookieMid: null, jwt: 'jwt' }),
 }));
 
@@ -221,7 +224,7 @@ const collected = (list: readonly PlanStep[]) => list.filter((s) => !['openLegac
 
 beforeEach(() => {
   Object.assign(world, {
-    ran: [], step: {}, orders: 0, order: { ordered: true, sent: true, to_date: '2026-10-26', from_date: '2016-10-26' }, session: MEMBER,
+    ran: [], step: {}, orders: 0, order: { ordered: true, sent: true, to_date: '2026-10-26', from_date: '2016-10-26' }, session: MEMBER, otherMember: false,
     visible: true, tabLook: undefined, sessionLookups: 0, sessionUrls: [], sessionFor: undefined, tabUrl: 'https://online.maccabi4u.co.il/sonline/dashboard', navigations: [], path: '/sonline/', stagingCleared: 0, notices: [], downloads: 0, downloadItem: undefined, revoked: [],
     local: {}, sessionStore: {}, dead: false, dieOn: undefined, keptListed: false, alarms: {}, problemsCleared: [], earlier: [], earlierDay: undefined, waited: { ready: true }, waiting: undefined, filed: [],
   });
@@ -282,6 +285,19 @@ describe('a run', () => {
     world.local.run = { status: 'paused_session', next: 3, nextStep: PLAN[3], layout: FILE_LAYOUT } as RunState;
     const runner = await freshRunner();
     await expect(runner.start(TAB)).rejects.toThrow(/already in progress/);
+    expect(world.ran).toEqual([]);
+  });
+
+  it('refuses to start or resume while the site shows a family member, and stages nothing', async () => {
+    world.otherMember = true;
+    const runner = await freshRunner();
+    await expect(runner.start(TAB)).rejects.toThrow(/showing a family member/);
+    expect(world.ran).toEqual([]);
+    expect(world.stagingCleared).toBe(0);
+    expect(stored()).toBeUndefined();
+
+    world.local.run = { status: 'paused_session', next: 3, nextStep: PLAN[3], layout: FILE_LAYOUT } as RunState;
+    await expect((await freshRunner()).resume(TAB)).rejects.toThrow(/showing a family member/);
     expect(world.ran).toEqual([]);
   });
 

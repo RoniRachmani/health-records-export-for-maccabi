@@ -70,7 +70,7 @@ function page(): Context & { calls: string[] } {
 const RUNS: Record<string, { args: unknown[]; expect: (result: unknown, ctx: Context & { calls: string[] }) => void }> = {
   snapshotInPage: {
     args: [],
-    expect: (r) => expect(r).toEqual({ host: 'online.maccabi4u.co.il', path: '/sonline/dashboard', cookieMid: '123456789', jwt: 'jwt' }),
+    expect: (r) => expect(r).toEqual({ host: 'online.maccabi4u.co.il', path: '/sonline/dashboard', cookieMid: '123456789', jwt: 'jwt', otherMember: false }),
   },
   clearTokenInPage: { args: [], expect: (_, ctx) => expect(ctx.sessionStorage.getItem('token')).toBeNull() },
   activityInPage: { args: [], expect: (_, ctx) => expect(ctx.calls).toEqual(['resetActive', 'closedialog']) },
@@ -100,6 +100,23 @@ describe('the functions run in the tab', () => {
       RUNS[name].expect(result, ctx);
     });
   }
+
+  it('snapshotInPage tells a family member on screen from the member, and an unreadable customerData from either', async () => {
+    const code = await source('snapshotInPage');
+    const otherMember = async (customerData: string | null) => {
+      const ctx = page();
+      if (customerData !== null) ctx.sessionStorage.setItem('customerData', customerData);
+      const fn = runInContext('(' + code + ')', ctx) as () => { otherMember: boolean };
+      return fn().otherMember;
+    };
+    const data = (signedIn: unknown, onScreen: unknown) =>
+      JSON.stringify({ logged_customer_info: { member_id: signedIn }, current_customer_info: { member_id: onScreen } });
+    expect(await otherMember(data(123456789, 987654321))).toBe(true);
+    expect(await otherMember(data(123456789, '123456789'))).toBe(false);
+    expect(await otherMember(JSON.stringify({ logged_customer_info: { member_id: 123456789 } }))).toBe(false);
+    expect(await otherMember('not json')).toBe(false);
+    expect(await otherMember(null)).toBe(false);
+  });
 
   it('would catch one that reaches into the module', async () => {
     const leaky = await source('leaky', 'const LIMIT = 1;\nfunction leaky(): number {\n  return LIMIT;\n}\n');

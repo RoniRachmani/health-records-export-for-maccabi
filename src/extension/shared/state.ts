@@ -202,6 +202,8 @@ export interface TabInfo {
   tabId?: number;
   /** The logged-in member's first name, for the idle view; missing when it could not be read. */
   name?: string;
+  /** The site shows a family member, not the logged-in member, whose records alone the export saves. */
+  otherMember?: boolean;
 }
 
 export type Request =

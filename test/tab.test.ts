@@ -11,6 +11,7 @@ import {
   keepSessionAlive,
   navigate,
   routedTransport,
+  showsOtherMember,
   tabInfo,
   tabTransport,
 } from '../src/extension/background/tab';
@@ -26,7 +27,7 @@ function jwt(claims: Record<string, unknown>): string {
 const freshJwt = () => jwt({ mem_id: MID, gender: 'F', exp: Date.now() / 1000 + 10 * 3600 });
 
 /** The fake tab's page, and what the fake Chrome was asked. Reset before each test. */
-let page: { host: string; path: string; cookieMid: string | null; jwt: string | null };
+let page: { host: string; path: string; cookieMid: string | null; jwt: string | null; otherMember: boolean };
 let world: {
   /** Where tabs.update sends the tab: the path it ends up on (a redirect), or a thrown error (a closed tab). */
   land: (url: string) => string | Error;
@@ -48,7 +49,7 @@ let world: {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  page = { host: HOST, path: '/sonline/dashboard/', cookieMid: MID, jwt: freshJwt() };
+  page = { host: HOST, path: '/sonline/dashboard/', cookieMid: MID, jwt: freshJwt(), otherMember: false };
   world = {
     land: (url) => new URL(url).pathname,
     tokenAfter: 0,
@@ -220,6 +221,16 @@ describe('tabInfo()', () => {
     expect(await tabInfo(tab)).toEqual({ onMaccabi: true, loggedIn: false, tabId: TAB });
     world.responds = false;
     expect(await settle(tabInfo(tab))).toEqual({ onMaccabi: true, loggedIn: false, tabId: TAB });
+  });
+
+  it('says when the site shows a family member, only while logged in', async () => {
+    const tab = { id: TAB, url: 'https://' + HOST + '/sonline/dashboard/' } as chrome.tabs.Tab;
+    page.otherMember = true;
+    expect(await tabInfo(tab)).toEqual({ onMaccabi: true, loggedIn: true, tabId: TAB, otherMember: true });
+    expect(await showsOtherMember(TAB)).toBe(true);
+    page.jwt = null;
+    page.path = '/online/x/';
+    expect(await tabInfo(tab)).toEqual({ onMaccabi: true, loggedIn: false, tabId: TAB });
   });
 
   it('recognizes Maccabi’s sign-in page without running scripts in it, and leaves other external pages as not on Maccabi', async () => {

@@ -303,7 +303,7 @@ When the member opens the popup, reads the current tab's address to tell whether
 
 ```
 Runs short functions in the Maccabi Online tab the member is logged in on, and only there. The functions do three things:
-1. Read the site's session token so the extension can make requests as the logged-in member. When the token is stale, they clear it so that the site issues a new one.
+1. Read the site's session token so the extension can make requests as the logged-in member. When the token is stale, they clear it so that the site issues a new one. They also tell whether the site is showing a family member instead of the logged-in member, so that an export doesn't start then; only that yes or no leaves the page.
 2. Send the few requests that the site accepts only from its own pages: the legacy medical-file services and the medical file order.
 3. While an export runs, dispatch a mousedown event on the page every 4 minutes. Maccabi Healthcare Services logs members out after 6 minutes without a click or keypress, and an export can run for up to 35 minutes without user input. The member is told about this before the first export, and it stops as soon as the export ends.
 ```

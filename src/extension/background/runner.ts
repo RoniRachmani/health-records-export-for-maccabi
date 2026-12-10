@@ -18,7 +18,7 @@ import { EXPORT_ERRORS, exportErrors, exportReadme, INSTRUCTION_POINTERS, type E
 import { callOffscreen, closeOffscreen, offscreenHtml, revokeBlob } from './offscreenClient';
 import { capturingTransport, rawDumpOn } from './rawDump';
 import { recordingTransport, shapesOn } from './shapeDump';
-import { currentRoutes, currentSession, extensionFetch, isVisible, keepSessionAlive, navigate, routedTransport, snapshot } from './tab';
+import { currentRoutes, currentSession, extensionFetch, isVisible, keepSessionAlive, navigate, routedTransport, showsOtherMember, snapshot } from './tab';
 import { updateBadge, notify } from './ui';
 
 const HEARTBEAT = 'hrem-heartbeat';
@@ -37,6 +37,8 @@ let expiryAt = -1;
 /** Wakes whatever the run is sleeping on, so Cancel does not sit through a long wait. */
 const sleepers = new Set<() => void>();
 
+const OTHER_MEMBER_MESSAGE =
+  'Maccabi Online is showing a family member. The export saves only your own records: switch back to yourself on the site first.';
 const OLD_VERSION_MESSAGE =
   'An earlier version of the extension started this export, so it can’t be continued. Delete its files and start a new export.';
 
@@ -171,6 +173,9 @@ async function loggedInSession(tabId: number): Promise<{ session: Session; retur
   const onSonline = new URL(tab.url).pathname.startsWith('/sonline/');
   const session = await currentSession(tabId, onSonline ? tab.url : SONLINE_PAGE, true);
   if (!session) throw new UserError('Log in to Maccabi Online in this tab first.');
+  // Requests go out as the signed-in member, but the legacy pages run on the site's own session, which may answer for
+  // whoever is on screen: rather than risk mixing a family member's records into the export, wait until it is back.
+  if (await showsOtherMember(tabId)) throw new UserError(OTHER_MEMBER_MESSAGE);
   return { session, returnUrl: sonlineReturnUrl(tab.url) };
 }
 

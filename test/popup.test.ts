@@ -237,6 +237,16 @@ describe('popup', () => {
     expect(sent.map((m) => m.type)).toContain('start');
   });
 
+  it('offers no Start while the site shows a family member, and says how to come back', async () => {
+    await openPopup({ run: null, tab: { ...tab, otherMember: true } });
+    expect(document.querySelector('h2')?.textContent).toBe('Switch back to yourself first');
+    expect(document.querySelector('.lead')?.textContent).toContain('saves only the logged-in member’s own');
+    expect([...document.querySelectorAll('.numbered li')].map((li) => li.textContent)).toEqual([
+      'On Maccabi Online, switch back to yourself.', 'Click this extension’s icon again.']);
+    expect(document.querySelectorAll('button')).toHaveLength(0);
+    expect(document.querySelector('details.more')).not.toBeNull();
+  });
+
   it('offers Save now beside Cancel while the file is prepared, and sends it', async () => {
     await openPopup({ run: running(), tab });
     expect(document.body.textContent).not.toContain('Save now');

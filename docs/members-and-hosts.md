@@ -23,4 +23,9 @@ uses. Checked 2026-11-22 on a live account.
 - Menu lists `family_data.family_members` and `authorization_to_account.accounts` (caregiver access). Hidden if you're
   the only member.
 - The site compares the signed-in member's ID with the on-screen one to know you're viewing someone else.
+- The extension does the same in the page (`snapshotInPage`'s `otherMember`, from `customerData`; only the yes or no
+  leaves the page). While it is yes, the popup offers no Start and `start`/`resume` refuse: requests go out as the
+  signed-in member, but the legacy pages run on the site's own session and may answer for whoever is on screen, so one
+  export could mix two members. The no-browser sign-in stops on the same mismatch (`DEPENDENT_SELECTED`). Exporting a
+  family member's records instead is issue #41.
 - Screens: `ImpersonationAdultPage`, `ImpersonationMinorPage`, `ImpersonationToTakenCareAccount`.
