@@ -18,7 +18,7 @@ How to add, check or trim an entry is in the [keeping-sources skill](../.agents/
 - **A referral's `type_code` and `sub_type_code` are no CPT codes**, after the Ministry's medical-service codes
   ([Israeli FHIR](#israeli-fhir)); commit 730ab10, `src/extension/shared/readme.ts`.
 - **The no-browser sign-in and the session's hour** follow maccabi-health ([maccabi-health](#maccabi-health));
-  CONTRIBUTING.md, *An export from the terminal*.
+  [Terminal export](cli.md#without-a-browser).
 - **The last line of Maccabi's SMS texts** is the WICG's origin-bound code format ([How the site works](#how-the-site-works));
   [sms.md](sms.md).
 - **Why the export exists**: the AI assistants' health features reach U.S. providers only
@@ -357,7 +357,7 @@ them. *Checked* 10 December 2026.
 - [orenyomtov/maccabi-health](https://github.com/orenyomtov/maccabi-health): your Maccabi records through a command line,
   an MCP connector or an SDK. *Studied* and tested: on 27 September 2026 every request it makes was mapped into
   [other-endpoints.json](endpoints/other-endpoints.json), and its imaging-viewer chain into
-  [MedDream-endpoints.json](endpoints/MedDream-endpoints.json). Cited in [CONTRIBUTING.md](../CONTRIBUTING.md),
+  [MedDream-endpoints.json](endpoints/MedDream-endpoints.json). Cited in [the terminal export guide](cli.md),
   [positioning.md](positioning.md), `scripts/maccabi-session.mjs` and `docs/endpoints/`. Read in it: AUTH.md and
   SESSION-LIFETIME.md, the sign-in chain and the session's hour this project's no-browser sign-in follows; its issues;
   its imaging-viewer reader; and its listing on Glama. Two of its findings didn't hold live: an ended session answers

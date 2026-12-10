@@ -11,6 +11,7 @@ and [CONTRIBUTING.md](../CONTRIBUTING.md), for contributors.
 | [sms.md](sms.md) | The texts Maccabi sends (the sign-in code, the medical file being ready), what sets each off and what never does | You touch the order or a sign-in |
 | [members-and-hosts.md](members-and-hosts.md) | Whose records the site shows (the signed-in member, the one on screen), the call-centre host and the family-member switcher | You change how a run finds the member, or which hosts it uses |
 | [endpoints/](endpoints/) | Every request this repo sends: `endpoints.json` (the collector's, with the file each produces) and `scripts-endpoints.json` (the terminal scripts' own). `shapes.json` (written by `npm run live -- --shapes`) holds the field names and types the site answers with, and `shapes.test.ts` holds the fake site to it. `scan-baseline.json`, `other-endpoints.json` and `MedDream-endpoints.json` serve the endpoint scan ([its README](../tools/endpoint-scan/README.md)) | You add or change a request. `endpoints.test.ts` fails on one that is missing |
+| [cli.md](cli.md) | Commands, sign-in modes, and output and rerun behavior for the internal terminal exporter | You export records from a checkout to check the collector |
 | [releases/](releases/) | Each GitHub release's notes, `<version>.md`, which the *Release* workflow publishes | You release a version |
 
 ## For members, and the store

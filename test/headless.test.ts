@@ -12,7 +12,8 @@ import * as core from '../src/cli/index';
 import { EXPORT_ERRORS, INSTRUCTION_POINTERS } from '../src/extension/shared/readme';
 import { FILE_LAYOUT } from '../src/extension/shared/state';
 import { TAB_FETCH_TIMEOUT_MS } from '../src/extension/background/tab';
-import { folderSink, keepAlive, pageTransport, sessionOf, SINK_STATE } from '../scripts/headless-lib.mjs';
+import { folderSink, keepAlive, pageTransport, refreshFolder, sessionOf, SINK_STATE } from '../scripts/headless-lib.mjs';
+import { exportOptions, phoneLabel } from '../scripts/headless-console.mjs';
 import { fakeMaccabi, htmlParser, MID } from './fakes';
 
 /** A page whose evaluate runs the expression as the browser would, with fetch and XMLHttpRequest answered by routes. */
@@ -60,6 +61,23 @@ const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
 
 describe('headless export', () => {
+  it('validates option values and conflicts while keeping the browser flag alias', () => {
+    expect(exportOptions(['--keep-browser']).keep).toBe(true);
+    expect(exportOptions(['--keep']).keep).toBe(true);
+    expect(exportOptions(['--steps', 'visits, referrals']).steps).toEqual(['visits', 'referrals']);
+    expect(exportOptions(['--refresh', 'export folder']).steps).toEqual(['testResults']);
+    expect(exportOptions(['--no-browser', '--sms', '--phone', '2']).phone).toBe(2);
+    expect(() => exportOptions(['--refersh'])).toThrow('Unknown option');
+    expect(() => exportOptions(['--out', '--keep'])).toThrow('--out');
+    expect(() => exportOptions(['--steps', ',,'])).toThrow('comma-separated');
+    expect(() => exportOptions(['--all', '--steps', 'visits'])).toThrow('Choose either --all or --steps');
+    expect(() => exportOptions(['--refresh', 'export', '--out', '.'])).toThrow('Choose either --refresh or --out');
+    expect(() => exportOptions(['--sms'])).toThrow('--sms requires --no-browser');
+    expect(() => exportOptions(['--phone', '2'])).toThrow('--phone requires --sms');
+    expect(() => exportOptions(['--no-browser', '--sms', '--phone', '0'])).toThrow('1 or higher');
+    expect(phoneLabel('052-0000039')).toBe('number ending in 39');
+  });
+
   it('runs the test-results step through the page transport and the folder sink, and writes the root files', async () => {
     const { routes } = fakeMaccabi();
     const jwt = 'h.' + btoa(JSON.stringify({ mem_id: MID, gender: 'F' })).replace(/=+$/, '') + '.s';
@@ -86,10 +104,11 @@ describe('headless export', () => {
     expect(readFileSync(join(dir, 'test-results/files', pdfs[0])).subarray(0, 5).toString()).toBe('%PDF-');
     expect(sink.problems).toEqual([]);
 
-    const { files: counts, errors } = sink.writeRootFiles(new Date().toISOString(), ['testResults']);
+    const { files: counts, errors, changes } = sink.writeRootFiles(new Date().toISOString(), ['testResults']);
     expect(errors).toEqual([]);
     const onDisk = (d: string): number => readdirSync(d).reduce((n, f) => n + (statSync(join(d, f)).isDirectory() ? onDisk(join(d, f)) : 1), 0);
     expect(counts).toEqual({ 'test-results': onDisk(join(dir, 'test-results')) });
+    expect(changes).toEqual({ added: counts['test-results'], updated: 0, existing: 0 });
     const readme = readFileSync(join(dir, 'README.md'), 'utf8');
     expect(readme).toContain('version 0.0.0 (headless-export), file layout ' + FILE_LAYOUT);
     expect(readme).toContain('`test-results/`');
@@ -101,11 +120,32 @@ describe('headless export', () => {
     expect(JSON.parse(readFileSync(join(dir, EXPORT_ERRORS), 'utf8'))).toEqual([]);
     expect(readFileSync(join(dir, 'CLAUDE.md'), 'utf8')).toBe(INSTRUCTION_POINTERS['CLAUDE.md']);
 
-    // A second run into the same folder changes nothing and asks for no document again.
-    const c2 = new Collector({ transport: pageTransport(page, core), sink: folderSink(core, dir, '0.0.0'), html: htmlParser(), clock: { now: () => Date.now(), sleep: async () => {} } }, session!);
+    // A refresh into the same folder changes nothing and asks for no document again.
+    refreshFolder(core, dir)(session!.mid);
+    const refresh = folderSink(core, dir, '0.0.0', true);
+    const c2 = new Collector({ transport: pageTransport(page, core), sink: refresh, html: htmlParser(), clock: { now: () => Date.now(), sleep: async () => {} } }, session!);
     await runStep(c2, newCtx(), 'testResults');
     // Documents already there are not asked for (pdfIfMissing returns before the sink), so the log is JSON only, all unchanged.
     expect(new Set(c2.log.map(([, r]) => r))).toEqual(new Set(['unchanged']));
+    expect(refresh.writeRootFiles(new Date().toISOString(), ['testResults']).changes)
+      .toEqual({ added: 0, updated: 0, existing: counts['test-results'] });
+  });
+
+  it('validates a refresh target and checks the member from saved records when available', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hrem-headless-'));
+    dirs.push(dir);
+    expect(() => refreshFolder(core, dir)).toThrow('generated README.md');
+    const sink = folderSink(core, dir, '0.0.0');
+    await sink.putJson('test-results/list.json', { data: { tests: [{ member_id: '0' + MID }] } });
+    sink.writeRootFiles(new Date().toISOString(), ['testResults']);
+
+    const checkMember = refreshFolder(core, dir);
+    expect(() => checkMember(MID)).not.toThrow();
+    expect(() => checkMember('99999')).toThrow('does not match');
+
+    const readme = join(dir, 'README.md');
+    writeFileSync(readme, readFileSync(readme, 'utf8').replace('file layout ' + FILE_LAYOUT, 'file layout 0'));
+    expect(() => refreshFolder(core, dir)).toThrow('file layout ' + FILE_LAYOUT);
   });
 
   it('brings a redirect, a failure and an XHR back the way the extension does', async () => {
@@ -139,6 +179,23 @@ describe('headless export', () => {
     expect(readme).toMatch(/This export has no `visit-summaries\/` because collecting it failed/);
     expect(readme).toMatch(/This export has no `profile\/`.* they were not collected in this run/);
     expect(readme).not.toContain('nothing on record for');
+  });
+
+  it('keeps prior errors for skipped sections and clears errors for the refreshed sections', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'hrem-headless-'));
+    dirs.push(dir);
+    const initial = folderSink(core, dir, '0.0.0');
+    const at = '2026-09-18T07:00:00.000Z';
+    initial.setStep('visits');
+    await initial.problem({ where: 'visits', what: 'visits failed', at });
+    initial.setStep('testResults');
+    await initial.problem({ where: 'test-results', what: 'tests failed', at });
+    initial.writeRootFiles(at, ['visits', 'testResults']);
+
+    const refreshed = folderSink(core, dir, '0.0.0', true);
+    const { errors, retainedProblems } = refreshed.writeRootFiles(at, ['testResults']);
+    expect(errors).toEqual([{ folders: ['visit-summaries'], step: 'visits', where: 'visits', what: 'visits failed', at }]);
+    expect(retainedProblems).toBe(1);
   });
 
   it('remembers across runs which documents were copies, and never keeps a file cut off mid-write', async () => {

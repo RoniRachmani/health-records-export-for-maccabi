@@ -32,18 +32,21 @@ const REPLY_MS = 30_000;
 /** How long op may wait for the 1Password app (unlocked, and the CLI allowed): a run nobody is at must not hang on it. */
 const OP_TIMEOUT_MS = 120_000;
 
-const NO_OP = 'The 1Password CLI (op) is not installed: brew install 1password-cli, then turn on '
-  + '"Integrate with 1Password CLI" in the 1Password app (Settings > Developer).';
+const NO_OP = 'Install the 1Password CLI (op), then turn on Integrate with 1Password CLI in Settings > Developer.';
+const CHECK_OP = 'Unlock 1Password and check Settings > Developer > Integrate with 1Password CLI.';
+
+/** The message contains only setup instructions and field names. */
+export class MaccabiBrowserError extends Error {}
 
 /** A secret reference's value; anything else is taken as the value itself (as `op run` passes it). */
 function resolve(name) {
   const value = /** @type {string} */ (process.env[name]);
   if (!value.startsWith('op://')) return value;
   try {
-    return execFileSync('op', ['read', '--no-newline', value], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'inherit'], timeout: OP_TIMEOUT_MS });
+    return execFileSync('op', ['read', '--no-newline', value], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'pipe'], timeout: OP_TIMEOUT_MS });
   } catch (e) {
-    if (e.code === 'ENOENT') throw new Error(NO_OP);
-    throw new Error(`op could not read ${name} (${value}).`);
+    if (e.code === 'ENOENT') throw new MaccabiBrowserError(NO_OP);
+    throw new MaccabiBrowserError(`1Password could not read ${name}. ${CHECK_OP} Check the reference in .env.`);
   }
 }
 
@@ -53,12 +56,12 @@ function opItem() {
   try {
     out = execFileSync('op', ['item', 'get', ITEM, '--format', 'json', '--reveal'], {
       encoding: 'utf8',
-      stdio: ['inherit', 'pipe', 'inherit'],
+      stdio: ['inherit', 'pipe', 'pipe'],
       timeout: OP_TIMEOUT_MS,
     });
   } catch (e) {
-    if (e.code === 'ENOENT') throw new Error(NO_OP);
-    throw new Error(`op could not read the 1Password item "${ITEM}"; set MACCABI_USERNAME and MACCABI_PASSWORD in .env, or MACCABI_OP_ITEM.`);
+    if (e.code === 'ENOENT') throw new MaccabiBrowserError(NO_OP);
+    throw new MaccabiBrowserError(`1Password could not read the Maccabi item. ${CHECK_OP} Check MACCABI_OP_ITEM.`);
   }
   const fields = JSON.parse(out).fields || [];
   return { username: fields.find((f) => f.purpose === 'USERNAME')?.value, password: fields.find((f) => f.purpose === 'PASSWORD')?.value };
@@ -70,8 +73,8 @@ export function credentials() {
     return { username: resolve('MACCABI_USERNAME'), password: resolve('MACCABI_PASSWORD') };
   }
   const { username, password } = opItem();
-  if (!username) throw new Error(`The 1Password item "${ITEM}" has no username.`);
-  if (!password) throw new Error(`No password: set MACCABI_PASSWORD in .env, or add one to the 1Password item "${ITEM}". Without one, sign in by SMS: npm run export -- --no-browser --sms.`);
+  if (!username) throw new MaccabiBrowserError('Add the Maccabi ID to the 1Password item or set MACCABI_USERNAME.');
+  if (!password) throw new MaccabiBrowserError('Add a password to the 1Password item or set MACCABI_PASSWORD. For SMS, run npm run export -- --no-browser --sms.');
   return { username, password };
 }
 
@@ -83,7 +86,7 @@ export function credentials() {
 export function idNumber() {
   if (process.env.MACCABI_USERNAME) return resolve('MACCABI_USERNAME');
   const { username } = opItem();
-  if (!username) throw new Error(`The 1Password item "${ITEM}" has no username; set MACCABI_USERNAME in .env, or MACCABI_OP_ITEM.`);
+  if (!username) throw new MaccabiBrowserError('Add the Maccabi ID to the 1Password item or set MACCABI_USERNAME.');
   return username;
 }
 
@@ -97,7 +100,7 @@ export function idNumber() {
  */
 export async function openBrowser({ startUrl = START, extension = null, keep = false } = {}) {
   const exe = BROWSERS.find(isFile);
-  if (!exe) throw new Error('No Chrome, Chromium or Edge found; set CHROME_PATH.');
+  if (!exe) throw new MaccabiBrowserError('No Chrome, Chromium, or Edge found. Set CHROME_PATH to the browser executable.');
   mkdirSync(PROFILE, { recursive: true });
   const browser = spawn(exe, [
     '--remote-debugging-port=0',
@@ -208,8 +211,8 @@ const PAGE_SHAPE = inPage(`
   return { at: location.host + location.pathname, inputs, frames };
 `);
 
-/** Signs in if the page asks for it; returns when the page is on /sonline/ with a token. */
-export async function signIn(page) {
+/** Signs in if the page asks for it. Returns when the page is on /sonline/ with a token. */
+export async function signIn(page, { diagnostics = true } = {}) {
   const until = Date.now() + SIGN_IN_WAIT_MS;
   let creds;
   const done = new Set(); // each page is answered once: nothing is submitted twice
@@ -222,20 +225,20 @@ export async function signIn(page) {
     if (stage !== 'other' && !done.has(stage)) {
       creds ||= credentials();
       if (stage === 'id') {
-        if (!(await page.probe(FOCUS_ID, false))) throw new Error('Found the ID page but could not focus its field.');
+        if (!(await page.probe(FOCUS_ID, false))) throw new MaccabiBrowserError('Could not use the ID field. Check the Maccabi sign-in page in the browser.');
         await page.insertText(creds.username);
         if (!(await page.probe(clickText(CONTINUE), false))) await page.pressEnter();
-        console.log('Sign-in: entered the ID number.');
+        if (diagnostics) console.log('Sign-in: entered the ID number.');
       } else if (stage === 'choose') {
         await page.probe(clickText(WITH_PASSWORD), false);
-        console.log('Sign-in: chose to sign in with a password.');
+        if (diagnostics) console.log('Sign-in: chose to sign in with a password.');
       } else if (stage === 'password') {
         if (await page.probe(ID_BEFORE_PASSWORD_EMPTY, false)) await page.insertText(creds.username);
         // As on the ID page: typed only into its own field, never into whatever happens to have the focus.
-        if (!(await page.probe(FOCUS_PASSWORD, false))) throw new Error('Found the password page but could not focus its field.');
+        if (!(await page.probe(FOCUS_PASSWORD, false))) throw new MaccabiBrowserError('Could not use the password field. Check the Maccabi sign-in page in the browser.');
         await page.insertText(creds.password);
         if (!(await page.probe(clickText(CONTINUE), false))) await page.pressEnter();
-        console.log('Sign-in: entered the password; waiting for the site.');
+        if (diagnostics) console.log('Sign-in: entered the password; waiting for the site.');
       }
       done.add(stage);
       lastChange = Date.now();
@@ -247,13 +250,12 @@ export async function signIn(page) {
         redirected = true;
       }
     } else if (!hinted && Date.now() - lastChange > 20_000) {
-      console.log('Sign-in is not moving. If the site asks for anything more, answer it in the browser window; '
-        + 'nothing already entered is submitted again.');
+      console.log('Still waiting for Maccabi sign-in. Check the browser for any prompts.');
       // Shape only: the address without its query, counts of inputs, and the hosts of frames.
-      console.log('  page: ' + JSON.stringify(await page.probe(PAGE_SHAPE, null)));
+      if (diagnostics) console.log('  page: ' + JSON.stringify(await page.probe(PAGE_SHAPE, null)));
       hinted = true;
     }
     await sleep(1000);
   }
-  throw new Error('Not signed in after ' + SIGN_IN_WAIT_MS / 60_000 + ' minutes.');
+  throw new MaccabiBrowserError('Maccabi sign-in did not finish within ' + SIGN_IN_WAIT_MS / 60_000 + ' minutes. Check the sign-in page before rerunning.');
 }

@@ -7,7 +7,7 @@ documents is for.
 [Pull requests](#pull-requests) · [Setup](#setup) · [How a run works](#how-a-run-works) · [The look](#the-look) ·
 [Driving a run from the console](#driving-a-run-from-the-console) ·
 [A live run from the terminal](#a-live-run-from-the-terminal) ·
-[An export from the terminal](#an-export-from-the-terminal-without-the-extension) ·
+[Terminal export guide](docs/cli.md) ·
 [A weekly drift check](#a-weekly-drift-check) ·
 [Finding what the export could add](#finding-what-the-export-could-add) · [Releasing](#releasing) ·
 [Ground rules](#ground-rules)
@@ -198,6 +198,8 @@ files collected per folder and the time and requests of each step and part (the 
 | `--dates` | Prints the listed medical file's status and dates, and `LAST_ORDER`, and runs nothing. |
 | `--screenshots` | Photographs the popup before the start and at every step, into `.cache/live-screenshots/` (gitignored, since the problems it lists come from your records). It opens the toolbar popup itself, so leave the browser window in front while it runs. |
 
+### 1Password setup
+
 The username and password come from 1Password through its CLI (`brew install 1password-cli`, then
 *Settings > Developer > Integrate with 1Password CLI* in the app), and only when the page asks for them. Put
 their secret references in `.env` (gitignored), so the file says where the credentials are and never holds them:
@@ -221,6 +223,8 @@ script retrying a wrong password is how an account gets locked. The browser prof
 reused: every new sign-in ends your other sessions. Branded Chrome ignores `--load-extension`; there, load
 `dist-dev/` by hand once in that profile, and the script says so when it finds no extension answering.
 
+### Diagnose a live run
+
 If Maccabi Online answers with its own *403 Forbidden* page and a Transaction ID, it is refusing your network's
 address, not your account: a clean browser on the same network gets the same page. Don't retry it and don't route
 around it (a VPN, another network). Stop, wait (one block lifted within a day), check the site in your everyday
@@ -236,72 +240,7 @@ moved. Read the printed differences as the first sign of a change on the site, a
 
 ## An export from the terminal, without the extension
 
-The live run above, this export (with or without a browser) and the endpoint scan below are internal research tools:
-see [Ground rules](#ground-rules).
-
-`npm run export` makes an export with no extension installed: it opens the same browser and signs in the same way as
-`npm run live` (the profile, `.env` and 1Password references above), then runs the collector in Node — `src/core/`
-bundled for it into `dist-cli/` — with the requests sent from inside the Maccabi Online page, as the extension sends
-them from the tab (by the same functions: the script evaluates the source of `fetchInPage` and the others in `tab.ts`),
-and writes the folder the ZIP would hold into `./maccabi-export-<today>/`, root files included: the `README.md`,
-`CLAUDE.md`, `AGENTS.md` and `export-errors.json` of a popup export. A run of only some sections says so in its
-`README.md`: the sections it left out were not collected, which is not the site having nothing on record for them.
-
-```sh
-npm run export                          # test results and lab histories: about a minute, and nothing on the account changes
-npm run export -- --all                 # every section the extension collects
-npm run export -- --steps visits,referrals   # just those (the names in STEPS, src/core/steps.ts), in the run's order
-npm run export -- --out ~/health        # the folder goes under that directory; --keep leaves the browser open
-```
-
-It never orders the medical file — the one request that changes anything, and what makes Maccabi send an SMS — so
-`--all` takes the medical file already on the site, if there is one. A step that reads from another brings it along
-(`STEP_NEEDS`: the vaccination details need the birth date in the member record). A rerun into the same folder
-rewrites only the JSON that changed and asks for no document it already has, which is what Resume does for a popup
-run; the documents it found to be copies of another are remembered in `.export-state.json`, the one file in the
-folder that is the script's and not the export's. A run that is stopped (an ended session, a 429, a page that will not
-open) keeps what it collected and still writes the root files, with the stop filed against the step it happened in.
-Like the popup, it ends the member's other Maccabi sessions when it has to sign in, and a wrong password is never
-resubmitted. It is a tool for working on the collector; the popup is the way to export. `scripts/headless-lib.mjs` holds the two seams it puts under the collector, the page
-as `Transport` and a folder as `Sink`, and `test/headless.test.ts` runs the test-results step through them against
-the fake site.
-
-### Without a browser at all
-
-```sh
-npm run export -- --no-browser          # sign in with the password and send every request from Node: no one has to be there
-npm run export -- --no-browser --all    # the same, every section
-npm run export -- --no-browser --sms    # sign in with an SMS code instead: Maccabi texts it, the script asks for it; --phone 2 picks between different numbers
-```
-
-`--no-browser` needs no Chrome and no extension: the sign-in and the requests run in Node, which is what lets the
-collector be checked against the site with nothing else in the way. The sign-in is
-Maccabi's own SAML handoff replayed over `fetch` with a cookie jar (`scripts/maccabi-session.mjs`): the chain that
-[Oren Yomtov's maccabi-health](https://github.com/orenyomtov/maccabi-health) (MIT) first worked out and documented
-in its [AUTH.md](https://github.com/orenyomtov/maccabi-health/blob/main/docs/AUTH.md), and where that project showed
-that Maccabi's bot protection leaves the authenticated API alone, which is what makes this possible at all; its
-[SESSION-LIFETIME.md](https://github.com/orenyomtov/maccabi-health/blob/main/docs/research/SESSION-LIFETIME.md) is
-where the hour below comes from. By default the script takes the site's "sign in with password" road, recorded from
-the page itself with `scripts/discover-login.mjs`, with the ID number and password exactly as the browser run reads
-them (`.env` or the 1Password item): no SMS, nothing to type. `--sms` takes the SMS road maccabi-health replays
-instead: only the ID number is read (`MACCABI_USERNAME`, else the item's username; a password is ignored), and the
-code is asked for in the terminal, once, and never stored. [docs/sms.md](docs/sms.md) shows the texts Maccabi sends,
-the code and the medical file's.
-
-Two things Maccabi decides. Every session ends 3600 seconds after it began, whatever happens, and nothing extends it;
-an export fits easily inside the hour, and needs no keep-alive of its own, since the run's requests are never further
-apart than the gateway's idle window. And one wrong password, or one wrong code, ends that sign-in — the script never
-resubmits either, because repeated attempts are what lock an account; it starts a fresh sign-in next time (a code that
-is not six digits, or an empty password, is refused before anything is sent and leaves the sign-in open). Like the
-browser run, this one ends the member's other Maccabi sessions when it signs in, and orders nothing. The legacy
-`/online/` steps (`--all`) load the summary page under the navigation session the portal's bootstrap hands out, as
-the tab would. The ground rules below cover this road as they do the extension, with the one exception they name:
-every request it sends, the sign-in chain included, goes out one at a time, `PACE_MS` after the previous, through the
-single queue in `MaccabiSession.request`; an ended session is recognised by the collector's own markers
-(`signedOutUrl`), and the origins and the legacy page are `core`'s; and every request the script sends itself is listed
-in [docs/endpoints/scripts-endpoints.json](docs/endpoints/scripts-endpoints.json). `test/session.test.ts` runs the
-sign-in on both roads and the test-results step through the Node transport against a fake of the login origin and
-the fake site, and holds the script to each of these.
+The [terminal export guide](docs/cli.md) covers `npm run export`, section selection, sign-in and reruns.
 
 ## A weekly drift check
 
@@ -318,7 +257,7 @@ npm run drift -- --install --repo DIR --update ...    # the same for a checkout 
 npm run drift -- --uninstall                          # turns that off
 ```
 
-It signs in [without a browser](#without-a-browser-at-all), with the password (never SMS), then:
+It signs in [without a browser](docs/cli.md#without-a-browser), with the password (never SMS), then:
 
 - runs every section of the collector, never ordering, over a sink that keeps nothing: JSON in memory for the steps
   that read back an earlier one's, and a document as its digest alone, so no record is written anywhere;

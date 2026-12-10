@@ -1,0 +1,117 @@
+# Terminal export
+
+`npm run export` is an internal tool for checking the collector on your own Maccabi account. It runs without the
+extension and writes the files a popup ZIP would contain directly to a folder.
+[Contributor ground rules](../CONTRIBUTING.md#ground-rules)
+
+Run `npm run export -- --help` for options and examples. Help exits before signing in or creating an export.
+[Example terminal output (PNG)](images/cli-help.png)
+
+## Export test results and lab histories
+
+From a repository checkout, install the dependencies with `npm install` and run:
+
+```sh
+npm run export
+```
+
+The default export collects test results and lab histories. The CLI never orders a medical file, so it never
+triggers the medical-file SMS.
+
+## Choose sections and an output folder
+
+```sh
+npm run export -- --all
+npm run export -- --steps visits,referrals
+npm run export -- --out ~/health
+```
+
+| Option | What it does |
+| --- | --- |
+| `--all` | Runs every collection step, including downloading a medical file if one is already available on Maccabi Online. |
+| `--steps visits,referrals` | Runs the named steps in the collector's order and includes their prerequisites. For example, vaccinations also collect the member profile for the birth date. See [the list of step names](../src/core/steps.ts). |
+| `--out ~/health` | Writes under `~/health` instead of the current directory. |
+| `--refresh DIR` | Updates an existing export folder at that exact path. Cannot be combined with `--out`. |
+| `--keep-browser` (also `--keep`) | Leaves the browser open after the command exits, when running with a browser. |
+
+The output folder is named `maccabi-export-YYYY-MM-DD` using the date in Israel. It includes `README.md`,
+`CLAUDE.md`, `AGENTS.md` and `export-errors.json`. The README lists the sections the run left out.
+Choose one of `--all` and `--steps` when changing the default section selection.
+
+## Sign in
+
+Use Node.js 22.12 or newer. The exporter uses the Maccabi ID and password from the 1Password references in
+`.env`, or from the item named by `MACCABI_OP_ITEM` (default `Maccabi`). A new sign-in ends your other Maccabi
+sessions. [1Password setup](../CONTRIBUTING.md#1password-setup)
+
+### With a browser
+
+By default the exporter opens Chrome, Chromium or Edge. Use `CHROME_PATH` to choose the executable. It reuses
+an active session from `~/.hrem-live-profile` (or the path set by `LIVE_PROFILE`). If the session has ended,
+it signs in with the password.
+
+### Without a browser
+
+```sh
+npm run export -- --no-browser
+npm run export -- --no-browser --all
+npm run export -- --no-browser --sms
+npm run export -- --no-browser --sms --phone 2
+```
+
+With `--no-browser`, the sign-in and all requests run in Node. The default is password sign-in with the same
+credentials as the browser mode. With `--sms`, the exporter uses only the Maccabi ID (`MACCABI_USERNAME` or
+the 1Password item's username). Maccabi texts a code and the terminal prompts for it with input hidden.
+If several numbers can receive the code, use `--phone N` with the number shown in the terminal's list.
+[Maccabi's SMS messages](sms.md)
+
+The exporter submits each password or code once. An empty password or a code that is not six digits is caught
+before submission. The no-browser session lasts an hour from sign-in.
+[maccabi-health authentication notes](https://github.com/orenyomtov/maccabi-health/blob/main/docs/AUTH.md) ·
+[Session lifetime research](https://github.com/orenyomtov/maccabi-health/blob/main/docs/research/SESSION-LIFETIME.md)
+
+## Rerun an export
+
+Use `--refresh` to update a previous export on any date. Pass the export folder itself, including its generated
+`README.md`. It can come from the CLI or an extracted extension ZIP with the current file layout.
+
+```sh
+npm run export -- --refresh ~/health/maccabi-export-2026-12-01
+npm run export -- --all --refresh ~/health/maccabi-export-2026-12-01
+```
+
+Use the same Maccabi account that made the export. The CLI rejects a mismatch when the saved profile or
+test list identifies the member. Section selection works as usual. The default refreshes test results and lab
+histories, and `--all` checks every section the CLI collects.
+
+The collector checks Maccabi again and rewrites record JSON only when its content changes. It reuses documents
+already present and remembers duplicate-document paths in `.export-state.json`. For test results, it fetches
+the list and individual test details again, skips existing PDFs, and refreshes histories when the associated
+result data changes or the history file is missing. Records no longer returned by Maccabi stay in the folder.
+The generated root files reflect the refresh and retain error entries for sections it skipped.
+
+Without `--refresh`, the export folder follows the current date. A rerun with the same output parent on the
+same day reuses that day's folder.
+
+If a run stops mid-collection, for example after a session ends, it keeps the files already collected and
+writes the root files with the stop recorded under the affected step in `export-errors.json`.
+The terminal summary reports new, updated and unchanged record and document files. It also reports problems
+from this run separately from problems kept from earlier runs. A stopped run exits with status 1. A run that
+finishes with individual collection problems still exits with status 0 and points to `export-errors.json`.
+
+## How it works
+
+The exporter bundles the shared collector into `dist-cli/`. Browser mode sends requests from the Maccabi
+page using the same functions as the extension. [Browser transport and folder sink](../scripts/headless-lib.mjs) ·
+[Synthetic browser-mode test](../test/headless.test.ts)
+
+Node mode follows Maccabi's SAML handoff with a cookie jar, following the flow documented by
+[maccabi-health](sources.md#maccabi-health). It uses the portal's navigation session to load the legacy summary
+page when a step needs it. Its requests, including sign-in and redirect hops, go through one queue and are
+spaced by `PACE_MS` after the preceding response. The script shares the collector's signed-out markers, origins
+and legacy page. [Node session](../scripts/maccabi-session.mjs) ·
+[Script requests](endpoints/scripts-endpoints.json) · [Synthetic session tests](../test/session.test.ts)
+
+For checking the development extension against your own account, see
+[the live run](../CONTRIBUTING.md#a-live-run-from-the-terminal). For checking whether Maccabi's endpoints
+have changed, see [the weekly drift check](../CONTRIBUTING.md#a-weekly-drift-check).

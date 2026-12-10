@@ -2,19 +2,7 @@
 // driven from Node against a browser this script opens and signs in to, writing the same folder the
 // ZIP would hold. For working on the collector.
 //
-//   npm run export                        test results and lab histories into ./maccabi-export-<today>/
-//   npm run export -- --all               every section the extension collects, except that nothing is
-//                                         ordered: the medical file already on the site is taken as it is
-//   npm run export -- --steps visits,referrals
-//                                         just those steps (names from STEP_ORDER in src/core/steps.ts), in the
-//                                         run's own order, with any step they read from (STEP_NEEDS)
-//   npm run export -- --out ~/health      the export folder goes under that directory
-//   npm run export -- --keep              leave the browser open at the end
-//   npm run export -- --no-browser        no browser at all: sign in here with the password and send every
-//                                         request from Node, so it can run on a schedule
-//   npm run export -- --no-browser --sms  the same, signed in with an SMS code instead of the password: the ID
-//                                         number alone is read, Maccabi texts a code, and the script asks
-//                                         for it (--phone N picks the phone when more than one can take it)
+// Run npm run export -- --help for options, or see docs/cli.md for setup and reruns.
 //
 // Without a browser (--no-browser), the sign-in and the requests are scripts/maccabi-session.mjs: the
 // SAML sign-in replayed over fetch with a cookie jar, as Oren Yomtov's maccabi-health first did, and the
@@ -40,40 +28,44 @@
 //
 // Nothing here prints a credential or a record: what it reports is step names, counts and problem lines,
 // with the member id written as {mid} as the export's own files write it.
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { createInterface } from 'node:readline/promises';
-import { loadCore } from './cli-core.mjs';
-import { folderSink, keepAlive, pageTransport, sessionOf } from './headless-lib.mjs';
-import { START, credentials, idNumber, openBrowser, signIn } from './maccabi-browser.mjs';
-import { MaccabiSession, choosePhone } from './maccabi-session.mjs';
-import { root, sleep } from './stage.mjs';
+import { ExportMessage, exportOptions, HELP, phoneLabel, readSmsCode } from './headless-console.mjs';
 
 const args = process.argv.slice(2);
-const flag = (name) => args.includes(name);
-const option = (name) => {
-  const i = args.indexOf(name);
-  return i >= 0 ? args[i + 1] : undefined;
-};
-const KEEP = flag('--keep');
-const ALL = flag('--all');
-const STEPS_ARG = option('--steps');
-if (flag('--steps') && (!STEPS_ARG || STEPS_ARG.startsWith('--'))) {
-  console.error('--steps takes the step names, separated by commas: --steps visits,referrals');
-  process.exit(1);
+if (args.includes('--help') || args.includes('-h')) {
+  writeSync(1, HELP);
+  process.exit(0);
 }
-const OUT = resolve(option('--out') || '.');
-const NO_BROWSER = flag('--no-browser');
-const SMS = flag('--sms');
-const PHONE = option('--phone');
-if (SMS && !NO_BROWSER) {
-  console.error('--sms is a --no-browser road: npm run export -- --no-browser --sms');
+
+const options = (() => {
+  try {
+    return exportOptions(args);
+  } catch (error) {
+    const message = error.code === 'ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL'
+      ? 'Unexpected argument. This command accepts options only.'
+      : error.message.replace(/Option '([^']+)' argument is ambiguous\.[\s\S]*/, 'Option $1 requires a value.');
+    writeSync(2, 'Error: ' + message + '\nRun npm run export -- --help for usage.\n');
+    process.exit(1);
+  }
+})();
+
+const [
+  { loadCore },
+  { folderSink, keepAlive, pageTransport, refreshFolder, sessionOf },
+  { START, credentials, idNumber, MaccabiBrowserError, openBrowser, signIn },
+  { MaccabiSession, SignInError, choosePhone },
+  { root, sleep },
+] = await Promise.all([
+  import('./cli-core.mjs'),
+  import('./headless-lib.mjs'),
+  import('./maccabi-browser.mjs'),
+  import('./maccabi-session.mjs'),
+  import('./stage.mjs'),
+]).catch(() => {
+  writeSync(2, 'Error: Could not load the exporter. Run npm install and check .env setup in docs/cli.md.\n');
   process.exit(1);
-}
-if (flag('--phone') && (!SMS || !/^\d+$/.test(PHONE || ''))) {
-  console.error('--phone goes with --sms and takes the number of the phone in the list the sign-in prints: --no-browser --sms --phone 2');
-  process.exit(1);
-}
+});
 
 /** The site logs the tab out after ~6 min without a click; a mousedown every 2 min keeps it (see keepSessionAlive in tab.ts). A browser's timer: a Node session has no page to go idle, and its own requests reset the gateway's clock. */
 const ALIVE_MS = 120_000;
@@ -94,7 +86,7 @@ async function goTo(page, url, pathRe) {
       return;
     }
   }
-  throw new Error('The page did not reach ' + new URL(url).pathname + ' (signed out?)');
+  throw new ExportMessage('Maccabi did not open the required page. Check the browser session before rerunning.');
 }
 
 /**
@@ -102,11 +94,15 @@ async function goTo(page, url, pathRe) {
  * idle-timer click, the legacy page loaded in the tab.
  */
 async function browserDriver(core) {
-  const page = await openBrowser({ startUrl: START, keep: KEEP });
+  const page = await openBrowser({ startUrl: START, keep: options.keep }).catch((error) => {
+    if (error instanceof MaccabiBrowserError) throw error;
+    throw new ExportMessage('Could not start the browser. Close any browser window using the export profile and check CHROME_PATH.');
+  });
   await sleep(2000);
-  await signIn(page);
+  await signIn(page, { diagnostics: false });
   const session = await sessionOf(page, core);
-  if (!session) throw new Error('Signed in, but no session token on the page.');
+  if (!session) throw new ExportMessage('Could not confirm the Maccabi Online session. Check the browser before rerunning.');
+  console.log('Signed in to Maccabi Online.');
   return {
     session,
     transport: pageTransport(page, core),
@@ -128,48 +124,41 @@ async function browserDriver(core) {
  */
 async function nodeDriver(core) {
   const m = new MaccabiSession({ core, sleep });
-  if (!SMS) {
+  if (!options.sms) {
     const creds = credentials();
     await m.beginSignIn(creds.username);
     await m.finishSignInWithPassword(creds.password);
     console.log('Signed in with the password.');
   } else {
     const phones = await m.beginSignIn(idNumber());
-    let index;
+    /** @type {number | null} */
+    let index = null;
     try {
-      index = choosePhone(phones, PHONE);
+      index = choosePhone(phones, options.phone);
     } catch (e) {
-      if (e.code === 'INVALID_PHONE_CHOICE') throw new Error('--phone ' + PHONE + ' is not one of the phones that can take an SMS (1-' + phones.length + ').');
-      throw e;
+      if (e.code !== 'INVALID_PHONE_CHOICE') throw e;
     }
     if (index === null) {
-      // Different numbers can take it: the member's choice, not the script's. The same number listed twice is not one.
-      console.log('More than one phone can take the code; choose with --phone N:');
-      phones.forEach((p) => console.log(`  ${p.index + 1}. ${p.number}${p.sms ? '' : ' (no SMS)'}`));
-      throw new Error('No SMS was sent.');
+      const eligible = phones.filter((entry) => entry.sms);
+      if (!eligible.length) throw new SignInError('SMS_NOT_AVAILABLE');
+      for (const entry of eligible) console.log(`  ${entry.index + 1}. ${phoneLabel(entry.number)}`);
+      const reason = options.phone === undefined ? 'More than one phone can receive a code.' : 'That phone-list entry cannot receive a code.';
+      throw new ExportMessage(reason + ' Rerun with --phone N using one of the entries above. No code was sent.');
     }
     await m.sendCode(index);
-    const rl = createInterface({ input: process.stdin, output: process.stdout });
-    try {
-      for (;;) {
-        // Typed with a space in the middle, or pasted with one around it: the digits are the code.
-        const code = (await rl.question('The code Maccabi texted to ' + phones[index].number + ': ')).replace(/\s+/g, '');
-        try {
-          await m.finishSignIn(code);
-          break;
-        } catch (e) {
-          // Not six digits never reached Maccabi, so the SMS still stands: ask again rather than spend it.
-          if (e.code !== 'INVALID_CODE_FORMAT') throw e;
-          console.log('The code is six digits.');
-        }
+    console.log('Maccabi sent a code to your selected phone.');
+    for (;;) {
+      const code = (await readSmsCode('Enter the six-digit Maccabi code (input hidden): ')).replace(/\s+/g, '');
+      try {
+        await m.finishSignIn(code);
+        break;
+      } catch (e) {
+        if (e.code !== 'INVALID_CODE_FORMAT') throw e;
+        console.log('Enter all six digits. The code has not been submitted.');
       }
-    } finally {
-      rl.close();
     }
     console.log('Signed in with the SMS code.');
   }
-  // The sign-in's own bootstrap filled the session (token, member id, gender): nothing to ask again.
-  console.log('The session ends on its own an hour after this.');
   return {
     session: m.session,
     transport: m.transport(),
@@ -183,11 +172,14 @@ async function nodeDriver(core) {
 
 /** The steps to run for what was asked, in the run's order, with the steps they read from. */
 function stepsFor(core) {
-  if (ALL) return core.STEP_ORDER;
-  const asked = STEPS_ARG ? STEPS_ARG.split(',').map((s) => s.trim()).filter(Boolean) : ['testResults'];
-  for (const s of asked) if (!core.STEP_ORDER.includes(s)) throw new Error('No such step: ' + s + '. Steps: ' + core.STEP_ORDER.join(', '));
+  if (options.all) return core.STEP_ORDER;
+  const asked = options.steps;
+  for (const step of asked) {
+    if (!core.STEP_ORDER.includes(step)) {
+      throw new ExportMessage('Unknown step ' + JSON.stringify(step) + '. Choose from ' + core.STEP_ORDER.join(', ') + '.');
+    }
+  }
   const needed = asked.flatMap((s) => core.STEP_NEEDS[s] || []).filter((s) => !asked.includes(s));
-  if (needed.length) console.log('Also running ' + needed.join(', ') + ', which ' + asked.filter((s) => core.STEP_NEEDS[s]).join(', ') + ' reads from.');
   return core.STEP_ORDER.filter((s) => asked.includes(s) || needed.includes(s));
 }
 
@@ -197,12 +189,18 @@ async function main() {
   const legacy = wanted.filter((s) => core.LEGACY_STEPS.includes(s));
   const rest = wanted.filter((s) => !core.LEGACY_STEPS.includes(s));
 
-  const dir = join(OUT, core.exportName(Date.now()));
-  mkdirSync(dir, { recursive: true });
-  const sink = folderSink(core, dir, JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
-
-  const driver = NO_BROWSER ? await nodeDriver(core) : await browserDriver(core);
+  const dir = options.refresh ? resolve(options.refresh) : join(resolve(options.out), core.exportName(Date.now()));
+  const checkMember = options.refresh ? refreshFolder(core, dir) : undefined;
+  const action = options.refresh ? 'Refresh' : 'Export';
+  const selected = options.all ? 'All sections' : wanted.map((name) =>
+    name === 'testResults' ? 'Test results and lab histories' : core.LABELS[name]).join(', ');
+  console.log(`${action} folder: ${dir}\nSections: ${selected}`);
+  if (!options.refresh) mkdirSync(dir, { recursive: true });
+  console.log(`Connecting to Maccabi Online ${options.noBrowser ? 'without a browser' : 'in the browser'}…`);
+  const driver = options.noBrowser ? await nodeDriver(core) : await browserDriver(core);
   let session = driver.session;
+  checkMember?.(session.mid);
+  const sink = folderSink(core, dir, JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, Boolean(options.refresh));
 
   const startedAt = new Date().toISOString();
   let lastDetail = '';
@@ -214,7 +212,8 @@ async function main() {
     progress: (ev) => {
       if (ev.detail && ev.detail !== lastDetail) {
         lastDetail = ev.detail;
-        process.stdout.write('  ' + ev.detail + (ev.items ? ' (' + ev.items.total + ')' : '') + '\n');
+        const detail = ev.detail[0].toUpperCase() + ev.detail.slice(1);
+        console.log('  ' + detail + (ev.items ? ` (${ev.items.total} found)` : ''));
       }
     },
   };
@@ -226,16 +225,19 @@ async function main() {
   const ran = [];
   // The step a failure is filed under: the one running, or the one a page change was for.
   let current = '';
+  let stopped = false;
   const run = async (name) => {
     const t = Date.now();
     const before = sink.problems.length;
-    console.log(name);
+    lastDetail = '';
+    console.log('Collecting ' + core.LABELS[name].toLowerCase() + '…');
     current = name;
     ran.push(name);
     sink.setStep(name);
     await core.runStep(c, ctx, name);
     const filed = sink.problems.length - before;
-    console.log(`  done in ${((Date.now() - t) / 1000).toFixed(1)} s` + (filed ? `, ${filed} problem${filed > 1 ? 's' : ''}` : ''));
+    const result = filed ? `Finished with ${filed} problem${filed === 1 ? '' : 's'}` : 'Finished';
+    console.log(`  ${result} in ${((Date.now() - t) / 1000).toFixed(1)} s.`);
   };
   try {
     if (legacy.length) {
@@ -252,20 +254,24 @@ async function main() {
     // Whatever stopped the run (an ended session, a 429, a page that would not open) is a problem of the step
     // it stopped in, so the folder's README and export-errors.json say the step failed, and the files it did
     // collect are kept and described. The steps after it never ran: the README says they were not collected.
-    console.error(e.message);
+    console.error('Error: ' + failureMessage(e));
     if (current && !ran.includes(current)) ran.push(current);
     sink.setStep(current);
     await c.problem(current || 'run', e.message);
+    stopped = true;
     process.exitCode = 1;
   } finally {
     if (alive) clearInterval(alive);
   }
 
-  const { files, errors } = sink.writeRootFiles(startedAt, ran);
-  const width = Math.max(0, ...Object.keys(files).map((k) => k.length));
-  for (const [folder, n] of Object.entries(files).sort()) console.log(`  ${folder.padEnd(width)}  ${String(n).padStart(4)} files`);
-  for (const p of sink.problems) console.log('  problem: ' + p.where + ': ' + p.what);
-  console.log(`${errors.length ? errors.length + ' problems; ' : ''}export in ${dir}`);
+  const { changes, errors, retainedProblems } = sink.writeRootFiles(startedAt, ran);
+  const outcome = stopped ? 'stopped. Partial results saved.' :
+    sink.problems.length ? 'completed with problems.' : 'complete.';
+  console.log(`\n${action} ${outcome}\nFolder: ${dir}`);
+  console.log(`Record and document files: ${changes.added} new, ${changes.updated} updated, ${changes.existing} existing left unchanged.`);
+  if (errors.length) {
+    console.log(`Problems: ${sink.problems.length} this run, ${retainedProblems} from earlier runs. See ${core.EXPORT_ERRORS} in the export folder.`);
+  }
 }
 
 /** happy-dom's DOMParser, for the two legacy HTML tables; a dev dependency, and only loaded when a legacy step runs. */
@@ -282,21 +288,54 @@ async function htmlParser(needed) {
   };
 }
 
-/** What a refused sign-in (maccabi-session.mjs SignInError) means to the member; any other code prints as it is. */
+/** What the sign-in errors from maccabi-session.mjs mean to someone running an export. */
 const SIGN_IN_SAYS = {
-  PASSWORD_REJECTED: 'Maccabi refused the password. Nothing was retried; check MACCABI_PASSWORD (or the 1Password item) before the next run.',
-  OTP_REJECTED: 'Maccabi refused the code. Nothing was retried; the next run sends a new SMS.',
-  OTP_EXPIRED: 'The code expired before it was sent. The next run sends a new SMS.',
-  LOGIN_BLOCKED: 'Maccabi has blocked signing in to this account for now. Sign in on the website to see why.',
-  LOGIN_NOT_AVAILABLE: 'Maccabi does not offer this account an online sign-in.',
+  INVALID_ID_FORMAT: 'The configured Maccabi ID must be 5 to 9 digits. Check MACCABI_USERNAME or the 1Password item.',
+  NO_PASSWORD: 'The configured password is empty. Check MACCABI_PASSWORD or the 1Password item.',
+  PASSWORD_REJECTED: 'Maccabi rejected the password. Check MACCABI_PASSWORD or the 1Password item before rerunning.',
+  SMS_NOT_AVAILABLE: 'Maccabi has no phone that can receive a code for this account. Use password sign-in.',
+  OTP_REJECTED: 'Maccabi rejected the code. Start a new sign-in to request another code.',
+  OTP_EXPIRED: 'The SMS code expired. Start a new sign-in to request another code.',
+  LOGIN_BLOCKED: 'Maccabi blocked sign-in for this account. Check the sign-in page on Maccabi Online.',
+  LOGIN_NOT_AVAILABLE: 'Maccabi Online sign-in is unavailable for this account. Check the account on the website.',
+  LOGIN_PAGE_UNAVAILABLE: 'Maccabi’s sign-in page is unavailable. Check that you can open Maccabi Online.',
+  LOGIN_PAGE_CHANGED: 'The Maccabi sign-in page may have changed. Check whether browser sign-in works.',
+  AUTHENTICATION_FAILED: 'Maccabi could not complete sign-in. Check the sign-in page on Maccabi Online.',
+  AUTH_RESPONSE_CHANGED: 'Maccabi returned an unexpected response during sign-in. Check whether browser sign-in works.',
+  SAML_RESPONSE_CHANGED: 'Maccabi returned an unexpected response after sign-in. Check whether browser sign-in works.',
+  PORTAL_SESSION_UNCONFIRMED: 'Could not confirm the Maccabi Online session. Check whether browser sign-in works.',
+  BOOTSTRAP_CHANGED: 'Could not start the Maccabi Online session. Check whether browser sign-in works.',
+  TOKEN_UNAVAILABLE: 'Could not start the Maccabi Online session. Check whether browser sign-in works.',
+  DEPENDENT_SELECTED: 'Maccabi is showing another member’s account. Switch to your own records before rerunning.',
+  NO_LEGACY_SESSION: 'Could not open the older Maccabi pages needed for the selected sections.',
 };
+
+/** Use safe terminal messages. Collection errors with record details go into the export folder. */
+function failureMessage(error) {
+  if (error instanceof ExportMessage || error instanceof MaccabiBrowserError) return error.message;
+  if (error instanceof SignInError) {
+    if (error.status === 403 && error.code === 'LOGIN_PAGE_UNAVAILABLE') {
+      return 'Maccabi refused the sign-in request (HTTP 403). Check Maccabi Online before rerunning.';
+    }
+    return SIGN_IN_SAYS[error.code] ?? 'Maccabi sign-in could not be completed. Check the sign-in page on Maccabi Online.';
+  }
+  if (error?.sessionEnded) return 'The Maccabi session ended. Sign in again and rerun.';
+  if (error?.rateLimited) return 'Maccabi asked the exporter to slow down. Wait before rerunning.';
+  if (error?.blocked) return 'Maccabi refused requests from this network (HTTP 403). Check Maccabi Online before rerunning.';
+  if (error?.cancelled) return 'The export was cancelled.';
+  if (error?.storageFailed || ['EACCES', 'EPERM', 'ENOSPC', 'ENOTDIR', 'EROFS'].includes(error?.code)) {
+    return 'Could not read or write the export folder. Check permissions and available disk space.';
+  }
+  if (error?.name === 'TimeoutError') return 'Maccabi did not answer in time. Check Maccabi Online before rerunning.';
+  if (error?.message === 'fetch failed') return 'Could not connect to Maccabi Online. Check that the site opens.';
+  return 'Something unexpected stopped the export. Check the browser or setup in docs/cli.md.';
+}
 
 // Exiting kills the browser (see openBrowser), unless --keep asked for it to stay.
 main().then(
-  () => process.exit(),
+  () => process.stdout.write('', () => process.exit()),
   (e) => {
-    // A request past its timeout rejects with the DOMException TimeoutError, whose legacy `code` is the number 23.
-    console.error(e?.name === 'TimeoutError' ? 'Maccabi did not answer in time. Nothing was resent; try again later.' : SIGN_IN_SAYS[e.code] || e.message);
+    writeSync(2, 'Error: ' + failureMessage(e) + '\n');
     process.exit(1);
   },
 );

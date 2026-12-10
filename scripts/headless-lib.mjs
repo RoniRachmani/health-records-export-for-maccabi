@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { ExportMessage } from './headless-console.mjs';
 import { call } from './in-page.mjs';
 
 /** @import { HttpRequest, HttpResponse, Problem, Session, Sink } from '../src/core' */
@@ -16,7 +17,10 @@ import { call } from './in-page.mjs';
  * @typedef {Sink & {
  *   problems: (Problem & { step: string })[];
  *   setStep(name: string): void;
- *   writeRootFiles(startedAt: string, ran: readonly string[]): { files: Record<string, number>; errors: unknown[] };
+ *   writeRootFiles(startedAt: string, ran: readonly string[]): {
+ *     files: Record<string, number>; errors: unknown[]; retainedProblems: number;
+ *     changes: { added: number; updated: number; existing: number };
+ *   };
  * }} FolderSink
  */
 /** What these take from core: the bundled src/cli/index.ts, or the sources in a test. @typedef {any} Core */
@@ -87,13 +91,55 @@ export const SINK_STATE = '.export-state.json';
 const PART = '.part';
 
 /**
+ * Validate an extracted export before sign-in, and return its member check for after sign-in.
+ * @param {Core} core
+ * @param {string} dir
+ */
+export function refreshFolder(core, dir) {
+  if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) {
+    throw new ExportMessage('--refresh needs an existing export folder. If you have a ZIP, extract it first.');
+  }
+  const entries = readdirSync(dir, { recursive: true, withFileTypes: true });
+  if (!entries.some((entry) => entry.parentPath === dir && entry.name === 'README.md' && entry.isFile())) {
+    throw new ExportMessage('Pass the export folder that contains its generated README.md.');
+  }
+  if (entries.some((entry) => !entry.isDirectory() && !entry.isFile())) {
+    throw new ExportMessage('--refresh requires regular files and directories. Choose an export folder without symbolic links or special files.');
+  }
+  const readme = readFileSync(join(dir, 'README.md'), 'utf8');
+  const layout = readme.match(/^Exported [^\r\n]+ from online\.maccabi4u\.co\.il with the\r?\n[^\r\n]+ browser extension, version [^\r\n]+?, file layout (\d+)\b/m);
+  if (Number(layout?.[1]) !== core.FILE_LAYOUT) {
+    const found = layout ? 'This export uses file layout ' + layout[1] + '.' : 'Could not read the file layout from README.md.';
+    throw new ExportMessage(found + ' This CLI can refresh file layout ' + core.FILE_LAYOUT + '.');
+  }
+
+  /** @param {string} path */
+  const read = (path) => {
+    const file = join(dir, path);
+    return statSync(file, { throwIfNoEntry: false })?.isFile() ? core.parseJson(readFileSync(file))?.data : undefined;
+  };
+  const profileId = read('profile/member.json')?.id_number;
+  const tests = profileId ? undefined : read('test-results/list.json')?.tests;
+  const ids = profileId ? [profileId] : Array.isArray(tests) ? tests.map((test) => test?.member_id).filter(Boolean) : [];
+  /** @param {string} id */
+  const normalize = (id) => id.trim().replace(/^0+(?=\d)/, '');
+  /** @param {string | null} mid */
+  return (mid) => {
+    if (!mid || ids.some((id) => normalize(String(id)) !== normalize(mid))) {
+      throw new ExportMessage('The signed-in member does not match the existing export. Sign in as the member whose records are in the folder.');
+    }
+  };
+}
+
+/**
  * The export folder, with the extension's write rules: JSON rewritten only when changed, documents kept.
  * @param {Core} core
  * @param {string} dir
  * @param {string} version
+ * @param {boolean} [refresh]
  * @returns {FolderSink}
  */
-export function folderSink(core, dir, version) {
+export function folderSink(core, dir, version, refresh = false) {
   /** @type {Map<string, string>} sha256 -> rel, of the documents already in the folder */
   const shas = new Map();
   /** @type {Map<string, string>} */
@@ -116,8 +162,14 @@ export function folderSink(core, dir, version) {
     }
     return out;
   };
-  for (const [r, full] of files(dir)) if (!r.endsWith('.json') && !r.endsWith('.md')) shas.set(sha(readFileSync(full)), r);
+  const initialFiles = new Set();
+  const saved = new Set();
+  for (const [r, full] of files(dir)) {
+    initialFiles.add(r);
+    if (!r.endsWith('.json') && !r.endsWith('.md')) shas.set(sha(readFileSync(full)), r);
+  }
   const read = (rel) => (existsSync(join(dir, rel)) ? new Uint8Array(readFileSync(join(dir, rel))) : undefined);
+  const previousErrors = refresh ? core.parseJson(read(core.EXPORT_ERRORS)) : undefined;
   const write = (rel, bytes) => {
     const full = join(dir, rel);
     mkdirSync(dirname(full), { recursive: true });
@@ -148,7 +200,10 @@ export function folderSink(core, dir, version) {
       const bad = core.badPath(rel);
       if (bad) return { error: bad };
       const result = core.jsonResult(read(rel), obj);
-      if (result !== 'unchanged') write(rel, core.jsonBytes(obj));
+      if (result !== 'unchanged') {
+        write(rel, core.jsonBytes(obj));
+        saved.add(rel);
+      }
       return { result };
     },
     async putBin(rel, bytes, replace) {
@@ -158,6 +213,7 @@ export function folderSink(core, dir, version) {
       if (result === 'written' || result === 'updated') {
         for (const [s, at] of shas) if (at === rel) shas.delete(s);
         write(rel, bytes);
+        saved.add(rel);
         shas.set(sha(bytes), rel);
       }
       return { result };
@@ -190,14 +246,24 @@ export function folderSink(core, dir, version) {
         if (r.includes('/')) counts[r.split('/')[0]] = (counts[r.split('/')[0]] || 0) + 1;
         else if (r.endsWith('_medical-file.pdf') && (!medicalFile || r > medicalFile)) medicalFile = r;
       }
-      const errors = core.exportErrors(problems);
+      const retained = Array.isArray(previousErrors) ? previousErrors.filter((error) =>
+        typeof error?.step === 'string' && typeof error.where === 'string' && Array.isArray(error.folders) &&
+        !ran.includes(error.step)) : [];
+      const errors = [...retained, ...core.exportErrors(problems)];
       write(core.EXPORT_ERRORS, Buffer.from(JSON.stringify(errors, null, 2) + '\n'));
       const made = { version: version + ' (headless-export)', layout: core.FILE_LAYOUT, startedAt, dev: false };
       const quality = core.measureQuality(rels, docs);
       const readme = core.exportReadme(core.israelToday(Date.now()), counts, medicalFile, errors, made, core.notCollected(ran), quality);
       write('README.md', Buffer.from(readme));
       for (const [name, text] of Object.entries(core.INSTRUCTION_POINTERS)) write(name, Buffer.from(text));
-      return { files: counts, errors };
+      const recordFolders = new Set(core.notCollected([]));
+      const changes = { added: 0, updated: 0, existing: 0 };
+      for (const rel of rels) {
+        if (saved.has(rel)) changes[initialFiles.has(rel) ? 'updated' : 'added']++;
+        else if (initialFiles.has(rel) &&
+          (recordFolders.has(rel.split('/')[0]) || (!rel.includes('/') && rel.endsWith('_medical-file.pdf')))) changes.existing++;
+      }
+      return { files: counts, errors, retainedProblems: retained.length, changes };
     },
   };
 }
