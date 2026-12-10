@@ -325,6 +325,16 @@ summary:focus-visible {
 .note.warn {
   background: var(--warn-bg);
 }
+/* Info: something to know before acting, not a fault, so it stays in the popup's own blues; navy on the tint. */
+.note.info {
+  color: var(--fg);
+  background: var(--tint);
+  border: 1px solid var(--line-soft);
+}
+.note.info strong {
+  color: var(--brand-text);
+  font-weight: 600;
+}
 .note.err {
   background: var(--err-bg);
   border-color: color-mix(in srgb, var(--err-rule) 45%, transparent);

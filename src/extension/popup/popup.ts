@@ -1,5 +1,5 @@
 import { countOf } from '../../core/util';
-import { SITE_ASK, SITE_OPEN, withoutLateFile, type Request, type RunState, type StateReply } from '../shared/state';
+import { OTHER_MEMBER, SITE_ASK, SITE_OPEN, withoutLateFile, type Request, type RunState, type StateReply } from '../shared/state';
 import {
   announcement, bandSpan, canSaveNow, countText, devFlagsText, doneSummary, groupProblems, hintText, keptConfirm, lateFileText, nextAction, pausedProgressText, problemCount, problemText, progressTexts, STAGES,
   stageFileCounts, stageStates, statsText, stepText, viewKey, viewKind, waitingForFile, type Announced, type Confirm, type UiFlags,
@@ -120,8 +120,8 @@ function status(text: string, kind: '' | 'ok' | 'warn' | 'err' = ''): HTMLElemen
   return h('p', { class: 'status' + (kind ? ' ' + kind : '') }, text);
 }
 
-/** A remark in a soft panel, set apart from the flow; warn and err tint it and give it a border. */
-function note(kind: '' | 'warn' | 'err', ...children: Child[]): HTMLElement {
+/** A remark in a soft panel, set apart from the flow; info, warn and err tint it and give it a border. */
+function note(kind: '' | 'info' | 'warn' | 'err', ...children: Child[]): HTMLElement {
   return h('div', { class: 'note' + (kind ? ' ' + kind : '') }, ...children);
 }
 
@@ -214,12 +214,17 @@ const INCLUDED = [
 
 function accountRow(st: StateReply): HTMLElement {
   const on = st.tab.onMaccabi && st.tab.loggedIn;
-  return h('p', { class: 'account' + (on ? ' on' : '') },
+  // With someone else on screen, "Logged in as <name>" and a green dot would read as ready, and as that person's
+  // name: the line says who is on screen instead, and the dot stays grey.
+  const other = on && st.tab.otherMember ? OTHER_MEMBER[st.tab.otherMember] : undefined;
+  return h('p', { class: 'account' + (on && !other ? ' on' : '') },
     h('span', { class: 'dot', 'aria-hidden': 'true' }),
     // One flex item, so the gap does not split the sentence; <bdi> for Hebrew names inside it.
-    on
-      ? h('span', {}, st.tab.name ? 'Logged in as ' : 'Logged in to Maccabi Online', st.tab.name && h('bdi', {}, st.tab.name))
-      : h('span', {}, 'Not logged in to Maccabi Online'));
+    other
+      ? h('span', {}, 'Viewing ' + other.who + (st.tab.name ? ', not ' : ''), st.tab.name && h('bdi', {}, st.tab.name))
+      : on
+        ? h('span', {}, st.tab.name ? 'Logged in as ' : 'Logged in to Maccabi Online', st.tab.name && h('bdi', {}, st.tab.name))
+        : h('span', {}, 'Not logged in to Maccabi Online'));
 }
 
 function includedDetails(): HTMLElement {
@@ -257,16 +262,17 @@ function idleView(st: StateReply): Child[] {
       !st.tab.onMaccabi && !st.tab.onLogin && actions(actionButton('Open Maccabi Online', { type: 'openMaccabi' }, 'primary block')),
     ];
   }
-  // A family member on screen: the export would still save the logged-in member's records, so it says so and offers
-  // no Start until the site is back on them (the service worker refuses one too).
+  // Someone else on screen (a family member, or an account the member manages): the export would still save the
+  // logged-in member's records, so it says so and offers no Start until the site is back on them (the service worker
+  // refuses one too).
   if (st.tab.otherMember) {
     return [
       accountRow(st),
       devBanner(st),
       h('h2', {}, 'Switch back to yourself first'),
-      h('p', { class: 'lead' }, 'Maccabi Online is showing a family member’s records. The export saves only the logged-in member’s own.'),
+      note('info', h('strong', {}, 'The export saves only your own records.'), ' Exporting ' + OTHER_MEMBER[st.tab.otherMember].records + ' isn’t supported yet.'),
       h('ol', { class: 'numbered' },
-        h('li', {}, 'On Maccabi Online, switch back to yourself.'),
+        h('li', {}, 'On Maccabi Online, switch back to yourself from the menu you switched with.'),
         h('li', {}, 'Click this extension’s icon again.')),
       includedDetails(),
     ];

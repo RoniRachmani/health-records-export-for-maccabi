@@ -238,13 +238,35 @@ describe('popup', () => {
   });
 
   it('offers no Start while the site shows a family member, and says how to come back', async () => {
-    await openPopup({ run: null, tab: { ...tab, otherMember: true } });
+    await openPopup({ run: null, tab: { ...tab, name: 'Noa', otherMember: 'family' } });
+    // Not "Logged in as Noa" beside a green dot: that reads as ready, and as the family member's name.
+    const account = document.querySelector('.account') as HTMLElement;
+    expect(account.textContent).toBe('Viewing a family member, not Noa');
+    expect(account.classList.contains('on')).toBe(false);
     expect(document.querySelector('h2')?.textContent).toBe('Switch back to yourself first');
-    expect(document.querySelector('.lead')?.textContent).toContain('saves only the logged-in member’s own');
+    // Said once, as the screen's one callout, between the heading and the steps.
+    const callout = document.querySelector('.note.info') as HTMLElement;
+    expect(callout.textContent).toBe('The export saves only your own records. Exporting a family member’s records isn’t supported yet.');
+    expect(callout.previousElementSibling?.tagName).toBe('H2');
+    expect(callout.nextElementSibling?.tagName).toBe('OL');
+    expect(document.querySelector('.lead')).toBeNull();
     expect([...document.querySelectorAll('.numbered li')].map((li) => li.textContent)).toEqual([
-      'On Maccabi Online, switch back to yourself.', 'Click this extension’s icon again.']);
+      'On Maccabi Online, switch back to yourself from the menu you switched with.', 'Click this extension’s icon again.']);
     expect(document.querySelectorAll('button')).toHaveLength(0);
     expect(document.querySelector('details.more')).not.toBeNull();
+  });
+
+  it('names an account the member manages, or anyone else, as what it is', async () => {
+    const said = async (otherMember: 'managed' | 'other', name?: string) => {
+      await openPopup({ run: null, tab: { ...tab, ...(name ? { name } : {}), otherMember } });
+      return [document.querySelector('.account')?.textContent, document.querySelector('.note.info')?.textContent];
+    };
+    expect(await said('managed', 'Noa')).toEqual([
+      'Viewing an account you manage, not Noa',
+      'The export saves only your own records. Exporting the records of an account you manage isn’t supported yet.']);
+    expect(await said('other')).toEqual([
+      'Viewing someone else',
+      'The export saves only your own records. Exporting someone else’s records isn’t supported yet.']);
   });
 
   it('offers Save now beside Cancel while the file is prepared, and sends it', async () => {

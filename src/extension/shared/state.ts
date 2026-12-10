@@ -202,9 +202,23 @@ export interface TabInfo {
   tabId?: number;
   /** The logged-in member's first name, for the idle view; missing when it could not be read. */
   name?: string;
-  /** The site shows a family member, not the logged-in member, whose records alone the export saves. */
-  otherMember?: boolean;
+  /** Someone else is on screen, not the logged-in member whose records alone the export saves; missing when it is them. */
+  otherMember?: OtherMember;
 }
+
+/**
+ * Who the site shows when it is not the logged-in member, as its own switcher tells them apart
+ * (docs/members-and-hosts.md): one of their family members, an account they were authorized to manage, or neither
+ * that the page can tell.
+ */
+export type OtherMember = 'family' | 'managed' | 'other';
+
+/** How the popup and the refusal to start name each: as the one on screen, and as whose records those are. */
+export const OTHER_MEMBER: Record<OtherMember, { who: string; records: string }> = {
+  family: { who: 'a family member', records: 'a family member’s records' },
+  managed: { who: 'an account you manage', records: 'the records of an account you manage' },
+  other: { who: 'someone else', records: 'someone else’s records' },
+};
 
 export type Request =
   | { type: 'getState' }

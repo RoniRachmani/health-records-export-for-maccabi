@@ -2,7 +2,7 @@
    requests from inside it. Functions passed to executeScript run in the page
    and must be self-contained. */
 import { apiPath, b64bytes, jwtClaims, LOGIN_ORIGIN, memberFirstName, SessionEndedError, sessionFrom, type HttpRequest, type HttpResponse, type Session, type Transport } from '../../core';
-import { MACCABI_ORIGIN, type TabInfo } from '../shared/state';
+import { MACCABI_ORIGIN, type OtherMember, type TabInfo } from '../shared/state';
 
 const SCRIPT_TIMEOUT_MS = 60_000;
 
@@ -12,10 +12,10 @@ interface PageSnapshot {
   cookieMid: string | null;
   jwt: string | null;
   /**
-   * The site shows another member than the signed-in one (a child or a parent picked in its family-member switcher;
-   * docs/members-and-hosts.md). Decided in the page, so no member id leaves it for this.
+   * Who the site shows when it is not the signed-in member (picked in its switcher; docs/members-and-hosts.md), or
+   * false. Decided in the page, so no member id leaves it for this.
    */
-  otherMember: boolean;
+  otherMember: OtherMember | false;
 }
 
 async function inTab<A extends unknown[], R>(tabId: number, func: (...args: A) => R | Promise<R>, args: A, timeoutMs = SCRIPT_TIMEOUT_MS): Promise<R> {
@@ -43,12 +43,23 @@ export function snapshotInPage(): PageSnapshot {
     path: location.pathname,
     cookieMid: (document.cookie.match(/cookie_sessionId_0_(\d+)/) || [])[1] || null,
     jwt: sessionStorage.getItem('token'),
-    otherMember: ((): boolean => {
+    // customerData is the site's whole sign-in answer. Like the site's own isParentAsChild, someone else is on screen
+    // when the member id or its code differs; like its switcher, a family member is looked up first, then an account
+    // the member manages (authorization_to_account), each by member_id.
+    otherMember: ((): 'family' | 'managed' | 'other' | false => {
       try {
         const c = JSON.parse(sessionStorage.getItem('customerData') || 'null');
-        const signedIn = c && c.logged_customer_info && c.logged_customer_info.member_id;
-        const onScreen = c && c.current_customer_info && c.current_customer_info.member_id;
-        return !!signedIn && !!onScreen && String(signedIn) !== String(onScreen);
+        const signedIn = c && c.logged_customer_info;
+        const onScreen = c && c.current_customer_info;
+        if (!signedIn || !onScreen || !signedIn.member_id || !onScreen.member_id) return false;
+        const sameCode = signedIn.member_id_code == null || onScreen.member_id_code == null ||
+          String(signedIn.member_id_code) === String(onScreen.member_id_code);
+        if (String(signedIn.member_id) === String(onScreen.member_id) && sameCode) return false;
+        const listed = (list: unknown): boolean =>
+          Array.isArray(list) && list.some((m) => !!m && String((m as { member_id?: unknown }).member_id) === String(onScreen.member_id));
+        if (listed(c.family_data && c.family_data.family_members)) return 'family';
+        if (listed(c.authorization_to_account && c.authorization_to_account.accounts)) return 'managed';
+        return 'other';
       } catch {
         return false;
       }
@@ -140,8 +151,8 @@ async function fetchMember(s: Session, timeoutMs: number): Promise<HttpResponse>
  * there is nothing for a reload to fix, and skipping it leaves the popup open -- Chrome closes a
  * popup when the tab under it navigates. Null whenever anything is off, and the caller reloads.
  */
-/** Whether the site shows a family member rather than the signed-in member, in the tab now. */
-export async function showsOtherMember(tabId: number): Promise<boolean> {
+/** Who the site shows in the tab now when it is not the signed-in member, or false. */
+export async function showsOtherMember(tabId: number): Promise<OtherMember | false> {
   return (await snapshot(tabId)).otherMember;
 }
 
@@ -231,7 +242,7 @@ export async function tabInfo(tab: chrome.tabs.Tab | undefined, withName = false
     const s = sessionOf(snap);
     const loggedIn = !!(s.mid && s.jwt);
     const name = loggedIn && withName ? await memberName(s) : undefined;
-    return { onMaccabi: true, loggedIn, tabId: tab.id, ...(name ? { name } : {}), ...(loggedIn && snap.otherMember ? { otherMember: true } : {}) };
+    return { onMaccabi: true, loggedIn, tabId: tab.id, ...(name ? { name } : {}), ...(loggedIn && snap.otherMember ? { otherMember: snap.otherMember } : {}) };
   } catch {
     return { onMaccabi: true, loggedIn: false, tabId: tab.id };
   }

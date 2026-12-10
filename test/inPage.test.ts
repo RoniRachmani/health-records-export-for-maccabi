@@ -101,17 +101,30 @@ describe('the functions run in the tab', () => {
     });
   }
 
-  it('snapshotInPage tells a family member on screen from the member, and an unreadable customerData from either', async () => {
+  it('snapshotInPage tells who else is on screen as the site\'s switcher does, and an unreadable customerData from anyone', async () => {
     const code = await source('snapshotInPage');
     const otherMember = async (customerData: string | null) => {
       const ctx = page();
       if (customerData !== null) ctx.sessionStorage.setItem('customerData', customerData);
-      const fn = runInContext('(' + code + ')', ctx) as () => { otherMember: boolean };
+      const fn = runInContext('(' + code + ')', ctx) as () => { otherMember: string | false };
       return fn().otherMember;
     };
-    const data = (signedIn: unknown, onScreen: unknown) =>
-      JSON.stringify({ logged_customer_info: { member_id: signedIn }, current_customer_info: { member_id: onScreen } });
-    expect(await otherMember(data(123456789, 987654321))).toBe(true);
+    const data = (signedIn: unknown, onScreen: unknown, lists: Record<string, unknown> = {}, codes: [string, string] = ['0', '0']) =>
+      JSON.stringify({
+        logged_customer_info: { member_id: signedIn, member_id_code: codes[0] },
+        current_customer_info: { member_id: onScreen, member_id_code: codes[1] },
+        ...lists,
+      });
+    const family = { family_data: { family_members: [{ member_id: 111111118 }, { member_id: 987654321 }] } };
+    const managed = { authorization_to_account: { accounts: [{ member_id: 987654321 }] } };
+    expect(await otherMember(data(123456789, 987654321, family))).toBe('family');
+    expect(await otherMember(data(123456789, 987654321, managed))).toBe('managed');
+    // Both lists name them: the family list is read first, as the site's switcher does.
+    expect(await otherMember(data(123456789, 987654321, { ...family, ...managed }))).toBe('family');
+    expect(await otherMember(data(123456789, 987654321))).toBe('other');
+    expect(await otherMember(data(123456789, 987654321, { family_data: { family_members: 'renamed' } }))).toBe('other');
+    // The same id under another code is another member, as the site's isParentAsChild has it.
+    expect(await otherMember(data(123456789, 123456789, {}, ['0', '9']))).toBe('other');
     expect(await otherMember(data(123456789, '123456789'))).toBe(false);
     expect(await otherMember(JSON.stringify({ logged_customer_info: { member_id: 123456789 } }))).toBe(false);
     expect(await otherMember('not json')).toBe(false);

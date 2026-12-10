@@ -27,7 +27,7 @@ function jwt(claims: Record<string, unknown>): string {
 const freshJwt = () => jwt({ mem_id: MID, gender: 'F', exp: Date.now() / 1000 + 10 * 3600 });
 
 /** The fake tab's page, and what the fake Chrome was asked. Reset before each test. */
-let page: { host: string; path: string; cookieMid: string | null; jwt: string | null; otherMember: boolean };
+let page: { host: string; path: string; cookieMid: string | null; jwt: string | null; otherMember: 'family' | 'managed' | 'other' | false };
 let world: {
   /** Where tabs.update sends the tab: the path it ends up on (a redirect), or a thrown error (a closed tab). */
   land: (url: string) => string | Error;
@@ -223,11 +223,11 @@ describe('tabInfo()', () => {
     expect(await settle(tabInfo(tab))).toEqual({ onMaccabi: true, loggedIn: false, tabId: TAB });
   });
 
-  it('says when the site shows a family member, only while logged in', async () => {
+  it('says who else the site shows, only while logged in', async () => {
     const tab = { id: TAB, url: 'https://' + HOST + '/sonline/dashboard/' } as chrome.tabs.Tab;
-    page.otherMember = true;
-    expect(await tabInfo(tab)).toEqual({ onMaccabi: true, loggedIn: true, tabId: TAB, otherMember: true });
-    expect(await showsOtherMember(TAB)).toBe(true);
+    page.otherMember = 'managed';
+    expect(await tabInfo(tab)).toEqual({ onMaccabi: true, loggedIn: true, tabId: TAB, otherMember: 'managed' });
+    expect(await showsOtherMember(TAB)).toBe('managed');
     page.jwt = null;
     page.path = '/online/x/';
     expect(await tabInfo(tab)).toEqual({ onMaccabi: true, loggedIn: false, tabId: TAB });

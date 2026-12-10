@@ -22,7 +22,7 @@ const world = {
   order: { ordered: true, sent: true, to_date: '2026-10-26', from_date: '2016-10-26' } as OrderResult,
   session: MEMBER as Session | null,
   /** The site shows a family member rather than the signed-in member. */
-  otherMember: false,
+  otherMember: false as 'family' | 'managed' | 'other' | false,
   visible: true,
   /** Whether the tab is there and in front, when a test needs more than `visible` says. */
   tabLook: undefined as (() => boolean) | undefined,
@@ -288,8 +288,8 @@ describe('a run', () => {
     expect(world.ran).toEqual([]);
   });
 
-  it('refuses to start or resume while the site shows a family member, and stages nothing', async () => {
-    world.otherMember = true;
+  it('refuses to start or resume while the site shows someone else, saying who, and stages nothing', async () => {
+    world.otherMember = 'family';
     const runner = await freshRunner();
     await expect(runner.start(TAB)).rejects.toThrow(/showing a family member/);
     expect(world.ran).toEqual([]);
@@ -297,7 +297,8 @@ describe('a run', () => {
     expect(stored()).toBeUndefined();
 
     world.local.run = { status: 'paused_session', next: 3, nextStep: PLAN[3], layout: FILE_LAYOUT } as RunState;
-    await expect((await freshRunner()).resume(TAB)).rejects.toThrow(/showing a family member/);
+    world.otherMember = 'managed';
+    await expect((await freshRunner()).resume(TAB)).rejects.toThrow(/showing an account you manage\. The export saves only your own/);
     expect(world.ran).toEqual([]);
   });
 

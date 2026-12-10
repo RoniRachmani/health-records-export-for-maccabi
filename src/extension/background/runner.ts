@@ -8,7 +8,7 @@ import {
 } from '../../core';
 import {
   abandoned, alignToPlan, canMove, exportName, FILE_LAYOUT, isDriven, isUnderway, LABELS, LAST_ORDER, MACCABI_ORIGIN, nextStatus, OFFLINE_MESSAGE, percentOf, PLAN, resumeIndex, sameLayout, savingOutcome, SESSION_ENDED_MESSAGE, SONLINE_PAGE, STAGING_TTL_DAYS, STAGING_TTL_MS, stepFailure,
-  SUMMARY_PAGE, lateFileNotice, withoutLateFile, type LastOrder, type PlanStep, type RunEvent, type RunState,
+  SUMMARY_PAGE, lateFileNotice, withoutLateFile, OTHER_MEMBER, type LastOrder, type OtherMember, type PlanStep, type RunEvent, type RunState,
 } from '../shared/state';
 import {
   clearProblemsOfStep, clearStaging, getFile, listMeta, listProblems, putTextDirect, setCurrentPart, setCurrentStep, stagedTotals, stagingKey, stagingSink,
@@ -37,8 +37,8 @@ let expiryAt = -1;
 /** Wakes whatever the run is sleeping on, so Cancel does not sit through a long wait. */
 const sleepers = new Set<() => void>();
 
-const OTHER_MEMBER_MESSAGE =
-  'Maccabi Online is showing a family member. The export saves only your own records: switch back to yourself on the site first.';
+const otherMemberMessage = (kind: OtherMember): string =>
+  'Maccabi Online is showing ' + OTHER_MEMBER[kind].who + '. The export saves only your own records: switch back to yourself on the site first.';
 const OLD_VERSION_MESSAGE =
   'An earlier version of the extension started this export, so it can’t be continued. Delete its files and start a new export.';
 
@@ -175,7 +175,8 @@ async function loggedInSession(tabId: number): Promise<{ session: Session; retur
   if (!session) throw new UserError('Log in to Maccabi Online in this tab first.');
   // Requests go out as the signed-in member, but the legacy pages run on the site's own session, which may answer for
   // whoever is on screen: rather than risk mixing a family member's records into the export, wait until it is back.
-  if (await showsOtherMember(tabId)) throw new UserError(OTHER_MEMBER_MESSAGE);
+  const other = await showsOtherMember(tabId);
+  if (other) throw new UserError(otherMemberMessage(other));
   return { session, returnUrl: sonlineReturnUrl(tab.url) };
 }
 

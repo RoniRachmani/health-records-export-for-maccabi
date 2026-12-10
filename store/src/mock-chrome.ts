@@ -39,6 +39,8 @@ const done = run({
 const STATES: Record<string, Omit<StateReply, 'noticeAccepted'> & { noticeAccepted?: boolean }> = {
   notice: { run: null, noticeAccepted: false, tab: { onMaccabi: false, loggedIn: false } },
   ready: { run: null, tab },
+  family: { run: null, tab: { ...tab, otherMember: 'family' } },
+  managed: { run: null, tab: { ...tab, otherMember: 'managed' } },
   login: { run: null, tab: { onMaccabi: false, loggedIn: false } },
   running: {
     run: run({

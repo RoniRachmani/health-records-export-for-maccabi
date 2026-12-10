@@ -205,8 +205,8 @@ in `files/` instead — those say so in their own `omitted` field.
 - **Imaging studies (DICOM).** The site only opens them in its viewer. Export them by hand from there.
 - **Visits older than 12 months.** The site doesn't show them, except the ones a doctor answered an inquiry of yours in.
 - **Older purchase reports.** The purchase report PDF covers the last 2 years. The purchase history covers everything.
-- **A family member's records.** The export saves the logged-in member's own records. If you switch to a child or a
-  parent on the site, switch back to yourself before you start.
+- **Someone else's records.** The export saves the logged-in member's own records. If you switch to a family member or
+  to an account you manage on the site, switch back to yourself before you start.
 
 ### Hand it to an AI assistant
 
