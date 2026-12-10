@@ -8,8 +8,9 @@ How to add, check or trim an entry is in the [keeping-sources skill](../.agents/
 
 ## What a source decided
 
-- **Pin the build's `css-what` to 8.1.0** in [package.json](../package.json) for [GHSA-4x64-245j-54h4](#build-dependency-security).
-
+- **Pin the build's `css-what` to 8.1.0** in [package.json](../package.json) for [GHSA-4x64-245j-54h4](#development-dependency-security).
+- **Update the tests' `ws` to 8.23.2** in [package-lock.json](../package-lock.json) for
+  [GHSA-37g9-w4hg-h9qr](#development-dependency-security).
 - **"Allergies and sensitivities"** names that list in the popup and the export's README ([0.9.2](releases/0.9.2.md)),
   after the Ministry's national terminology ([The Ministry of Health](#the-ministry-of-health)).
 - **A referral's `diagnosis_number` is no ICD code**, since Israel codes diagnoses in ICD9cm.IL
@@ -504,12 +505,14 @@ Read for how to use a tool, not for anything the project says. *Checked* 10 Dece
   [live-extension-testing skill](../.agents/skills/live-extension-testing/SKILL.md) drives, and
   [Google Antigravity](https://antigravity.google/docs/getting-started/), which ran those audits.
 
-### Build dependency security
+### Development dependency security
 
-*Checked* 10 December 2026.
+*Checked* 11 December 2026.
 
 - [GitHub advisory GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4) identifies 8.1.0 as the first
   `css-what` release that fixes CSS injection through selector parsing and serialization.
+- [GitHub advisory GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) identifies 8.23.0 as the
+  first patched `ws` 8.x release for a memory-exhaustion denial of service.
 
 ### Running the repo
 
