@@ -23,7 +23,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { closest, commandLine, EXIT, exitOnSignal, UsageError } from './cli-args.mjs';
 import { loadCore } from './cli-core.mjs';
 import { LABEL, countingTransport, driftJson, driftReport, featureFlags, launchAgent, memorySink, missingFields, pageScripts, problemKey, readScripts, runSteps, safeToWrite, scanFindings, sessionGet, withoutUnsafeLines } from './drift-lib.mjs';
@@ -236,6 +236,8 @@ async function check() {
     const safe = withoutUnsafeLines(report.text, mid);
     if (safe.left) console.error(`${safe.left} line${safe.left > 1 ? 's' : ''} of the report held Hebrew or a long number, and ${safe.left > 1 ? 'were' : 'was'} left out.`);
     report.text = safe.text;
+    // A try-out leaves state.json alone, so the report's last line, about what the next check compares with, is not true of it.
+    if (PARTIAL) report.text = report.text.replace(/; the next check compares problems with this one\.\n$/, '. A check of some steps is not one the next check compares with.\n');
     const reportFile = join(OUT, PARTIAL ? `partial-${date}.md` : 'latest.md');
     writeFileSync(reportFile, report.text);
     if (!PARTIAL) {
@@ -245,7 +247,7 @@ async function check() {
     // With --json -, stdout is the JSON alone: the report goes to stderr, or with --quiet nowhere but its file.
     if (JSON_TO !== '-') process.stdout.write(report.text);
     else if (!flag('--quiet')) process.stderr.write(report.text);
-    const shown = reportFile.slice(root.length + 1);
+    const shown = relative(root, reportFile);
     const n = (report.text.match(/^\*\*(\d+) difference/m) || [])[1];
     if (flag('--notify')) {
       notify('Maccabi drift check', report.failed && !n ? `Could not check. See ${shown}` : n ? `${n} difference${n === '1' ? '' : 's'}. See ${shown}` : 'No differences.');

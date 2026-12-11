@@ -147,6 +147,8 @@ const report = (line) => (JSON_TO === '-' ? console.error : console.log)(line);
 const progress = (line) => {
   if (!QUIET) console.error(line);
 };
+/** The report's last line: how the run ended. */
+let verdict = '';
 /**
  * What --json writes: the run's outcome and the same counts the report prints, never a record (the problem lines are
  * the popup's, as the report prints them). Filled in as the run goes, and written however it ends.
@@ -402,11 +404,12 @@ async function main() {
       const back = await lastOrderShown(page).catch(() => null);
       const same = put?.ok === true && back && JSON.stringify(back.saved) === JSON.stringify(original.saved);
       report(same ? 'LAST_ORDER restored: ' + JSON.stringify(back.shown) : 'LAST_ORDER NOT restored: put it back by hand');
-      if (!same) process.exitCode = 1;
+      if (!same) process.exitCode = EXIT.failed;
     }
     if (PRETEND_LATE) await page.dev({ type: 'dev:pretendOrder', on: false });
     if (NO_SEND) await page.dev({ type: 'dev:noSend', on: false });
   }
+  if (verdict) report('\n' + verdict);
 }
 
 /**
@@ -573,16 +576,16 @@ async function runAndReport(page) {
   if (REORDER) await page.dev({ type: 'dev:reorder', on: false });
   // The staged files are the member's records: they go with the run unless --keep asked to look at them.
   if (run.status === 'paused_session' && !KEEP) await page.dev({ type: 'dev:cancel' });
-  report('');
+  // Said last, after LAST_ORDER is put back (main): where the eye lands when the run ends.
   if (stopped) {
     result.outcome = 'collected everything, stopped before the ZIP';
-    report('Collected everything; stopped before saving the ZIP, as a test run does.');
+    verdict = 'Collected everything; stopped before saving the ZIP, as a test run does.';
   } else if ((EXPORT || PRETEND_LATE) && run.status === 'done') {
     result.outcome = 'exported, the ZIP saved';
-    report('Exported: the ZIP is saved.');
+    verdict = 'Exported: the ZIP is saved.';
   } else {
     result.outcome = 'did not finish: ' + run.status;
-    report('The run did not finish as asked: ' + run.status + (run.message ? ' (' + run.message + ')' : '') + '.');
+    verdict = 'The run did not finish as asked: ' + run.status + (run.message ? ' (' + run.message + ')' : '') + '.';
     process.exitCode = EXIT.failed;
   }
 }
