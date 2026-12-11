@@ -23,7 +23,7 @@ npm run package                   # build + release/<name>-<version>.zip (refuse
 npm run live                      # a live export on your own account, never ordering, no ZIP (1Password refs in .env)
 npm run live -- --shapes          # the same, and records each answer's field names and types into docs/endpoints/shapes.json
 npm run export                    # an export with no extension: test results into ./maccabi-export-<today>/ (same .env)
-npm run export -- --all           # every section, nothing ordered; --steps a,b for some; --out DIR; --keep
+npm run export -- --all           # every section, nothing ordered; --steps a,b for some; --out DIR; --keep; --debug
 npm run export -- --no-browser    # no Chrome: SAML sign-in over fetch with the password from .env or 1Password, requests from Node
 npm run export -- --no-browser --sms   # the same, signed in with an SMS code typed in (the ID number alone is read; --phone N picks the phone)
 node scripts/discover-login.mjs   # record the browser sign-in's request shapes (secrets replaced), to keep maccabi-session.mjs true to the site
@@ -136,6 +136,8 @@ worker or a Chrome restart continues from there. When you touch `PLAN`:
   `DESCRIPTIONS`, which the panel above the list shows while that line is current. The running view is 561px of the 600px cap
   (`npm run site-check -- popup` measures it): merge lines before adding one. `docs/sections.md` maps each line to its
   steps, parts and files: update it with `STAGES` (`repoRules.test.ts` checks the lines, steps and parts);
+- add its name to `STEP_NAMES` in `scripts/headless-console.mjs`, which the terminal export's `--help` and `--steps`
+  check read before the collector is bundled (`test/headless.test.ts` holds it to `STEP_ORDER`);
 - add an entry to `OPENED_BY` if the step only works on a page an earlier step opened (`resumeIndex`
   rewinds a resume to that opener);
 - a stored run carries `nextStep` by name beside the index, so `alignToPlan` survives reordering across

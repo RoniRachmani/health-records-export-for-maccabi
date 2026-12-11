@@ -29,10 +29,11 @@ npm run export -- --out ~/health
 | Option | What it does |
 | --- | --- |
 | `--all` | Runs every collection step, including downloading a medical file if one is already available on Maccabi Online. |
-| `--steps visits,referrals` | Runs the named steps in the collector's order and includes their prerequisites. For example, vaccinations also collect the member profile for the birth date. See [the list of step names](../src/core/steps.ts). |
+| `--steps visits,referrals` | Runs the named steps in the collector's order and includes their prerequisites. For example, vaccinations also collect the member profile for the birth date. `--help` lists the step names, and a mistyped one is refused with the name it was likely meant to be. |
 | `--out ~/health` | Writes under `~/health` instead of the current directory. |
 | `--refresh DIR` | Updates an existing export folder at that exact path. Cannot be combined with `--out`. |
-| `--keep-browser` (also `--keep`) | Leaves the browser open after the command exits, when running with a browser. |
+| `--keep-browser` (also `--keep`) | Leaves the browser open after the command exits, when running with a browser, Ctrl-C included. |
+| `--debug` | Prints the full error behind a failure to stderr. It can include details from your records, so it is off unless asked for. |
 
 The output folder is named `maccabi-export-YYYY-MM-DD` using the date in Israel. It includes `README.md`,
 `CLAUDE.md`, `AGENTS.md` and `export-errors.json`. The README lists the sections the run left out.
@@ -97,8 +98,29 @@ same day reuses that day's folder.
 If a run stops mid-collection, for example after a session ends, it keeps the files already collected and
 writes the root files with the stop recorded under the affected step in `export-errors.json`.
 The terminal summary reports new, updated and unchanged record and document files. It also reports problems
-from this run separately from problems kept from earlier runs. A stopped run exits with status 1. A run that
-finishes with individual collection problems still exits with status 0 and points to `export-errors.json`.
+from this run separately from problems kept from earlier runs.
+
+Ctrl-C during the collection stops it the same way: at the next request or wait, the run writes the root files
+for what it has, records the interruption in `export-errors.json`, and a rerun picks up from there. A second
+Ctrl-C, or saving that takes longer than ten seconds, quits without updating the root files. Every file is
+written whole, so nothing is left half-written either way. Before the collection starts, Ctrl-C quits at once,
+and a sign-in that fails leaves no empty export folder behind.
+
+## Output and exit status
+
+Progress and errors go to stderr. When the run ends, stdout gets one line, the export folder's path, so a script
+can use it: `open "$(npm run -s export)"`.
+
+| Status | Meaning |
+| --- | --- |
+| 0 | Complete. |
+| 1 | Stopped or failed. Files collected so far are kept. |
+| 2 | The command line was refused (an unknown option or step, a missing value, a conflict). Nothing ran. |
+| 3 | Complete, with collection problems listed in `export-errors.json`. |
+| 130 | Interrupted with Ctrl-C (143 for SIGTERM). Files collected so far are kept. |
+
+The other terminal scripts (`npm run live`, `npm run drift`, `npm run endpoints`) read their options the same
+way: each has `--help`, and an option it does not know is refused with exit status 2 before it signs in.
 
 ## How it works
 

@@ -1,17 +1,41 @@
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
-import { parseArgs } from 'node:util';
+import { closest, readArgs, UsageError } from './cli-args.mjs';
+
+/**
+ * The collector's step names in run order, as STEP_ORDER in src/core/steps.ts has them (test/headless.test.ts holds
+ * the two in step). Kept here so --help and a mistyped --steps are answered before the collector is bundled.
+ */
+export const STEP_NAMES = [
+  'profileAndDoctors', 'emptySections', 'medications', 'purchases', 'hospitalStays', 'savedDocuments', 'testResults',
+  'visits', 'referrals', 'approvals', 'vaccinations', 'letters', 'doctorCommunications', 'infoPages',
+];
+
+/** The exit statuses, in the help and the docs/cli.md table. */
+export const EXIT = { complete: 0, stopped: 1, usage: 2, problems: 3, interrupted: 130 };
+
+/** @param {string[]} words @param {string} indent @param {number} width */
+function wrap(words, indent, width = 78) {
+  const lines = [indent];
+  for (const word of words) {
+    const last = lines.length - 1;
+    if (lines[last].length > indent.length && lines[last].length + 1 + word.length > width) lines.push(indent + word);
+    else lines[last] += (lines[last].length > indent.length ? ' ' : '') + word;
+  }
+  return lines.join('\n');
+}
 
 export const HELP = `Usage: npm run export -- [options]
 
 Export test results and lab histories by default. The exporter opens a
 browser and writes to ./maccabi-export-YYYY-MM-DD/ using the date in Israel.
-It never orders a medical file.
+It never orders a medical file. Progress goes to stderr; when the run ends,
+the export folder's path is printed to stdout.
 
 Sections and output
   --all                   Export all sections and any available medical file.
   --steps STEP[,STEP…]    Export selected steps and their prerequisites.
-                          See src/core/steps.ts for step names.
+                          Step names are listed below.
   --out PARENT_DIR        Put the dated export folder inside PARENT_DIR.
                           Default is the current directory.
   --refresh EXPORT_DIR    Refresh selected sections in an existing folder.
@@ -20,11 +44,19 @@ Sections and output
 
 Browser and sign-in
   --keep-browser, --keep  Leave the browser open after the run.
-  --no-browser            Run without a browser. Uses password sign-in by default.
+  --no-browser            Run without a browser. Signs in with the password
+                          unless --sms is given.
   --sms                   Sign in with a six-digit code. Requires --no-browser.
   --phone N               Use entry N from the phone list, starting at 1.
                           Requires --sms.
+
+Troubleshooting
+  --debug                 Print the full error behind a failure to stderr.
+                          It can include details from your records.
   -h, --help              Show usage and examples, then exit.
+
+Steps, in run order
+${wrap(STEP_NAMES.map((name, i) => name + (i < STEP_NAMES.length - 1 ? ',' : '')), '  ')}
 
 Examples
   npm run export
@@ -33,49 +65,72 @@ Examples
   npm run export -- --all --refresh ~/health/maccabi-export-2026-12-01
   npm run export -- --no-browser --sms
 
+Ctrl-C stops the run and saves what it collected; a rerun picks up from there.
+Press Ctrl-C again to quit at once.
+
+Exit status
+  ${EXIT.complete}    Complete.
+  ${EXIT.stopped}    Stopped or failed. Files collected so far are kept.
+  ${EXIT.usage}    The command line was refused. Nothing ran.
+  ${EXIT.problems}    Complete, with collection problems listed in export-errors.json.
+  ${EXIT.interrupted}  Interrupted with Ctrl-C. Files collected so far are kept.
+
 Setup and reruns in docs/cli.md
 `;
 
 /** The message is written for the terminal and contains no record details. */
 export class ExportMessage extends Error {}
 
-/** @param {string[]} args */
-export function exportOptions(args) {
-  const { values } = parseArgs({
-    args,
-    options: {
-      all: { type: 'boolean' },
-      steps: { type: 'string' },
-      out: { type: 'string' },
-      refresh: { type: 'string' },
-      keep: { type: 'boolean' },
-      'keep-browser': { type: 'boolean' },
-      'no-browser': { type: 'boolean' },
-      sms: { type: 'boolean' },
-      phone: { type: 'string' },
-    },
-  });
+/** The export's options, for readArgs. */
+export const EXPORT_ARGS = /** @type {const} */ ({
+  all: { type: 'boolean' },
+  steps: { type: 'string' },
+  out: { type: 'string' },
+  refresh: { type: 'string' },
+  keep: { type: 'boolean' },
+  'keep-browser': { type: 'boolean' },
+  'no-browser': { type: 'boolean' },
+  sms: { type: 'boolean' },
+  phone: { type: 'string' },
+  debug: { type: 'boolean' },
+});
+
+/**
+ * The export's rules over its parsed options, as UsageErrors.
+ * @param {Record<string, string | boolean | undefined>} raw
+ */
+export function exportChecks(raw) {
+  const values = /** @type {{ all?: boolean; steps?: string; out?: string; refresh?: string; keep?: boolean; 'keep-browser'?: boolean;
+    'no-browser'?: boolean; sms?: boolean; phone?: string; debug?: boolean }} */ (raw);
   const steps = values.steps?.split(',').map((step) => step.trim());
   if (steps?.some((step) => !step)) {
-    throw new ExportMessage('--steps requires comma-separated step names, for example visits,referrals.');
+    throw new UsageError('--steps requires comma-separated step names, for example visits,referrals.');
   }
-  if (values.all && steps) throw new ExportMessage('Choose either --all or --steps.');
+  for (const step of steps ?? []) {
+    if (STEP_NAMES.includes(step)) continue;
+    const near = closest(step, STEP_NAMES);
+    throw new UsageError(`Unknown step ${JSON.stringify(step)}.` + (near ? ` Did you mean ${near}?` : ' The help lists the step names.'));
+  }
+  if (values.all && steps) throw new UsageError('Choose either --all or --steps.');
   if (values.out === '' || values.refresh === '') {
-    throw new ExportMessage(values.out === '' ? '--out requires a parent directory.' : '--refresh requires an existing export folder.');
+    throw new UsageError(values.out === '' ? '--out requires a parent directory.' : '--refresh requires an existing export folder.');
   }
-  if (values.out && values.refresh) throw new ExportMessage('Choose either --refresh or --out.');
-  if (values.sms && !values['no-browser']) throw new ExportMessage('--sms requires --no-browser.');
-  if (values.phone !== undefined && !values.sms) throw new ExportMessage('--phone requires --sms.');
+  if (values.out && values.refresh) throw new UsageError('Choose either --refresh or --out.');
+  if (values.sms && !values['no-browser']) throw new UsageError('--sms requires --no-browser.');
+  if (values.phone !== undefined && !values.sms) throw new UsageError('--phone requires --sms.');
   const phone = values.phone === undefined ? undefined : Number(values.phone);
   if (phone !== undefined && (!/^\d+$/.test(values.phone ?? '') || !Number.isSafeInteger(phone) || phone < 1)) {
-    throw new ExportMessage('--phone requires a phone-list entry number of 1 or higher.');
+    throw new UsageError('--phone requires a phone-list entry number of 1 or higher.');
   }
   return {
     all: values.all ?? false, steps: steps ?? ['testResults'], out: values.out ?? '.',
     refresh: values.refresh, keep: values['keep-browser'] || values.keep || false,
-    noBrowser: values['no-browser'] ?? false, sms: values.sms ?? false, phone,
+    noBrowser: values['no-browser'] ?? false, sms: values.sms ?? false, phone, debug: values.debug ?? false,
   };
 }
+
+/** The export's options from its command line, or a UsageError. @param {string[]} args */
+export const exportOptions = (args) => exportChecks(readArgs(args, EXPORT_ARGS));
 
 /** @param {string} number */
 export function phoneLabel(number) {
@@ -90,13 +145,14 @@ export async function readSmsCode(prompt) {
   const input = createInterface({ input: process.stdin, output, terminal: Boolean(process.stdin.isTTY), historySize: 0 });
   const closed = new AbortController();
   input.once('close', () => closed.abort());
-  process.stdout.write(prompt);
+  // The prompt goes to stderr with the progress, so it shows when stdout is redirected.
+  process.stderr.write(prompt);
   try {
     return await input.question('', { signal: closed.signal });
   } catch {
     throw new ExportMessage('SMS sign-in stopped before a code was submitted.');
   } finally {
     input.close();
-    process.stdout.write('\n');
+    process.stderr.write('\n');
   }
 }

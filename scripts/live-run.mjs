@@ -6,32 +6,7 @@
 // what was collected. With --export it starts nothing: the member presses Start in the popup, and that export is a
 // real one, which orders (SMS) and downloads the ZIP; the script only watches it. The script itself never orders.
 //
-//   npm run live                  collects everything except the medical-file order, then stops before the ZIP,
-//                                 and prints the files per folder, and the time and requests of each step and part
-//   npm run live -- --export      turns the two switches off, waits for you to press Start in the popup, and
-//                                 times the whole export, the medical file and the ZIP included
-//   npm run live -- --export --reorder
-//                                 the same, but the export orders even when today's file is already ready
-//   npm run live -- --keep        leaves the browser open at the end
-//   npm run live -- --root-files  then writes the ZIP's root files as the save step does (still no ZIP), and
-//                                 prints the README's version line, what it says failed, and export-errors.json
-//   npm run live -- --names       also prints every staged file's path, to check how files are named (names carry
-//                                 titles, such as a drug or a specialist, so this is the one output with more than counts)
-//   npm run live -- --shapes      records the field names and types of every answer (never a value), prints what
-//                                 docs/endpoints/shapes.json has not seen, and adds it there
-//   npm run live -- --pretend-late
-//                                 the export as if an order went out and Maccabi had not built its file
-//                                 (dev:pretendOrder): it presses Save now after the wait's first check, saves the
-//                                 ZIP, and prints the finish's problems and notification. Nothing is ordered
-//   npm run live -- --no-send     the order step decides as a real export's would, and dev:noSend stops any order
-//                                 before it goes out; prints what it stopped
-//   npm run live -- --last-order '{"order":{...},"agoMinutes":61}'
-//                                 sets LAST_ORDER for this member first (dev:setLastOrder), and puts the stored
-//                                 one back at the end; prints both, with the member hash left out
-//   npm run live -- --dates       prints the listed medical file's status and dates, and LAST_ORDER, and runs nothing
-//   npm run live -- --screenshots opens the toolbar popup and photographs it before the start and at every
-//                                 step, bringing the browser window to the front for each, into .cache/live-screenshots/<time>/ (gitignored:
-//                                 the problem lines it can show come from the member's records)
+// Its options and what each one does are in HELP below (npm run live -- --help).
 //
 // MACCABI_USERNAME and MACCABI_PASSWORD, from the environment or .env (gitignored), are 1Password secret
 // references (op://vault/item/field), read with the 1Password CLI, `op`, only when a sign-in is needed; so
@@ -46,24 +21,91 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
+import { commandLine, UsageError } from './cli-args.mjs';
 import { ORIGIN, START, lit, openBrowser as openPlainBrowser, signIn } from './maccabi-browser.mjs';
 import { root, sleep } from './stage.mjs';
 
 const EXTENSION = join(root, 'dist-dev');
 
-const KEEP = process.argv.includes('--keep');
-const ROOT_FILES = process.argv.includes('--root-files');
-const NAMES = process.argv.includes('--names');
-const EXPORT = process.argv.includes('--export');
-const REORDER = process.argv.includes('--reorder');
-const SHAPES = process.argv.includes('--shapes');
-const PRETEND_LATE = process.argv.includes('--pretend-late');
-const NO_SEND = process.argv.includes('--no-send');
-const DATES = process.argv.includes('--dates');
-const lastOrderArg = process.argv.indexOf('--last-order');
-const LAST_ORDER_SET = lastOrderArg > 0 ? JSON.parse(process.argv[lastOrderArg + 1]) : null;
+const HELP = `Usage: npm run live -- [options]
+
+A live test run on your own Maccabi Online account, through the development
+build in a real browser. It signs in from 1Password if the session has ended,
+never orders the medical file, and stops before the ZIP.
+
+Runs
+  (no option)          Collect everything except the medical-file order, stop
+                       before the ZIP, and print the files per folder and the
+                       time and requests of each step and part.
+  --export             Turn the test switches off, wait for you to press Start
+                       in the popup, and time the whole export. That export is
+                       a real one: it orders the medical file (SMS) and saves
+                       the ZIP. The script itself only watches.
+  --reorder            With --export: order even when today's file is ready.
+  --dates              Print the listed medical file's status and dates and
+                       LAST_ORDER, and run nothing.
+
+What to print or record
+  --root-files         Then write the ZIP's root files as the save step does
+                       (still no ZIP), and print the README's version line,
+                       what it says failed, and export-errors.json.
+  --names              Also print every staged file's path. Names carry titles
+                       (a drug, a specialist): the one output beyond counts.
+  --shapes             Record the field names and types of every answer (never
+                       a value), print what docs/endpoints/shapes.json has not
+                       seen, and add it there.
+  --screenshots        Photograph the toolbar popup before the start and at
+                       every step, into .cache/live-screenshots/<time>/.
+
+Order-step tests (not with --export)
+  --pretend-late       Run as if an order went out and Maccabi had not built
+                       its file: press Save after the wait's first check and
+                       print the finish's problems. Nothing is ordered.
+  --no-send            Let the order step decide as a real export would, and
+                       stop any order before it goes out; print what it stopped.
+  --last-order JSON    Set LAST_ORDER for this member first, as
+                       '{"order":{...},"agoMinutes":61}', and put the stored one
+                       back at the end.
+
+Browser
+  --keep               Leave the browser open at the end.
+  -h, --help           Show this help, then exit.
+`;
+
+const flags = commandLine(process.argv.slice(2), {
+  keep: { type: 'boolean' }, 'root-files': { type: 'boolean' }, names: { type: 'boolean' }, export: { type: 'boolean' },
+  reorder: { type: 'boolean' }, shapes: { type: 'boolean' }, 'pretend-late': { type: 'boolean' }, 'no-send': { type: 'boolean' },
+  dates: { type: 'boolean' }, 'last-order': { type: 'string' }, screenshots: { type: 'boolean' },
+}, { help: HELP, command: 'npm run live --' }, (v) => {
+  if ((v['pretend-late'] || v['no-send'] || v['last-order'] !== undefined) && v.export) {
+    throw new UsageError('--pretend-late, --no-send and --last-order are for test runs, not --export.');
+  }
+  if (v['pretend-late'] && v['no-send']) throw new UsageError('--pretend-late records an order without deciding one: leave out --no-send.');
+  if (v.reorder && !v.export) throw new UsageError('--reorder only goes with --export: a test without it never orders.');
+  let lastOrder = /** @type {Record<string, unknown> | null} */ (null);
+  if (v['last-order'] !== undefined) {
+    try {
+      lastOrder = JSON.parse(String(v['last-order']));
+    } catch {
+      throw new UsageError('--last-order takes JSON, such as \'{"order":{...},"agoMinutes":61}\'.');
+    }
+    if (!lastOrder || typeof lastOrder !== 'object') throw new UsageError('--last-order takes a JSON object.');
+  }
+  return { v, lastOrder };
+});
+
+const KEEP = Boolean(flags.v.keep);
+const ROOT_FILES = Boolean(flags.v['root-files']);
+const NAMES = Boolean(flags.v.names);
+const EXPORT = Boolean(flags.v.export);
+const REORDER = Boolean(flags.v.reorder);
+const SHAPES = Boolean(flags.v.shapes);
+const PRETEND_LATE = Boolean(flags.v['pretend-late']);
+const NO_SEND = Boolean(flags.v['no-send']);
+const DATES = Boolean(flags.v.dates);
+const LAST_ORDER_SET = flags.lastOrder;
 const SHAPES_FILE = join(root, 'docs', 'endpoints', 'shapes.json');
-const SHOTS = process.argv.includes('--screenshots')
+const SHOTS = flags.v.screenshots
   ? join(root, '.cache', 'live-screenshots', new Date().toISOString().slice(0, 19).replace(/:/g, '-'))
   : null;
 
@@ -232,8 +274,6 @@ async function lastOrderShown(page) {
 }
 
 async function main() {
-  if ((PRETEND_LATE || NO_SEND || LAST_ORDER_SET) && EXPORT) throw new Error('--pretend-late, --no-send and --last-order are for test runs, not --export.');
-  if (PRETEND_LATE && NO_SEND) throw new Error('--pretend-late records an order without deciding one: leave out --no-send.');
   const page = await openBrowser();
   await sleep(2000);
   await signIn(page);

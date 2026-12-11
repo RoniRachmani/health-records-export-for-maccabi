@@ -110,7 +110,10 @@ export async function openBrowser({ startUrl = START, extension = null, keep = f
     // Branded Chrome ignores this flag; the profile then keeps an extension loaded by hand instead.
     ...(extension ? ['--load-extension=' + extension] : []),
     startUrl,
-  ]);
+  ], {
+    // A browser that is to stay gets a process group of its own, so the terminal's Ctrl-C does not close it too.
+    detached: keep,
+  });
   process.once('exit', () => { if (!keep) browser.kill(); });
 
   const wsUrl = await devToolsUrl(browser, 'The browser did not start. Is a window on '

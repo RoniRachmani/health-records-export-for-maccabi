@@ -1,6 +1,6 @@
 // The weekly drift check's entry for a checkout kept only for the check: brings that checkout to GitHub's main, and
 // its dependencies with it, then runs scripts/drift-check.mjs with the arguments it was given, as a new process from
-// what is now on disk. It imports nothing but Node's own modules (and drift-due.mjs, which imports only those), so it
+// what is now on disk. It imports nothing but Node's own modules (and drift-due.mjs and cli-args.mjs, which import only those), so it
 // runs in a checkout whose node_modules is missing or stale, which drift-check.mjs cannot. It refuses a checkout with
 // changes of its own (ignored files, such as .env and .cache, don't count): those are someone's work, not this
 // script's to move.
@@ -11,10 +11,24 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { commandLine } from './cli-args.mjs';
 import { whenDue, withoutDue } from './drift-due.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
+const HELP = `Usage: node scripts/drift-update.mjs [--notify] [--due DAY@HH:MM]
+
+The scheduled drift check's entry for a checkout kept only for it: brings the
+checkout to GitHub's main and its dependencies with it, then runs
+scripts/drift-check.mjs with the same options. Installed by
+npm run drift -- --install --repo DIR --update.
+
+  --notify             Show a macOS notification with the outcome.
+  --due DAY@HH:MM      Run only when no check has begun since that time.
+  -h, --help           Show this help, then exit.
+`;
+commandLine(args, { notify: { type: 'boolean' }, due: { type: 'string' } },
+  { help: HELP, command: 'node scripts/drift-update.mjs' }, (v) => v);
 
 // Started at login as well as weekly (drift-due.mjs): nothing to do, and nothing fetched, unless a check is due.
 const due = whenDue(args, root);

@@ -13,7 +13,8 @@ import { EXPORT_ERRORS, INSTRUCTION_POINTERS } from '../src/extension/shared/rea
 import { FILE_LAYOUT } from '../src/extension/shared/state';
 import { TAB_FETCH_TIMEOUT_MS } from '../src/extension/background/tab';
 import { folderSink, keepAlive, pageTransport, refreshFolder, sessionOf, SINK_STATE } from '../scripts/headless-lib.mjs';
-import { exportOptions, phoneLabel } from '../scripts/headless-console.mjs';
+import { exportOptions, HELP, phoneLabel, STEP_NAMES } from '../scripts/headless-console.mjs';
+import { closest, distance, readArgs } from '../scripts/cli-args.mjs';
 import { fakeMaccabi, htmlParser, MID } from './fakes';
 
 /** A page whose evaluate runs the expression as the browser would, with fetch and XMLHttpRequest answered by routes. */
@@ -76,6 +77,26 @@ describe('headless export', () => {
     expect(() => exportOptions(['--phone', '2'])).toThrow('--phone requires --sms');
     expect(() => exportOptions(['--no-browser', '--sms', '--phone', '0'])).toThrow('1 or higher');
     expect(phoneLabel('052-0000039')).toBe('number ending in 39');
+  });
+
+  it('suggests the option or step a typo meant, and refuses what it cannot place', () => {
+    expect(() => exportOptions(['--refersh'])).toThrow('Unknown option --refersh. Did you mean --refresh?');
+    expect(() => exportOptions(['--al'])).toThrow('Did you mean --all?');
+    expect(() => exportOptions(['--steps', 'vists'])).toThrow('Unknown step "vists". Did you mean visits?');
+    expect(() => exportOptions(['--steps', 'xyzzy'])).toThrow('The help lists the step names.');
+    expect(() => exportOptions(['export'])).toThrow('Unexpected argument "export"');
+    expect(() => exportOptions(['--keep=1'])).toThrow('Option --keep does not take a value.');
+    expect(() => exportOptions(['--out'])).toThrow('Option --out requires a value.');
+    expect(exportOptions(['--debug']).debug).toBe(true);
+    expect(distance('refersh', 'refresh')).toBe(1);
+    expect(closest('--xyz', ['--all', '--out'])).toBeUndefined();
+    expect(readArgs(['--n', 'x'], { n: { type: 'string' } })).toEqual({ n: 'x' });
+  });
+
+  it('knows the collector\'s steps before bundling it, and lists them in its help', () => {
+    expect(STEP_NAMES).toEqual(core.STEP_ORDER);
+    for (const step of STEP_NAMES) expect(HELP).toContain(step);
+    for (const line of HELP.split('\n')) expect(line.length).toBeLessThanOrEqual(80);
   });
 
   it('runs the test-results step through the page transport and the folder sink, and writes the root files', async () => {

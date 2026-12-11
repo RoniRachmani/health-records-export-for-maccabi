@@ -27,28 +27,51 @@
 // folder is what the assistants open anyway; zip it yourself if you want one).
 //
 // Nothing here prints a credential or a record: what it reports is step names, counts and problem lines,
-// with the member id written as {mid} as the export's own files write it.
+// with the member id written as {mid} as the export's own files write it. The one exception is --debug, which
+// prints a failure's own error, and says so in the help. Progress goes to stderr; stdout gets only the export
+// folder's path at the end, so a script can take it. The exit statuses are EXIT in headless-console.mjs.
 import { mkdirSync, readFileSync, writeSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { ExportMessage, exportOptions, HELP, phoneLabel, readSmsCode } from './headless-console.mjs';
+import { commandLine } from './cli-args.mjs';
+import { EXIT, EXPORT_ARGS, ExportMessage, exportChecks, HELP, phoneLabel, readSmsCode } from './headless-console.mjs';
 
-const args = process.argv.slice(2);
-if (args.includes('--help') || args.includes('-h')) {
-  writeSync(1, HELP);
-  process.exit(0);
+const options = commandLine(process.argv.slice(2), EXPORT_ARGS, { help: HELP, command: 'npm run export --' }, exportChecks);
+
+/** Progress and messages, for the person at the terminal: stderr, so stdout is the folder's path alone. */
+const say = (/** @type {string} */ line) => writeSync(2, line + '\n');
+
+/** With --debug, the error behind a failure. It can carry record details, so only when asked. @param {unknown} error */
+function debugDetail(error) {
+  if (options.debug) say(String((/** @type {any} */ (error))?.stack || error));
 }
 
-const options = (() => {
-  try {
-    return exportOptions(args);
-  } catch (error) {
-    const message = error.code === 'ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL'
-      ? 'Unexpected argument. This command accepts options only.'
-      : error.message.replace(/Option '([^']+)' argument is ambiguous\.[\s\S]*/, 'Option $1 requires a value.');
-    writeSync(2, 'Error: ' + message + '\nRun npm run export -- --help for usage.\n');
-    process.exit(1);
+// ---- Ctrl-C ----------------------------------------------------------------------------------------
+
+/**
+ * Ctrl-C (or SIGTERM). Before the collection starts there is nothing to keep, so it quits at once. During it, the
+ * first one stops the run at its next request or wait, and the run writes the root files for what it has, as it
+ * does for any stop; a rerun skips what is kept. A second one, or saving that takes longer than SAVE_MS, quits
+ * without them: every file is written whole (a .part renamed), so nothing is left half-written.
+ */
+const interrupt = new AbortController();
+let collecting = false;
+const SAVE_MS = 10_000;
+/** @param {NodeJS.Signals} signal */
+function onSignal(signal) {
+  const status = signal === 'SIGTERM' ? 143 : EXIT.interrupted;
+  if (!collecting || interrupt.signal.aborted) {
+    say('\nStopped.');
+    process.exit(status);
   }
-})();
+  say('\nStopping, and saving what was collected. Press Ctrl-C again to quit at once.');
+  interrupt.abort();
+  setTimeout(() => {
+    say('Saving took too long. Stopped without updating the root files.');
+    process.exit(status);
+  }, SAVE_MS).unref();
+}
+process.on('SIGINT', onSignal);
+process.on('SIGTERM', onSignal);
 
 const [
   { loadCore },
@@ -62,9 +85,12 @@ const [
   import('./maccabi-browser.mjs'),
   import('./maccabi-session.mjs'),
   import('./stage.mjs'),
-]).catch(() => {
-  writeSync(2, 'Error: Could not load the exporter. Run npm install and check .env setup in docs/cli.md.\n');
-  process.exit(1);
+]).catch((error) => {
+  say('Error: ' + (error?.code === 'ERR_MODULE_NOT_FOUND'
+    ? 'A dependency is missing. Run npm install.'
+    : 'Could not load the exporter scripts.' + (options.debug ? '' : ' Rerun with --debug to see why.')));
+  debugDetail(error);
+  process.exit(EXIT.stopped);
 });
 
 /** The site logs the tab out after ~6 min without a click; a mousedown every 2 min keeps it (see keepSessionAlive in tab.ts). A browser's timer: a Node session has no page to go idle, and its own requests reset the gateway's clock. */
@@ -102,7 +128,7 @@ async function browserDriver(core) {
   await signIn(page, { diagnostics: false });
   const session = await sessionOf(page, core);
   if (!session) throw new ExportMessage('Could not confirm the Maccabi Online session. Check the browser before rerunning.');
-  console.log('Signed in to Maccabi Online.');
+  say('Signed in to Maccabi Online.');
   return {
     session,
     transport: pageTransport(page, core),
@@ -128,7 +154,7 @@ async function nodeDriver(core) {
     const creds = credentials();
     await m.beginSignIn(creds.username);
     await m.finishSignInWithPassword(creds.password);
-    console.log('Signed in with the password.');
+    say('Signed in with the password.');
   } else {
     const phones = await m.beginSignIn(idNumber());
     /** @type {number | null} */
@@ -141,12 +167,12 @@ async function nodeDriver(core) {
     if (index === null) {
       const eligible = phones.filter((entry) => entry.sms);
       if (!eligible.length) throw new SignInError('SMS_NOT_AVAILABLE');
-      for (const entry of eligible) console.log(`  ${entry.index + 1}. ${phoneLabel(entry.number)}`);
+      for (const entry of eligible) say(`  ${entry.index + 1}. ${phoneLabel(entry.number)}`);
       const reason = options.phone === undefined ? 'More than one phone can receive a code.' : 'That phone-list entry cannot receive a code.';
       throw new ExportMessage(reason + ' Rerun with --phone N using one of the entries above. No code was sent.');
     }
     await m.sendCode(index);
-    console.log('Maccabi sent a code to your selected phone.');
+    say('Maccabi sent a code to your selected phone.');
     for (;;) {
       const code = (await readSmsCode('Enter the six-digit Maccabi code (input hidden): ')).replace(/\s+/g, '');
       try {
@@ -154,10 +180,10 @@ async function nodeDriver(core) {
         break;
       } catch (e) {
         if (e.code !== 'INVALID_CODE_FORMAT') throw e;
-        console.log('Enter all six digits. The code has not been submitted.');
+        say('Enter all six digits. The code has not been submitted.');
       }
     }
-    console.log('Signed in with the SMS code.');
+    say('Signed in with the SMS code.');
   }
   return {
     session: m.session,
@@ -170,15 +196,10 @@ async function nodeDriver(core) {
   };
 }
 
-/** The steps to run for what was asked, in the run's order, with the steps they read from. */
+/** The steps to run for what was asked (exportChecks has checked the names), in the run's order, with the steps they read from. */
 function stepsFor(core) {
   if (options.all) return core.STEP_ORDER;
   const asked = options.steps;
-  for (const step of asked) {
-    if (!core.STEP_ORDER.includes(step)) {
-      throw new ExportMessage('Unknown step ' + JSON.stringify(step) + '. Choose from ' + core.STEP_ORDER.join(', ') + '.');
-    }
-  }
   const needed = asked.flatMap((s) => core.STEP_NEEDS[s] || []).filter((s) => !asked.includes(s));
   return core.STEP_ORDER.filter((s) => asked.includes(s) || needed.includes(s));
 }
@@ -194,26 +215,27 @@ async function main() {
   const action = options.refresh ? 'Refresh' : 'Export';
   const selected = options.all ? 'All sections' : wanted.map((name) =>
     name === 'testResults' ? 'Test results and lab histories' : core.LABELS[name]).join(', ');
-  console.log(`${action} folder: ${dir}\nSections: ${selected}`);
-  if (!options.refresh) mkdirSync(dir, { recursive: true });
-  console.log(`Connecting to Maccabi Online ${options.noBrowser ? 'without a browser' : 'in the browser'}…`);
+  say(`${action} folder: ${dir}\nSections: ${selected}`);
+  say(`Connecting to Maccabi Online ${options.noBrowser ? 'without a browser' : 'in the browser'}…`);
   const driver = options.noBrowser ? await nodeDriver(core) : await browserDriver(core);
   let session = driver.session;
   checkMember?.(session.mid);
+  // Only once signed in, so a sign-in that fails leaves no empty folder behind.
+  if (!options.refresh) mkdirSync(dir, { recursive: true });
   const sink = folderSink(core, dir, JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, Boolean(options.refresh));
 
   const startedAt = new Date().toISOString();
   let lastDetail = '';
   const deps = {
-    transport: driver.transport,
+    transport: interruptible(driver.transport, core),
     sink,
     html: core.domHtmlParser(await htmlParser(legacy.length > 0)),
-    clock: { now: () => Date.now(), sleep },
+    clock: { now: () => Date.now(), sleep: (/** @type {number} */ ms) => interruptibleSleep(ms, core) },
     progress: (ev) => {
       if (ev.detail && ev.detail !== lastDetail) {
         lastDetail = ev.detail;
         const detail = ev.detail[0].toUpperCase() + ev.detail.slice(1);
-        console.log('  ' + detail + (ev.items ? ` (${ev.items.total} found)` : ''));
+        say('  ' + detail + (ev.items ? ` (${ev.items.total} found)` : ''));
       }
     },
   };
@@ -230,15 +252,16 @@ async function main() {
     const t = Date.now();
     const before = sink.problems.length;
     lastDetail = '';
-    console.log('Collecting ' + core.LABELS[name].toLowerCase() + '…');
+    say('Collecting ' + core.LABELS[name].toLowerCase() + '…');
     current = name;
     ran.push(name);
     sink.setStep(name);
     await core.runStep(c, ctx, name);
     const filed = sink.problems.length - before;
     const result = filed ? `Finished with ${filed} problem${filed === 1 ? '' : 's'}` : 'Finished';
-    console.log(`  ${result} in ${((Date.now() - t) / 1000).toFixed(1)} s.`);
+    say(`  ${result} in ${((Date.now() - t) / 1000).toFixed(1)} s.`);
   };
+  collecting = true;
   try {
     if (legacy.length) {
       // The legacy services answer only after a /online/ page has loaded in the session, and the requests go from it.
@@ -254,24 +277,60 @@ async function main() {
     // Whatever stopped the run (an ended session, a 429, a page that would not open) is a problem of the step
     // it stopped in, so the folder's README and export-errors.json say the step failed, and the files it did
     // collect are kept and described. The steps after it never ran: the README says they were not collected.
-    console.error('Error: ' + failureMessage(e));
+    say('Error: ' + failureMessage(e));
+    debugDetail(e);
     if (current && !ran.includes(current)) ran.push(current);
     sink.setStep(current);
-    await c.problem(current || 'run', e.message);
+    await c.problem(current || 'run', e?.cancelled ? 'interrupted from the terminal' : e.message);
     stopped = true;
-    process.exitCode = 1;
   } finally {
     if (alive) clearInterval(alive);
   }
 
   const { changes, errors, retainedProblems } = sink.writeRootFiles(startedAt, ran);
-  const outcome = stopped ? 'stopped. Partial results saved.' :
+  const wasInterrupted = interrupt.signal.aborted;
+  const outcome = wasInterrupted ? 'interrupted. Partial results saved.' : stopped ? 'stopped. Partial results saved.' :
     sink.problems.length ? 'completed with problems.' : 'complete.';
-  console.log(`\n${action} ${outcome}\nFolder: ${dir}`);
-  console.log(`Record and document files: ${changes.added} new, ${changes.updated} updated, ${changes.existing} existing left unchanged.`);
+  process.exitCode = wasInterrupted ? EXIT.interrupted : stopped ? EXIT.stopped : sink.problems.length ? EXIT.problems : EXIT.complete;
+  say(`\n${action} ${outcome}`);
+  say(`Record and document files: ${changes.added} new, ${changes.updated} updated, ${changes.existing} existing left unchanged.`);
   if (errors.length) {
-    console.log(`Problems: ${sink.problems.length} this run, ${retainedProblems} from earlier runs. See ${core.EXPORT_ERRORS} in the export folder.`);
+    say(`Problems: ${sink.problems.length} this run, ${retainedProblems} from earlier runs. See ${core.EXPORT_ERRORS} in the export folder.`);
   }
+  // The one line on stdout: where the export is, for a script or `open "$(npm run -s export)"`.
+  writeSync(1, dir + '\n');
+}
+
+/** @type {Promise<never> | undefined} */
+let whenCancelled;
+/**
+ * Rejects with the collector's CancelledError once Ctrl-C is pressed, so a step stops as it does for Cancel in the
+ * popup. One promise for the whole run, so a request adds no listener of its own.
+ */
+function cancelled(core) {
+  if (!whenCancelled) {
+    whenCancelled = new Promise((_, fail) => {
+      const stop = () => fail(new core.CancelledError());
+      if (interrupt.signal.aborted) stop();
+      else interrupt.signal.addEventListener('abort', stop, { once: true });
+    });
+    whenCancelled.catch(() => {}); // handled by whichever race is waiting on it
+  }
+  return whenCancelled;
+}
+
+/** The driver's transport, each request given up when Ctrl-C is pressed. */
+function interruptible(transport, core) {
+  return {
+    fetch: (req) => Promise.race([transport.fetch(req), cancelled(core)]),
+    xhr: (req) => Promise.race([transport.xhr(req), cancelled(core)]),
+    pagePath: () => Promise.race([transport.pagePath(), cancelled(core)]),
+  };
+}
+
+/** The collector's waits (pacing, a rate limit's back-off), cut short by Ctrl-C. @param {number} ms */
+function interruptibleSleep(ms, core) {
+  return Promise.race([sleep(ms), cancelled(core)]);
 }
 
 /** happy-dom's DOMParser, for the two legacy HTML tables; a dev dependency, and only loaded when a legacy step runs. */
@@ -322,20 +381,21 @@ function failureMessage(error) {
   if (error?.sessionEnded) return 'The Maccabi session ended. Sign in again and rerun.';
   if (error?.rateLimited) return 'Maccabi asked the exporter to slow down. Wait before rerunning.';
   if (error?.blocked) return 'Maccabi refused requests from this network (HTTP 403). Check Maccabi Online before rerunning.';
-  if (error?.cancelled) return 'The export was cancelled.';
+  if (error?.cancelled) return 'Interrupted. Saving what was collected.';
   if (error?.storageFailed || ['EACCES', 'EPERM', 'ENOSPC', 'ENOTDIR', 'EROFS'].includes(error?.code)) {
     return 'Could not read or write the export folder. Check permissions and available disk space.';
   }
   if (error?.name === 'TimeoutError') return 'Maccabi did not answer in time. Check Maccabi Online before rerunning.';
   if (error?.message === 'fetch failed') return 'Could not connect to Maccabi Online. Check that the site opens.';
-  return 'Something unexpected stopped the export. Check the browser or setup in docs/cli.md.';
+  return 'Something unexpected stopped the export.' + (options.debug ? '' : ' Rerun with --debug to see the error.');
 }
 
 // Exiting kills the browser (see openBrowser), unless --keep asked for it to stay.
 main().then(
   () => process.stdout.write('', () => process.exit()),
   (e) => {
-    writeSync(2, 'Error: ' + failureMessage(e) + '\n');
-    process.exit(1);
+    say('Error: ' + failureMessage(e));
+    debugDetail(e);
+    process.exit(EXIT.stopped);
   },
 );

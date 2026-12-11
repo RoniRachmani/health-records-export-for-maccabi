@@ -51,6 +51,7 @@ npm run endpoints -- --from ~/scripts    # analyze a saved folder again: no brow
 npm run endpoints -- --out ~/scan.json   # also everything found, as JSON; --keep leaves the browser open
 npm run endpoints -- --rea               # also REA's parser on the files: about four minutes more; --jobs N
 npm run endpoints -- --legacy-pages      # also the scripts of three legacy pages the extension never opens
+npm run endpoints -- --help              # the options; one it does not know is refused (status 2) before it signs in
 ```
 
 A healthy scan reads about a hundred files and fails on a handful, in about a minute and a half, nearly all of it the

@@ -198,6 +198,10 @@ files collected per folder and the time and requests of each step and part (the 
 | `--dates` | Prints the listed medical file's status and dates, and `LAST_ORDER`, and runs nothing. |
 | `--screenshots` | Photographs the popup before the start and at every step, into `.cache/live-screenshots/` (gitignored, since the problems it lists come from your records). It opens the toolbar popup itself, so leave the browser window in front while it runs. |
 
+`npm run live -- --help` lists the same. An option it does not know, a mistyped one included, or one that does not
+go with the others is refused with exit status 2 before the browser opens, so a typo never runs a different mode.
+The drift check and the endpoint scan read their options the same way (`scripts/cli-args.mjs`), as the export does.
+
 ### 1Password setup
 
 The username and password come from 1Password through its CLI (`brew install 1password-cli`, then
@@ -256,6 +260,8 @@ npm run drift -- --install --day daily --time 03:30   # the same, every day
 npm run drift -- --install --repo DIR --update ...    # the same for a checkout kept only for the check (below)
 npm run drift -- --uninstall                          # turns that off
 ```
+
+`npm run drift -- --help` lists the options; one it does not know is refused with status 2 before it signs in.
 
 It signs in [without a browser](docs/cli.md#without-a-browser), with the password (never SMS), then:
 

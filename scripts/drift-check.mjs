@@ -5,16 +5,7 @@
 // site's front-end scripts, as `npm run endpoints` does, for the requests the export makes; and writes a short report
 // of what differs.
 //
-//   npm run drift                          the check: .cache/drift/latest.md and a dated copy beside it
-//   npm run drift -- --notify              the same, and a macOS notification with the outcome
-//   npm run drift -- --steps visits,referrals   only those steps (and the steps they read from), to try it out
-//   npm run drift -- --no-scan             without the endpoint scan
-//   npm run drift -- --install --day tue --time 03:30   runs it weekly (--day daily: every day), with --notify, from this checkout (launchd), and
-//                                          at login when that week's run was missed (drift-due.mjs);
-//                                          --repo DIR installs it for another checkout; --update with it runs
-//                                          scripts/drift-update.mjs instead, which first brings that checkout to
-//                                          GitHub's main (for a checkout kept only for the check)
-//   npm run drift -- --uninstall           stops that
+// Its options are in HELP below (npm run drift -- --help).
 //
 // It exits 0 when nothing differs, 1 when something does, and 2 when it could not check (a sign-in that failed, the
 // credentials out of reach, a run that stopped). What counts as a difference is in driftReport (drift-lib.mjs). It
@@ -31,6 +22,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { closest, commandLine, UsageError } from './cli-args.mjs';
 import { loadCore } from './cli-core.mjs';
 import { LABEL, countingTransport, driftReport, featureFlags, launchAgent, memorySink, missingFields, pageScripts, problemKey, readScripts, runSteps, safeToWrite, scanFindings, sessionGet, withoutUnsafeLines } from './drift-lib.mjs';
 import { whenDue } from './drift-due.mjs';
@@ -38,12 +30,59 @@ import { credentials } from './maccabi-browser.mjs';
 import { MaccabiSession } from './maccabi-session.mjs';
 import { root, sleep } from './stage.mjs';
 
+const HELP = `Usage: npm run drift -- [options]
+
+Checks whether Maccabi Online has changed in a way that could break the
+export: signs in without a browser, runs every section without ordering or
+keeping anything, and compares the answers' shapes, the site's feature flags
+and its scripts with what docs/endpoints/ has. The report goes to
+.cache/drift/latest.md, with a dated copy beside it.
+
+The check
+  --notify             Also show a macOS notification with the outcome.
+  --steps STEP[,STEP…] Only those steps and the steps they read from.
+  --no-scan            Leave out the scan of the site's scripts.
+
+Running it on a schedule (launchd)
+  --install --day DAY --time HH:MM
+                       Run it every DAY (mon … sun, or daily) at HH:MM from
+                       this checkout, with --notify, and at login when that
+                       run was missed.
+  --repo DIR           With --install: run it from the checkout at DIR.
+  --update             With --install: run scripts/drift-update.mjs, which first
+                       brings that checkout to GitHub's main.
+  --uninstall          Stop the scheduled check.
+  --due DAY@HH:MM      What the scheduled agent passes: run only when no check
+                       has begun since that time.
+
+  -h, --help           Show this help, then exit.
+
+Exit status
+  0  Nothing differs.   1  Something differs.
+  2  Could not check (sign-in failed, the run stopped, or the command line was
+     refused).
+`;
+
+const values = commandLine(process.argv.slice(2), {
+  notify: { type: 'boolean' }, steps: { type: 'string' }, 'no-scan': { type: 'boolean' },
+  install: { type: 'boolean' }, uninstall: { type: 'boolean' }, day: { type: 'string' }, time: { type: 'string' },
+  repo: { type: 'string' }, update: { type: 'boolean' }, due: { type: 'string' },
+}, { help: HELP, command: 'npm run drift --' }, (v) => {
+  if (v.install && v.uninstall) throw new UsageError('Choose either --install or --uninstall.');
+  for (const name of ['day', 'time', 'repo', 'update']) {
+    if (v[name] !== undefined && !v.install) throw new UsageError(`--${name} only goes with --install.`);
+  }
+  if ((v.install || v.uninstall) && (v.steps !== undefined || v['no-scan'] || v.due !== undefined)) {
+    throw new UsageError('--steps, --no-scan and --due are for a check, not for --install or --uninstall.');
+  }
+  if (v.install && (v.day === undefined || v.time === undefined)) {
+    throw new UsageError('--install takes a day (or daily) and a time: --install --day tue --time 03:30');
+  }
+  return v;
+});
 const args = process.argv.slice(2);
-const flag = (/** @type {string} */ name) => args.includes(name);
-const option = (/** @type {string} */ name) => {
-  const i = args.indexOf(name);
-  return i >= 0 && args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : undefined;
-};
+const flag = (/** @type {string} */ name) => Boolean(values[name.replace(/^--/, '')]);
+const option = (/** @type {string} */ name) => /** @type {string | undefined} */ (values[name.replace(/^--/, '')]);
 const OUT = join(root, '.cache', 'drift');
 const PLIST = join(homedir(), 'Library', 'LaunchAgents', LABEL + '.plist');
 /** The site's feature flags (docs/endpoints/scripts-endpoints.json), {mid} filled in only when it is sent. */
@@ -247,7 +286,11 @@ async function check() {
 function stepsFor(core) {
   const asked = option('--steps')?.split(',').map((s) => s.trim()).filter(Boolean);
   if (!asked) return core.STEP_ORDER;
-  for (const s of asked) if (!core.STEP_ORDER.includes(s)) throw new Error('No such step: ' + s + '. Steps: ' + core.STEP_ORDER.join(', '));
+  for (const s of asked) {
+    if (core.STEP_ORDER.includes(s)) continue;
+    const near = closest(s, core.STEP_ORDER);
+    throw new Error('No such step: ' + s + '.' + (near ? ` Did you mean ${near}?` : '') + ' Steps: ' + core.STEP_ORDER.join(', '));
+  }
   const needed = asked.flatMap((s) => core.STEP_NEEDS[s] || []);
   return core.STEP_ORDER.filter((s) => asked.includes(s) || needed.includes(s));
 }

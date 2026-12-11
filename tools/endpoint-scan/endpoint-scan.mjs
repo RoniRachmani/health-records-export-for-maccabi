@@ -4,14 +4,7 @@
 // site changes. How it reads the code and how long a run takes are in the README beside it; what it
 // decides is in endpoint-scan-lib.mjs.
 //
-//   npm run endpoints                    the services and API calls that endpoints.json does not have
-//   npm run endpoints -- --all           the ones it has too, marked, and the app's own page routes
-//   npm run endpoints -- --out FILE      also writes everything found to FILE as JSON
-//   npm run endpoints -- --save DIR      also keeps the script files read, in DIR, laid out as on the site
-//   npm run endpoints -- --from DIR      analyzes scripts a --save kept, with no browser and no sign-in
-//   npm run endpoints -- --rea           also runs rea on the files: about four minutes more
-//   npm run endpoints -- --legacy-pages  also opens three more legacy pages, for their scripts (see LEGACY_MORE)
-//   npm run endpoints -- --jobs N        how many rea processes run at once (default 3); --keep leaves the browser open
+// Its options are in HELP below (npm run endpoints -- --help).
 //
 // It opens the browser and signs in as `npm run export` does (scripts/maccabi-browser.mjs), then reads only
 // static files: the scripts the /sonline/ app loads, the chunks they name, and the scripts of the legacy
@@ -27,6 +20,7 @@ import { spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
+import { commandLine, UsageError } from '../../scripts/cli-args.mjs';
 import { call } from '../../scripts/in-page.mjs';
 /** @import { Evidence } from './endpoint-scan-lib.mjs' */
 import { ORIGIN, START, openBrowser, signIn } from '../../scripts/maccabi-browser.mjs';
@@ -225,26 +219,52 @@ function scriptsIn(dir) {
   return files;
 }
 
-function option(args, name, what) {
-  const at = args.indexOf(name);
-  if (at < 0) return undefined;
-  const value = args[at + 1];
-  if (!value || value.startsWith('--')) throw new Error(`${name} takes ${what}`);
-  return value;
-}
+const HELP = `Usage: npm run endpoints -- [options]
+
+Lists what Maccabi Online's own front-end code can call that
+docs/endpoints/endpoints.json does not map, with each call's HTTP method and
+where in the code it is made, and the mapped requests the code no longer makes.
+It signs in as npm run export does and reads only the site's script files: it
+calls no API.
+
+What to list
+  --all                The calls endpoints.json has too, marked, and the app's
+                       own page routes.
+  --rea                Also analyze the files with rea: about four minutes more.
+  --jobs N             How many rea processes run at once (default 3).
+  --legacy-pages       Also open three more legacy pages, for their scripts.
+
+Files
+  --out FILE           Also write everything found to FILE as JSON.
+  --save DIR           Also keep the script files read in DIR (new or empty,
+                       outside the repository), laid out as on the site.
+  --from DIR           Analyze the scripts a --save kept, with no browser and
+                       no sign-in.
+
+Browser
+  --keep               Leave the browser open at the end.
+  -h, --help           Show this help, then exit.
+`;
 
 async function main() {
-  const args = process.argv.slice(2);
-  const ALL = args.includes('--all');
-  const KEEP = args.includes('--keep');
-  const REA = args.includes('--rea');
-  const MORE = args.includes('--legacy-pages');
-  const OUT = option(args, '--out', 'a file: --out ~/endpoint-scan.json');
-  const SAVE = option(args, '--save', 'a folder: --save ~/maccabi-scripts');
-  const FROM = option(args, '--from', 'a folder a --save kept: --from ~/maccabi-scripts');
-  const JOBS = Math.max(1, Number(option(args, '--jobs', 'a number: --jobs 2') ?? 3) || 3);
-  if (FROM && MORE) throw new Error('--legacy-pages opens pages in the browser; --from has none.');
-  if (FROM && SAVE) throw new Error('--from reads a folder --save kept; it has nothing to save.');
+  const values = commandLine(process.argv.slice(2), {
+    all: { type: 'boolean' }, keep: { type: 'boolean' }, rea: { type: 'boolean' }, 'legacy-pages': { type: 'boolean' },
+    out: { type: 'string' }, save: { type: 'string' }, from: { type: 'string' }, jobs: { type: 'string' },
+  }, { help: HELP, command: 'npm run endpoints --' }, (v) => {
+    for (const name of ['out', 'save', 'from']) if (v[name] === '') throw new UsageError(`--${name} requires a path.`);
+    if (v.jobs !== undefined && !/^[1-9]\d*$/.test(String(v.jobs))) throw new UsageError('--jobs takes a whole number of 1 or more, such as --jobs 2.');
+    if (v.from && v['legacy-pages']) throw new UsageError('--legacy-pages opens pages in the browser; --from has none.');
+    if (v.from && v.save) throw new UsageError('--from reads a folder --save kept; it has nothing to save.');
+    return v;
+  });
+  const ALL = Boolean(values.all);
+  const KEEP = Boolean(values.keep);
+  const REA = Boolean(values.rea);
+  const MORE = Boolean(values['legacy-pages']);
+  const OUT = /** @type {string | undefined} */ (values.out);
+  const SAVE = /** @type {string | undefined} */ (values.save);
+  const FROM = /** @type {string | undefined} */ (values.from);
+  const JOBS = Number(values.jobs ?? 3);
   // What an earlier save left would be read as this run's: a file the site has since dropped, or renamed.
   if (SAVE && (resolve(SAVE) + sep).startsWith(resolve(root) + sep)) throw new Error('--save takes a folder outside the repository: the site\'s scripts are not ours to commit.');
   if (SAVE && existsSync(resolve(SAVE)) && readdirSync(resolve(SAVE)).length) throw new Error(`--save takes a new or empty folder: ${resolve(SAVE)} has files in it.`);

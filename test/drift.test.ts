@@ -331,8 +331,9 @@ describe('the weekly schedule', () => {
   it('updates a checkout with an entry point that imports only Node', () => {
     const imports = (f: string) => [...readFileSync(f, 'utf8').matchAll(/^import .* from '([^']+)';$/gm)].map((m) => m[1]);
     expect(imports('scripts/drift-update.mjs').length).toBeGreaterThan(0);
-    expect(imports('scripts/drift-update.mjs').filter((m) => !m.startsWith('node:'))).toEqual(['./drift-due.mjs']);
+    expect(imports('scripts/drift-update.mjs').filter((m) => !m.startsWith('node:'))).toEqual(['./cli-args.mjs', './drift-due.mjs']);
     expect(imports('scripts/drift-due.mjs').filter((m) => !m.startsWith('node:'))).toEqual([]);
+    expect(imports('scripts/cli-args.mjs').filter((m) => !m.startsWith('node:'))).toEqual([]);
   });
 
   it('refuses a day or a time it cannot read', () => {
