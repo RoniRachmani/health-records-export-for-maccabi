@@ -21,7 +21,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
-import { commandLine, UsageError } from './cli-args.mjs';
+import { commandLine, exitOnSignal, UsageError } from './cli-args.mjs';
 import { ORIGIN, START, lit, openBrowser as openPlainBrowser, signIn } from './maccabi-browser.mjs';
 import { root, sleep } from './stage.mjs';
 
@@ -93,6 +93,8 @@ const flags = commandLine(process.argv.slice(2), {
   }
   return { v, lastOrder };
 });
+
+exitOnSignal();
 
 const KEEP = Boolean(flags.v.keep);
 const ROOT_FILES = Boolean(flags.v['root-files']);

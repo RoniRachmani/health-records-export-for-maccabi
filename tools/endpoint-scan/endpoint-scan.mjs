@@ -20,7 +20,7 @@ import { spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { commandLine, UsageError } from '../../scripts/cli-args.mjs';
+import { commandLine, exitOnSignal, UsageError } from '../../scripts/cli-args.mjs';
 import { call } from '../../scripts/in-page.mjs';
 /** @import { Evidence } from './endpoint-scan-lib.mjs' */
 import { ORIGIN, START, openBrowser, signIn } from '../../scripts/maccabi-browser.mjs';
@@ -257,6 +257,7 @@ async function main() {
     if (v.from && v.save) throw new UsageError('--from reads a folder --save kept; it has nothing to save.');
     return v;
   });
+  exitOnSignal();
   const ALL = Boolean(values.all);
   const KEEP = Boolean(values.keep);
   const REA = Boolean(values.rea);

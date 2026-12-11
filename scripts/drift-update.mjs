@@ -28,7 +28,7 @@ npm run drift -- --install --repo DIR --update.
   -h, --help           Show this help, then exit.
 `;
 commandLine(args, { notify: { type: 'boolean' }, due: { type: 'string' } },
-  { help: HELP, command: 'node scripts/drift-update.mjs' }, (v) => v);
+  { help: HELP, command: 'node scripts/drift-update.mjs', exit: 64 }, (v) => v);
 
 // Started at login as well as weekly (drift-due.mjs): nothing to do, and nothing fetched, unless a check is due.
 const due = whenDue(args, root);

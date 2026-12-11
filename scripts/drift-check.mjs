@@ -8,7 +8,9 @@
 // Its options are in HELP below (npm run drift -- --help).
 //
 // It exits 0 when nothing differs, 1 when something does, and 2 when it could not check (a sign-in that failed, the
-// credentials out of reach, a run that stopped). What counts as a difference is in driftReport (drift-lib.mjs). It
+// credentials out of reach, a run that stopped); 64 when its command line was refused, so a scheduled run with a bad
+// flag does not read as a failed check, and 130 or 143 when Ctrl-C or SIGTERM stopped it (with a notification under
+// --notify). What counts as a difference is in driftReport (drift-lib.mjs). It
 // never writes shapes.json: what moved is for a person to read, then accept with `npm run live -- --shapes` and a
 // change to the fake site or the collector. It keeps no record: the run's sink holds JSON in memory and documents
 // as digests, and the scan's scripts are held in memory too. The report names endpoints, fields, steps, folders,
@@ -22,7 +24,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { closest, commandLine, UsageError } from './cli-args.mjs';
+import { closest, commandLine, exitOnSignal, UsageError } from './cli-args.mjs';
 import { loadCore } from './cli-core.mjs';
 import { LABEL, countingTransport, driftReport, featureFlags, launchAgent, memorySink, missingFields, pageScripts, problemKey, readScripts, runSteps, safeToWrite, scanFindings, sessionGet, withoutUnsafeLines } from './drift-lib.mjs';
 import { whenDue } from './drift-due.mjs';
@@ -58,16 +60,18 @@ Running it on a schedule (launchd)
   -h, --help           Show this help, then exit.
 
 Exit status
-  0  Nothing differs.   1  Something differs.
-  2  Could not check (sign-in failed, the run stopped, or the command line was
-     refused).
+  0    Nothing differs.
+  1    Something differs.
+  2    Could not check (sign-in failed, or the run stopped).
+  64   The command line was refused. Nothing ran.
+  130  Stopped with Ctrl-C (143 for SIGTERM).
 `;
 
 const values = commandLine(process.argv.slice(2), {
   notify: { type: 'boolean' }, steps: { type: 'string' }, 'no-scan': { type: 'boolean' },
   install: { type: 'boolean' }, uninstall: { type: 'boolean' }, day: { type: 'string' }, time: { type: 'string' },
   repo: { type: 'string' }, update: { type: 'boolean' }, due: { type: 'string' },
-}, { help: HELP, command: 'npm run drift --' }, (v) => {
+}, { help: HELP, command: 'npm run drift --', exit: 64 }, (v) => {
   if (v.install && v.uninstall) throw new UsageError('Choose either --install or --uninstall.');
   for (const name of ['day', 'time', 'repo', 'update']) {
     if (v[name] !== undefined && !v.install) throw new UsageError(`--${name} only goes with --install.`);
@@ -309,6 +313,9 @@ if (flag('--install') || flag('--uninstall')) {
     console.log(new Date().toISOString() + ' ' + due.why);
     process.exit(0);
   }
+  exitOnSignal(() => {
+    if (flag('--notify')) notify('Maccabi drift check', 'Stopped before it finished. See .cache/drift/launchd.log');
+  });
   setTimeout(() => {
     console.error('The drift check took longer than Maccabi\'s hour, and was stopped.');
     if (flag('--notify')) notify('Maccabi drift check', 'Could not check: it ran past the hour. See .cache/drift/launchd.log');

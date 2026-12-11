@@ -93,6 +93,29 @@ describe('headless export', () => {
     expect(readArgs(['--n', 'x'], { n: { type: 'string' } })).toEqual({ n: 'x' });
   });
 
+  it('exits on a signal through the exit handlers, and refuses a command line with the status a script asks for', async () => {
+    const { spawn, spawnSync } = await import('node:child_process');
+    const args = new URL('../scripts/cli-args.mjs', import.meta.url).href;
+    const waiting = `import { exitOnSignal } from ${JSON.stringify(args)};
+      exitOnSignal(() => process.stdout.write('before;'));
+      process.on('exit', () => process.stdout.write('exit handler'));
+      setInterval(() => {}, 1000); process.stdout.write('ready;');`;
+    for (const [signal, status] of [['SIGTERM', 143], ['SIGINT', 130]] as const) {
+      const child = spawn(process.execPath, ['--input-type=module', '-e', waiting]);
+      let out = '';
+      child.stdout.on('data', (d) => {
+        out += d;
+        if (out === 'ready;') child.kill(signal);
+      });
+      const code = await new Promise((done) => child.on('exit', done));
+      expect([code, out]).toEqual([status, 'ready;before;exit handler']);
+    }
+    const refused = spawnSync(process.execPath, ['--input-type=module', '-e', `import { commandLine } from ${JSON.stringify(args)};
+      commandLine(['--nope'], {}, { help: '', command: 'drift --', exit: 64 }, (v) => v);`], { encoding: 'utf8' });
+    expect(refused.status).toBe(64);
+    expect(refused.stderr).toContain('Unknown option --nope.');
+  });
+
   it('knows the collector\'s steps before bundling it, and lists them in its help', () => {
     expect(STEP_NAMES).toEqual(core.STEP_ORDER);
     for (const step of STEP_NAMES) expect(HELP).toContain(step);

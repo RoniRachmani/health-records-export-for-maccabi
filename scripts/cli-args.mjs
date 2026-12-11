@@ -10,7 +10,10 @@ import { parseArgs } from 'node:util';
 /** A mistake in the command line. Its message names options and values the user typed, never a record. */
 export class UsageError extends Error {}
 
-/** The exit status of a command line that was refused (as the drift check's "could not check"). */
+/**
+ * The exit status of a command line that was refused. The drift check, whose 2 already means "could not check",
+ * passes 64 (sysexits' EX_USAGE) instead, so a scheduled run with a bad flag does not read as a failed check.
+ */
 export const USAGE_EXIT = 2;
 
 /**
@@ -90,11 +93,12 @@ function usageMessage(error, options) {
  * @template T
  * @param {string[]} args
  * @param {Options} options
- * @param {{ help: string; command: string }} usage `command` as the user types it before --help, such as `npm run drift --`
+ * @param {{ help: string; command: string; exit?: number }} usage `command` as the user types it before --help, such as
+ *   `npm run drift --`; `exit` the status for a refused command line, USAGE_EXIT unless given
  * @param {(values: Record<string, string | boolean | undefined>) => T} check further rules, throwing UsageError
  * @returns {T}
  */
-export function commandLine(args, options, { help, command }, check) {
+export function commandLine(args, options, { help, command, exit = USAGE_EXIT }, check) {
   if (args.includes('-h') || args.includes('--help')) {
     writeSync(1, help);
     process.exit(0);
@@ -104,6 +108,25 @@ export function commandLine(args, options, { help, command }, check) {
   } catch (error) {
     if (!(error instanceof UsageError)) throw error;
     writeSync(2, `Error: ${error.message}\nRun ${command} --help for usage.\n`);
-    process.exit(USAGE_EXIT);
+    process.exit(exit);
   }
+}
+
+/**
+ * Ctrl-C and SIGTERM for a script with nothing to save on the way out: it says so and exits at once, 130 or 143, as a
+ * shell reports those signals. Exiting runs Node's 'exit' handlers, which Node skips when a signal kills it, so the
+ * browser openBrowser started is closed (unless --keep) instead of being left holding the live profile.
+ * @param {(signal: NodeJS.Signals) => void} [before] what to do first, such as a notification; its errors are ignored
+ */
+export function exitOnSignal(before) {
+  /** @param {NodeJS.Signals} signal */
+  const stop = (signal) => {
+    writeSync(2, '\nStopped.\n');
+    try {
+      before?.(signal);
+    } catch { /* stopping matters more */ }
+    process.exit(signal === 'SIGTERM' ? 143 : 130);
+  };
+  process.once('SIGINT', stop);
+  process.once('SIGTERM', stop);
 }

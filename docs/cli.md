@@ -121,7 +121,9 @@ can use it: `open "$(npm run -s export)"`.
 | 130 | Interrupted with Ctrl-C (143 for SIGTERM). Files collected so far are kept. |
 
 The other terminal scripts (`npm run live`, `npm run drift`, `npm run endpoints`) read their options the same
-way: each has `--help`, and an option it does not know is refused with exit status 2 before it signs in.
+way: each has `--help`, and an option it does not know is refused with exit status 2 before it signs in (64 for the
+drift check, whose 2 already means it could not check). Ctrl-C or SIGTERM stops them at once with 130 or 143, and
+closes the browser they opened unless `--keep` asked to leave it.
 
 ## How it works
 
