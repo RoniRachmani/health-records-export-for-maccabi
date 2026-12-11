@@ -26,6 +26,7 @@ npm run export                    # an export with no extension: test results in
 npm run export -- --all           # every section, nothing ordered; --steps a,b for some; --out DIR; --keep; --debug
 npm run export -- --no-browser    # no Chrome: SAML sign-in over fetch with the password from .env or 1Password, requests from Node
 npm run export -- --no-browser --sms   # the same, signed in with an SMS code typed in (the ID number alone is read; --phone N picks the phone)
+HREM_FAKE_SITE=1 npm run export -- --all   # the same against the test suite's fakeMaccabi: made-up records, no sign-in, no network
 node scripts/discover-login.mjs   # record the browser sign-in's request shapes (secrets replaced), to keep maccabi-session.mjs true to the site
 npm run endpoints                 # the site's own calls that docs/endpoints/endpoints.json lacks, and mapped ones it dropped (same .env; calls no API)
 npm run endpoints -- --from DIR   # the same on scripts a --save DIR kept, with no sign-in; --rea adds REA's parser

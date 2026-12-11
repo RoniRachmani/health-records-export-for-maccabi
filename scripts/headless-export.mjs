@@ -26,6 +26,10 @@
 // files it already has, which is the same thing for an export that takes minutes), and build the ZIP (a
 // folder is what the assistants open anyway; zip it yourself if you want one).
 //
+// HREM_FAKE_SITE=1 runs it against the test suite's fake Maccabi (fakeMaccabi in test/fakes.ts) instead: no
+// sign-in and no network, made-up records written by the real collector, paced as a real run. It is for showing
+// the export (docs/cli.md's recording), and for trying a change to this script without signing in.
+//
 // Nothing here prints a credential or a record: what it reports is step names, counts and problem lines,
 // with the member id written as {mid} as the export's own files write it. The one exception is --debug, which
 // prints a failure's own error, and says so in the help. Progress goes to stderr; stdout gets only the export
@@ -115,7 +119,7 @@ process.on('SIGINT', onSignal);
 process.on('SIGTERM', onSignal);
 
 const [
-  { loadCore },
+  { loadCore, loadFakeSite },
   { folderSink, keepAlive, pageTransport, refreshFolder, sessionOf },
   { START, credentials, idNumber, MaccabiBrowserError, openBrowser, signIn },
   { MaccabiSession, SignInError, choosePhone },
@@ -239,6 +243,21 @@ async function nodeDriver(core) {
   };
 }
 
+/** HREM_FAKE_SITE=1: the test suite's made-up member and site, answered in-process. */
+const FAKE_SITE = process.env.HREM_FAKE_SITE === '1';
+
+/** The fake site as the run's driver: signed in from the start, and no page to change. */
+async function fakeDriver() {
+  const fakes = await loadFakeSite();
+  const session = fakes.fakeSession();
+  return {
+    session,
+    transport: fakes.fakeTransport(fakes.fakeMaccabi().routes),
+    primeLegacy: async () => {},
+    backToPortal: async () => session,
+  };
+}
+
 /** The steps to run for what was asked (exportChecks has checked the names), in the run's order, with the steps they read from. */
 function stepsFor(core) {
   if (options.all) return core.STEP_ORDER;
@@ -263,8 +282,9 @@ async function main() {
     + (added.length ? `, with ${added.map((n) => label(n).replace(/^\w/, (c) => c.toLowerCase())).join(', ')}, which ${options.steps.length > 1 ? 'they need' : 'it needs'}` : '');
   progress(`${action} folder: ${dir}\nSections: ${selected}`);
   if (!options.refresh && existsSync(dir)) progress('That folder is already there: this run adds to it, and keeps the files it has.');
-  progress(`Connecting to Maccabi Online ${options.noBrowser ? 'without a browser' : 'in the browser'}…`);
-  const driver = options.noBrowser ? await nodeDriver(core) : await browserDriver(core);
+  progress(FAKE_SITE ? 'Using the test suite\'s fake Maccabi Online (HREM_FAKE_SITE): made-up records, nothing sent anywhere.'
+    : `Connecting to Maccabi Online ${options.noBrowser ? 'without a browser' : 'in the browser'}…`);
+  const driver = FAKE_SITE ? await fakeDriver() : options.noBrowser ? await nodeDriver(core) : await browserDriver(core);
   let session = driver.session;
   checkMember?.(session.mid);
   // Only once signed in, so a sign-in that fails leaves no empty folder behind.

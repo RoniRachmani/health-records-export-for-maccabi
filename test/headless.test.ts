@@ -154,6 +154,25 @@ describe('headless export', () => {
     expect(terminalChecks(exportOptions(['--no-browser']), false).sms).toBe(false);
   });
 
+  it('exports the fake site end to end with HREM_FAKE_SITE=1: no sign-in, a folder, the JSON outcome', async () => {
+    const { spawnSync } = await import('node:child_process');
+    const out = mkdtempSync(join(tmpdir(), 'fake-export-'));
+    try {
+      const run = spawnSync(process.execPath, [new URL('../scripts/headless-export.mjs', import.meta.url).pathname,
+        '--steps', 'vaccinations', '--out', out, '-q', '--json', '-'], {
+        encoding: 'utf8', timeout: 90_000, env: { ...process.env, HREM_FAKE_SITE: '1', MACCABI_USERNAME: '', MACCABI_PASSWORD: '' },
+      });
+      expect(run.stderr).toBe('');
+      expect(run.status).toBe(0);
+      const result = JSON.parse(run.stdout);
+      expect(result).toMatchObject({ outcome: 'complete', exit: 0, steps: ['profileAndDoctors', 'vaccinations'], problems: { thisRun: 0 } });
+      expect(result.files.added).toBeGreaterThan(0);
+      expect(readdirSync(result.folder)).toEqual(expect.arrayContaining(['README.md', 'profile', 'vaccinations']));
+    } finally {
+      rmSync(out, { recursive: true, force: true });
+    }
+  }, 120_000);
+
   it('reads 1Password without blocking, says so first, and leaves no op behind when it exits', async () => {
     const { spawnSync } = await import('node:child_process');
     const bin = mkdtempSync(join(tmpdir(), 'fake-op-'));

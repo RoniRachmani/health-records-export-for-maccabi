@@ -34,6 +34,14 @@ files a popup ZIP would hold, with three differences from the extension: it neve
 never triggers the medical-file SMS; it writes a folder rather than a ZIP; and with a browser, it keeps going
 when the window is hidden, where the extension pauses.
 
+![A full export in the terminal: a mistyped step refused, every section collected, the folder listed, then a refresh reported as JSON](images/cli-export.gif)
+
+The recording above is a real run against the test suite's fake Maccabi Online, so every record in it is made
+up. With `HREM_FAKE_SITE=1` set, the export signs in to nothing and sends nothing over the network: the collector
+runs against `fakeMaccabi` from `test/fakes.ts`, paced as a real run, and writes a real folder. Use it to try a
+change to the export script, or to record it again, without touching an account. Pauses in the recording are
+shortened to half a second.
+
 `npm run export -- --help` lists the options:
 
 ![The export's --help output](images/cli-help.png)

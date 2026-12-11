@@ -1,12 +1,15 @@
 // The TypeScript sources, bundled for Node into dist-cli/ by Vite: src/cli/index.ts re-exports what the terminal
-// scripts use (npm run export, npm run drift). Shared so both run the same bundle.
+// scripts use (npm run export, npm run drift). Shared so both run the same bundle. loadFakeSite bundles the test
+// suite's fake Maccabi beside it, for an export of made-up records (HREM_FAKE_SITE=1 npm run export).
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 import { root } from './stage.mjs';
 
-export async function loadCore() {
-  const out = join(root, 'dist-cli');
+const out = join(root, 'dist-cli');
+
+/** @param {string} entry @param {string} fileName @param {boolean} empty */
+async function bundle(entry, fileName, empty) {
   await build({
     root,
     configFile: false,
@@ -15,12 +18,21 @@ export async function loadCore() {
     define: { __DEV_BRIDGE__: 'false' },
     build: {
       outDir: out,
-      emptyOutDir: true,
+      emptyOutDir: empty,
       minify: false,
       target: 'es2022',
-      lib: { entry: join(root, 'src/cli/index.ts'), formats: ['es'], fileName: () => 'core.mjs' },
-      rollupOptions: { external: ['fflate'] },
+      lib: { entry: join(root, entry), formats: ['es'], fileName: () => fileName },
+      rollupOptions: { external: ['fflate', 'happy-dom'] },
     },
   });
-  return import(pathToFileURL(join(out, 'core.mjs')).href);
+  return import(pathToFileURL(join(out, fileName)).href);
+}
+
+export function loadCore() {
+  return bundle('src/cli/index.ts', 'core.mjs', true);
+}
+
+/** test/fakes.ts: fakeMaccabi, fakeTransport and fakeSession, the made-up member every test runs against. After loadCore, which empties dist-cli/. */
+export function loadFakeSite() {
+  return bundle('test/fakes.ts', 'fakes.mjs', false);
 }

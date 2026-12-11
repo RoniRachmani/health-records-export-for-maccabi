@@ -290,12 +290,14 @@ export function htmlParser() {
   return domHtmlParser(win.DOMParser as unknown as { new (): DOMParser });
 }
 
-export function makeCollector(transport: Transport, sink: Sink = new MemorySink(), clock = new FakeClock(), extra: Partial<Deps> = {}) {
+/** The made-up member's session: what a sign-in to fakeMaccabi would give. */
+export function fakeSession() {
   const jwtPayload = btoa(JSON.stringify({ mem_id: MID, gender: 'F' })).replace(/=+$/, '');
-  const c = new Collector(
-    { transport, sink, clock, html: htmlParser(), ...extra },
-    { mid: MID, jwt: 'h.' + jwtPayload + '.s', gender: 'F' },
-  );
+  return { mid: MID, jwt: 'h.' + jwtPayload + '.s', gender: 'F' };
+}
+
+export function makeCollector(transport: Transport, sink: Sink = new MemorySink(), clock = new FakeClock(), extra: Partial<Deps> = {}) {
+  const c = new Collector({ transport, sink, clock, html: htmlParser(), ...extra }, fakeSession());
   return { c, sink, clock };
 }
 

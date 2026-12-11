@@ -251,7 +251,8 @@ moved. Read the printed differences as the first sign of a change on the site, a
 
 ## An export from the terminal, without the extension
 
-The [terminal export guide](docs/cli.md) covers `npm run export`, section selection, sign-in and reruns.
+The [terminal export guide](docs/cli.md) covers `npm run export`, section selection, sign-in and reruns. With
+`HREM_FAKE_SITE=1` the export runs against the test suite's fake Maccabi instead: made-up records, no sign-in.
 
 ## A weekly drift check
 
