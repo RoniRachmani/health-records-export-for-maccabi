@@ -266,10 +266,11 @@ async function main() {
     if (legacy.length) {
       // The legacy services answer only after a /online/ page has loaded in the session, and the requests go from it.
       current = legacy[0];
-      await driver.primeLegacy();
+      // Page changes are no requests of the collector's: Ctrl-C cuts their wait short here instead.
+      await Promise.race([driver.primeLegacy(), cancelled(core)]);
       for (const name of legacy) await run(name);
       current = rest[0] || '';
-      session = (await driver.backToPortal()) || session;
+      session = (await Promise.race([driver.backToPortal(), cancelled(core)])) || session;
       c.session = session;
     }
     for (const name of rest) await run(name);

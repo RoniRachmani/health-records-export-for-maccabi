@@ -120,10 +120,11 @@ can use it: `open "$(npm run -s export)"`.
 | 3 | Complete, with collection problems listed in `export-errors.json`. |
 | 130 | Interrupted with Ctrl-C (143 for SIGTERM). Files collected so far are kept. |
 
-The other terminal scripts (`npm run live`, `npm run drift`, `npm run endpoints`) read their options the same
+The other terminal scripts (`npm run live`, `npm run drift`, `npm run endpoints`, `scripts/discover-login.mjs`) read their options the same
 way: each has `--help`, and an option it does not know is refused with exit status 2 before it signs in (64 for the
 drift check, whose 2 already means it could not check). Ctrl-C or SIGTERM stops them at once with 130 or 143, and
-closes the browser they opened unless `--keep` asked to leave it.
+closes the browser they opened unless `--keep` asked to leave it, and the `rea` processes the endpoint scan started.
+The scheduled drift check's updater passes a signal on to the check it runs.
 
 ## How it works
 

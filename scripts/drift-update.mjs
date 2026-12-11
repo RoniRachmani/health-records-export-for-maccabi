@@ -7,7 +7,7 @@
 //
 //   node scripts/drift-update.mjs --notify --due tue@03:30   what the agent runs, after `npm run drift -- --install --repo DIR --update`
 //   node scripts/drift-update.mjs --notify     the same, now, whether or not it is due
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,5 +70,12 @@ try {
   }
   process.exit(2);
 }
-const run = spawnSync(process.execPath, [join(root, 'scripts', 'drift-check.mjs'), ...withoutDue(args)], { stdio: 'inherit' });
-process.exit(run.status ?? 2);
+// Not spawnSync: while it waits, this process could take no signal. A Ctrl-C or SIGTERM sent to this process alone
+// (as launchd stops a job) is passed on, and the check stops as it would on its own (130 or 143, notifying under --notify).
+const check = spawn(process.execPath, [join(root, 'scripts', 'drift-check.mjs'), ...withoutDue(args)], { stdio: 'inherit' });
+for (const signal of /** @type {const} */ (['SIGINT', 'SIGTERM'])) process.on(signal, () => check.kill(signal));
+check.on('error', (e) => {
+  console.error('Could not start the drift check: ' + e.message);
+  process.exit(2);
+});
+check.on('exit', (code, signal) => process.exit(code ?? (signal === 'SIGTERM' ? 143 : signal === 'SIGINT' ? 130 : 2)));

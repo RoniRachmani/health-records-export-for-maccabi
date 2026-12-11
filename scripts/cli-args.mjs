@@ -119,14 +119,19 @@ export function commandLine(args, options, { help, command, exit = USAGE_EXIT },
  * @param {(signal: NodeJS.Signals) => void} [before] what to do first, such as a notification; its errors are ignored
  */
 export function exitOnSignal(before) {
+  // Kept listening while it stops, so a second signal (a Ctrl-C passed on by drift-update.mjs on top of the
+  // terminal's own) is ignored instead of killing the process in the middle of `before`.
+  let stopping = false;
   /** @param {NodeJS.Signals} signal */
   const stop = (signal) => {
+    if (stopping) return;
+    stopping = true;
     writeSync(2, '\nStopped.\n');
     try {
       before?.(signal);
     } catch { /* stopping matters more */ }
     process.exit(signal === 'SIGTERM' ? 143 : 130);
   };
-  process.once('SIGINT', stop);
-  process.once('SIGTERM', stop);
+  process.on('SIGINT', stop);
+  process.on('SIGTERM', stop);
 }

@@ -144,12 +144,19 @@ async function readScripts(page, start, dir, found) {
 
 // ---- rea -----------------------------------------------------------------------------------------
 
+/** The rea processes running, stopped with the scan however it ends (a signal to the scan alone reaches no child). */
+const running = new Set();
+const stopRea = () => { for (const child of running) child.kill(); };
+process.once('exit', stopRea);
+
 /** Runs rea on one folder and gives its result, or throws with what it said. */
 function rea(dir) {
   const args = ['analyze-javascript-application', dir, '--format', 'json', '--filter-output', REA_FILTER];
   const [cmd, pre] = process.env.REA_BIN ? [process.env.REA_BIN, []] : ['npx', ['-y', `rea-agents@${REA_VERSION}`]];
   return new Promise((done, fail) => {
     const child = spawn(cmd, [...pre, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+    running.add(child);
+    child.on('close', () => running.delete(child));
     const out = [];
     let err = '';
     child.stdout.on('data', (d) => out.push(d));

@@ -16,6 +16,7 @@
 // The report is the input for a browserless sign-in (the same chain Oren Yomtov's maccabi-health
 // replays over fetch for the SMS path, docs/AUTH.md there) with the password step in place of the
 // SMS step. Run it once; it signs in once, like any run, and ends the member's other sessions.
+import { commandLine, exitOnSignal } from './cli-args.mjs';
 import { credentials, openBrowser, signIn, START } from './maccabi-browser.mjs';
 import { redactor, shape } from './redact.mjs';
 import { sleep } from './stage.mjs';
@@ -23,6 +24,19 @@ import { sleep } from './stage.mjs';
 /** The sign-in chain's hosts and paths, and the portal's token bootstrap: what maccabi-session.mjs replays. */
 const WATCH = /^https:\/\/(mac\.maccabi4u\.co\.il\/(infosec|saml|login)|online\.maccabi4u\.co\.il\/(saml|sonline\/TokenServerAPI))/;
 const HEADERS_OF_INTEREST = ['authorization', 'relay', 'content-type', 'accept', 'origin', 'referer', 'x-requested-with'];
+
+const HELP = `Usage: node scripts/discover-login.mjs
+
+Records the shape of Maccabi's password sign-in: opens the browser, signs in
+once as npm run live does (which ends your other Maccabi sessions), and prints
+each request of the sign-in chain and the token bootstrap with every value
+replaced: methods, paths, header names, bodies with secrets replaced, statuses,
+and the keys and types of the answers. It takes no options.
+
+  -h, --help           Show this help, then exit.
+`;
+commandLine(process.argv.slice(2), {}, { help: HELP, command: 'node scripts/discover-login.mjs' }, (v) => v);
+exitOnSignal();
 
 async function main() {
   const creds = credentials();

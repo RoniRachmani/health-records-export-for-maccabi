@@ -195,10 +195,18 @@ async function shoot(page, label) {
 async function ensureExtension(page) {
   while (!(await page.dev({ type: 'dev:state' }))) {
     const rl = createInterface({ input: process.stdin, output: process.stdout });
-    await rl.question('The development build is not answering on this page. In the browser window, open the '
-      + 'extensions page, turn on developer mode, choose "Load unpacked" and pick\n  ' + EXTENSION
-      + '\n(the profile remembers it), then press Enter here. ');
-    rl.close();
+    try {
+      await rl.question('The development build is not answering on this page. In the browser window, open the '
+        + 'extensions page, turn on developer mode, choose "Load unpacked" and pick\n  ' + EXTENSION
+        + '\n(the profile remembers it), then press Enter here. ');
+    } catch (e) {
+      // The prompt takes Ctrl-C itself (the terminal sends no signal while it reads), and gives it up as an abort.
+      if (/** @type {NodeJS.ErrnoException} */ (e).code !== 'ABORT_ERR') throw e;
+      console.error('\nStopped.');
+      process.exit(130);
+    } finally {
+      rl.close();
+    }
     await page.navigate(START);
     await sleep(3000);
   }
