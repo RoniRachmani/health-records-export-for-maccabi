@@ -42,38 +42,29 @@ browser, and writes ./maccabi-export-YYYY-MM-DD/ (the date in Israel). It never
 orders a medical file. A new sign-in ends your other Maccabi Online sessions.
 
 Examples
-  npm run export                                # test results, in a browser
-  npm run export -- --no-browser                # the same, signed in from Node
-  npm run export -- --steps visits,referrals    # two sections and their needs
-  npm run export -- --all --refresh maccabi-export-2026-12-01  # refresh it all
-  npm run export -- --no-browser -q --json -    # for a script: JSON on stdout
+  npm run export                                         # test results, browser
+  npm run export -- --no-browser                         # the same, from Node
+  npm run export -- --steps visits,referrals             # two sections
+  npm run export -- --refresh maccabi-export-2026-12-01  # update that folder
+  npm run export -- --no-browser -q --json -             # JSON on stdout
 
 Sections and output
   --all                   Export all sections and any available medical file.
-  --steps STEP[,STEP…]    Export selected steps and their prerequisites.
-                          Step names are listed below.
-  --out PARENT_DIR        Put the dated export folder inside PARENT_DIR.
-                          Default is the current directory.
-  --refresh EXPORT_DIR    Update the selected sections in an existing folder,
-                          keeping what it has. Defaults to test results and
-                          lab histories. Cannot be combined with --out.
+  --steps STEP[,STEP…]    Export these steps and their prerequisites (below).
+  --out PARENT_DIR        Write the dated folder under PARENT_DIR, not ./.
+  --refresh EXPORT_DIR    Update an existing export folder in place, keeping
+                          what it has. Cannot be combined with --out.
   --json FILE             Also write the outcome as JSON: the folder, file
-                          counts, problems by step, the resume command.
-                          Progress goes to stderr; stdout gets the folder's
-                          path, or with --json -, the JSON instead.
+                          counts, problems by step, the resume command. With
+                          --json -, stdout gets it instead of the folder's path.
 
-Sign-in
-  --no-browser            Run without a browser, and sign in with the
-                          password unless --sms is given.
+Sign-in and requests
+  --no-browser            Run without a browser; password sign-in unless --sms.
   --sms                   Sign in with a six-digit code typed in the terminal.
                           Requires --no-browser and a terminal on stdin.
-  --phone N               Use entry N from the phone list, starting at 1.
-                          Requires --sms.
+  --phone N               Use entry N of the phone list (from 1). Needs --sms.
   --keep-browser, --keep  Leave the browser open after the run.
-
-Requests
-  --timeout SECONDS       Give up on one Maccabi answer after SECONDS.
-                          Default ${DEFAULT_TIMEOUT_S} (ten minutes).
+  --timeout SECONDS       Give up on one answer after SECONDS (default ${DEFAULT_TIMEOUT_S}).
 
 Messages and help
   -q, --quiet             Print only errors, warnings and prompts to stderr.
@@ -87,8 +78,7 @@ ${STEP_LIST}
   testResults includes lab histories; emptySections checks allergies,
   appointments and requests. Each section's steps: docs/sections.md.
 
-Ctrl-C stops the run, saves what it collected and prints the command that
-picks up from there. Press Ctrl-C again to quit at once.
+Ctrl-C saves what was collected and prints the command to resume; twice quits.
 
 Exit status
   ${EXIT.ok}    Complete.
