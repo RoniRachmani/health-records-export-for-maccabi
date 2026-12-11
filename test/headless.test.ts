@@ -86,6 +86,11 @@ describe('headless export', () => {
     expect(() => exportOptions(['--timeout', '0'])).toThrow('--timeout takes a whole number of seconds of 1 or more');
     expect(() => exportOptions(['--timeout', '1.5'])).toThrow('whole number');
     expect(() => seconds('--timeout', '1e3')).toThrow('whole number');
+    // --json takes a file or - for stdout, and an empty one is refused rather than read as stdout.
+    expect(exportOptions([]).json).toBeUndefined();
+    expect(exportOptions(['--json', '-']).json).toBe('-');
+    expect(exportOptions(['--json', 'out.json']).json).toBe('out.json');
+    expect(() => exportOptions(['--json', ''])).toThrow('--json requires a path, or - for stdout.');
     // The default is the time the extension gives one request in the tab.
     expect(DEFAULT_TIMEOUT_S * 1000).toBe(TAB_FETCH_TIMEOUT_MS);
   });

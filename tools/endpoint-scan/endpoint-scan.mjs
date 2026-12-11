@@ -52,7 +52,7 @@ const SETTLE_MS = 5000;
 const say = {
   quiet: false,
   debug: false,
-  /** How long one script file may take to arrive (--timeout). */
+  /** How long one script file may take to arrive (--file-timeout). */
   timeoutMs: 60_000,
   /** @type {(line: string) => void} */
   report: (line) => console.log(line),
@@ -286,7 +286,8 @@ Files
 Browser and messages
   --keep-browser, --keep
                        Leave the browser open at the end.
-  --timeout SECONDS    Give up on one script file after SECONDS (default 60).
+  --file-timeout SECONDS
+                       Give up on one script file after SECONDS (default 60).
   -q, --quiet          Print no progress: the report, errors and warnings only.
                        With --json -, leave the report out too.
   -d, --debug          Print the full error behind a failure to stderr.
@@ -307,6 +308,8 @@ async function main() {
     all: { type: 'boolean' }, keep: { type: 'boolean' }, 'keep-browser': { type: 'boolean' }, rea: { type: 'boolean' },
     'legacy-pages': { type: 'boolean' }, json: { type: 'string' }, save: { type: 'string' }, from: { type: 'string' },
     jobs: { type: 'string' }, quiet: { type: 'boolean', short: 'q' }, debug: { type: 'boolean', short: 'd' },
+    'file-timeout': { type: 'string' },
+    // Old names, kept only to say so: --timeout in the other scripts is the wait for one answer from Maccabi.
     timeout: { type: 'string' },
     // The old name of --json, kept only to say so: --out is the export's parent folder.
     out: { type: 'string' },
@@ -314,7 +317,8 @@ async function main() {
     if (v.out !== undefined) throw new UsageError('--out is now --json FILE (or --json - for stdout).');
     for (const name of ['json', 'save', 'from']) if (v[name] === '') throw new UsageError(`--${name} requires a path.`);
     if (v.jobs !== undefined && !/^[1-9]\d*$/.test(String(v.jobs))) throw new UsageError('--jobs takes a whole number of 1 or more, such as --jobs 2.');
-    if (v.timeout !== undefined) seconds('--timeout', String(v.timeout));
+    if (v.timeout !== undefined) throw new UsageError('--timeout is now --file-timeout SECONDS: how long one script file may take.');
+    if (v['file-timeout'] !== undefined) seconds('--file-timeout', String(v['file-timeout']));
     if (v.from && v['legacy-pages']) throw new UsageError('--legacy-pages opens pages in the browser; --from has none.');
     if (v.from && v.save) throw new UsageError('--from reads a folder --save kept; it has nothing to save.');
     // What an earlier save left would be read as this run's: a file the site has since dropped, or renamed.
@@ -332,7 +336,7 @@ async function main() {
   const JSON_TO = /** @type {string | undefined} */ (values.json);
   say.quiet = Boolean(values.quiet);
   say.debug = Boolean(values.debug);
-  if (values.timeout !== undefined) say.timeoutMs = Number(values.timeout) * 1000;
+  if (values['file-timeout'] !== undefined) say.timeoutMs = Number(values['file-timeout']) * 1000;
   // With --json -, stdout is the JSON alone, so the report moves to stderr beside the progress; with -q as well, an
   // agent or a pipe asked for the JSON alone, and the report is left out.
   if (JSON_TO === '-') say.report = say.quiet ? () => {} : (line) => console.error(line);

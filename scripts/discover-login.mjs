@@ -25,14 +25,21 @@ import { sleep } from './stage.mjs';
 const WATCH = /^https:\/\/(mac\.maccabi4u\.co\.il\/(infosec|saml|login)|online\.maccabi4u\.co\.il\/(saml|sonline\/TokenServerAPI))/;
 const HEADERS_OF_INTEREST = ['authorization', 'relay', 'content-type', 'accept', 'origin', 'referer', 'x-requested-with'];
 
-const HELP = `Usage: node scripts/discover-login.mjs
+const HELP = `Usage: node scripts/discover-login.mjs [options]
 
 Records the shape of Maccabi's password sign-in: opens the browser, signs in
 once as npm run live does (which ends your other Maccabi sessions), and prints
 each request of the sign-in chain and the token bootstrap with every value
 replaced: methods, paths, header names, bodies with secrets replaced, statuses,
-and the keys and types of the answers to stdout. It takes no options but these.
+and the keys and types of the answers to stdout; progress goes to stderr.
 
+Examples
+  node scripts/discover-login.mjs
+  node scripts/discover-login.mjs -q > sign-in-shapes.txt
+
+Messages
+  -q, --quiet          Print no progress: the shapes, errors and warnings only.
+  -d, --debug          Print the full error behind a failure to stderr.
   -h, --help           Show this help, then exit.
   --version            Print the version, then exit.
 
@@ -42,12 +49,18 @@ Exit status
   2    The command line was refused. Nothing ran.
   130  Stopped with Ctrl-C (143 for SIGTERM).
 `;
-commandLine(process.argv.slice(2), {}, { help: HELP, command: 'node scripts/discover-login.mjs' }, (v) => v);
+const options = commandLine(process.argv.slice(2), { quiet: { type: 'boolean', short: 'q' }, debug: { type: 'boolean', short: 'd' } },
+  { help: HELP, command: 'node scripts/discover-login.mjs' }, (v) => v);
+/** Progress, which --quiet leaves out. @param {string} line */
+const progress = (line) => {
+  if (!options.quiet) console.error(line);
+};
 exitOnSignal();
 
 async function main() {
   const creds = await credentials();
   const redact = redactor(creds);
+  progress('Opening the browser; the sign-in chain is recorded as it goes.');
   const page = await openBrowser({ startUrl: START, keep: false });
   const { send, sessionId } = page;
   await send('Network.enable', {}, sessionId);
@@ -100,7 +113,8 @@ async function main() {
   });
 
   await sleep(2000);
-  await signIn(page);
+  await signIn(page, { diagnostics: !options.quiet });
+  progress('Signed in. Waiting a few seconds for the token bootstrap.');
   await sleep(4000); // the portal's own bootstrap (token endpoint) right after landing
   console.log('\n=== Sign-in request shapes (secrets replaced, response values reduced to types) ===\n');
   let n = 0;
@@ -117,7 +131,8 @@ async function main() {
 main().then(
   () => process.exit(),
   (e) => {
-    console.error('Error: ' + (e?.message || e));
+    console.error('Error: ' + (e?.message || e) + (options.debug ? '' : ' Rerun with --debug to see where.'));
+    if (options.debug) console.error(String(e?.stack || e));
     process.exit(1);
   },
 );

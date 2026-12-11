@@ -54,6 +54,7 @@ npm run export -- --out ~/health
 | `--refresh DIR` | Updates an existing export folder at that exact path. Cannot be combined with `--out`. |
 | `--keep-browser` (also `--keep`) | Leaves the browser open after the command exits, when running with a browser, Ctrl-C included. |
 | `--timeout SECONDS` | Gives up on one Maccabi answer after that many seconds. The default, 600, is the time the extension gives a request. |
+| `--json FILE` | Also writes the outcome as JSON: the folder, file counts, problems counted by step, the resume command and any error. `--json -` puts it on stdout in place of the folder's path. |
 | `-q`, `--quiet` | Prints no progress: only errors, warnings and prompts (the SMS code, the phone list) reach stderr. |
 | `-d`, `--debug` | Prints the full error behind a failure to stderr. It can include details from your records, so it is off unless asked for. |
 | `--version` | Prints the repository's version and exits. |
@@ -169,15 +170,16 @@ no check was due and 1 when it could not update the checkout.
 
 The options they share mean the same in each:
 
-| Option | export | live | drift | endpoints |
-| --- | --- | --- | --- | --- |
-| `-q`, `--quiet`: no progress | ✓ | ✓ | ✓ | ✓ |
-| `-d`, `--debug`: the full error behind a failure | ✓ | ✓ | ✓ | ✓ |
-| `--timeout SECONDS`: the wait for one answer | ✓ | | ✓ | ✓ (one script file) |
-| `--json FILE`: the outcome as JSON, `-` for stdout | | ✓ | ✓ | ✓ |
-| `--keep-browser`, `--keep`: leave the browser open | ✓ | ✓ | | ✓ |
+| Option | export | live | drift | endpoints | discover-login |
+| --- | --- | --- | --- | --- | --- |
+| `-q`, `--quiet`: no progress | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `-d`, `--debug`: the full error behind a failure | ✓ | ✓ | ✓ | ✓ | ✓ |
+| `--timeout SECONDS`: the wait for one answer from Maccabi | ✓ | | ✓ | | |
+| `--json FILE`: the outcome as JSON, `-` for stdout | ✓ | ✓ | ✓ | ✓ | |
+| `--keep-browser`, `--keep`: leave the browser open | ✓ | ✓ | | ✓ | |
 
-The live run has no `--timeout`: its requests are the extension's, with the extension's own.
+The live run has no `--timeout`: its requests are the extension's, with the extension's own. The endpoint scan's
+wait is for a script file rather than an answer, so it has its own name, `--file-timeout`.
 
 An option a script does not know, or a value it cannot use (a step, a schedule, a folder), is refused before it
 signs in. A mistyped name is refused with the one it was likely meant to be, a slip of case included, or with the
@@ -196,16 +198,15 @@ what to do instead of waiting, when there is no terminal.
 ## From a script or an agent
 
 - Read the exit status first: 0 done, 3 done with findings, 1 failed, 2 refused command line.
-- The export's stdout is only the folder's path; its problems are in `export-errors.json` inside it.
-- The live run, the drift check and the endpoint scan give their outcome as JSON with `--json -`; add `-q` so
-  stderr carries only warnings and errors.
+- Every script but discover-login gives its outcome as JSON with `--json -`; add `-q` so stderr carries only
+  warnings and errors. The export's JSON counts problems by step; their text is in `export-errors.json`.
+- After a stop, the export's JSON has the command that picks up from there in `resume`.
 - `--sms` needs someone to type the code. Without a terminal on stdin it is refused with status 2 before any SMS
   is sent; use the password sign-in instead.
 - Run one command at a time: each sign-in ends the session of the one before.
 
 ```sh
-dir=$(npm run -s export -- --no-browser -q --steps vaccinations); status=$?
-[ $status -eq 3 ] && cat "$dir/export-errors.json"
+npm run -s export -- --no-browser -q --steps vaccinations --json - | jq '.outcome, .problems, .resume'
 npm run -s drift -- --json - -q | jq '.outcome, .differences'
 ```
 

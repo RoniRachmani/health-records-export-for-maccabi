@@ -18,7 +18,7 @@ export const STEP_NAMES = [
 export const DEFAULT_TIMEOUT_S = 600;
 
 /** The exit statuses, in the help and the docs/cli.md table. */
-export const EXIT = { complete: 0, stopped: 1, usage: 2, problems: 3, interrupted: 130 };
+export const EXIT = { complete: 0, stopped: 1, usage: 2, problems: 3, interrupted: 130, terminated: 143 };
 
 /** @param {string[]} words @param {string} indent @param {number} width */
 function wrap(words, indent, width = 78) {
@@ -71,6 +71,9 @@ Browser and sign-in
                           Default ${DEFAULT_TIMEOUT_S} (ten minutes).
 
 Messages
+  --json FILE             Also write the outcome to FILE as JSON: the folder,
+                          file counts, problems by step, the resume command.
+                          With --json -, it replaces the path on stdout.
   -q, --quiet             Print only errors, warnings and prompts to stderr.
   -d, --debug             Print the full error behind a failure to stderr.
                           It can include details from your records.
@@ -80,7 +83,8 @@ Messages
 Steps, in run order
 ${STEP_LIST}
 
-Ctrl-C stops the run and saves what it collected; a rerun picks up from there.
+Ctrl-C stops the run, saves what it collected and prints the command that
+picks up from there.
 Press Ctrl-C again to quit at once.
 
 Exit status
@@ -88,7 +92,8 @@ Exit status
   ${EXIT.stopped}    Stopped or failed. Files collected so far are kept.
   ${EXIT.usage}    The command line was refused. Nothing ran.
   ${EXIT.problems}    Complete, with collection problems listed in export-errors.json.
-  ${EXIT.interrupted}  Interrupted with Ctrl-C. Files collected so far are kept.
+  ${EXIT.interrupted}  Interrupted with Ctrl-C (${EXIT.terminated} for SIGTERM). Files collected so far
+       are kept.
 
 Setup and reruns in docs/cli.md
 `;
@@ -108,6 +113,7 @@ export const EXPORT_ARGS = /** @type {const} */ ({
   sms: { type: 'boolean' },
   phone: { type: 'string' },
   timeout: { type: 'string' },
+  json: { type: 'string' },
   quiet: { type: 'boolean', short: 'q' },
   debug: { type: 'boolean', short: 'd' },
 });
@@ -118,7 +124,7 @@ export const EXPORT_ARGS = /** @type {const} */ ({
  */
 export function exportChecks(raw) {
   const values = /** @type {{ all?: boolean; steps?: string; out?: string; refresh?: string; keep?: boolean; 'keep-browser'?: boolean;
-    'no-browser'?: boolean; sms?: boolean; phone?: string; timeout?: string; quiet?: boolean; debug?: boolean }} */ (raw);
+    'no-browser'?: boolean; sms?: boolean; phone?: string; timeout?: string; json?: string; quiet?: boolean; debug?: boolean }} */ (raw);
   const steps = values.steps?.split(',').map((step) => step.trim());
   if (steps?.some((step) => !step)) {
     throw new UsageError('--steps requires comma-separated step names, for example visits,referrals.');
@@ -133,6 +139,7 @@ export function exportChecks(raw) {
     throw new UsageError(values.out === '' ? '--out requires a parent directory.' : '--refresh requires an existing export folder.');
   }
   if (values.out && values.refresh) throw new UsageError('Choose either --refresh or --out.');
+  if (values.json === '') throw new UsageError('--json requires a path, or - for stdout.');
   if (values.sms && !values['no-browser']) throw new UsageError('--sms requires --no-browser.');
   if (values.phone !== undefined && !values.sms) throw new UsageError('--phone requires --sms.');
   const phone = values.phone === undefined ? undefined : Number(values.phone);
@@ -144,7 +151,7 @@ export function exportChecks(raw) {
     all: values.all ?? false, steps: steps ?? ['testResults'], out: values.out ?? '.',
     refresh: values.refresh, keep: values['keep-browser'] || values.keep || false,
     noBrowser: values['no-browser'] ?? false, sms: values.sms ?? false, phone, timeoutMs: timeout * 1000,
-    quiet: values.quiet ?? false, debug: values.debug ?? false,
+    json: values.json, quiet: values.quiet ?? false, debug: values.debug ?? false,
   };
 }
 

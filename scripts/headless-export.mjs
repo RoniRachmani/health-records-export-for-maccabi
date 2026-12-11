@@ -30,7 +30,7 @@
 // with the member id written as {mid} as the export's own files write it. The one exception is --debug, which
 // prints a failure's own error, and says so in the help. Progress goes to stderr; stdout gets only the export
 // folder's path at the end, so a script can take it. The exit statuses are EXIT in headless-console.mjs.
-import { existsSync, mkdirSync, readFileSync, writeSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { commandLine } from './cli-args.mjs';
 import { EXIT, EXPORT_ARGS, ExportMessage, exportChecks, HELP, phoneLabel, readSmsCode, terminalChecks } from './headless-console.mjs';
@@ -50,6 +50,37 @@ function debugDetail(error) {
   if (options.debug) say(String((/** @type {any} */ (error))?.stack || error));
 }
 
+// ---- --json ----------------------------------------------------------------------------------------
+
+const startMs = Date.now();
+/**
+ * What --json writes, filled in as the run goes, for a script or an agent: the same facts the summary prints, and
+ * nothing from the records (problems are counted by step; their text stays in export-errors.json).
+ */
+const result = {
+  outcome: 'failed', exit: EXIT.stopped, folder: /** @type {string | null} */ (null), refresh: Boolean(options.refresh),
+  steps: /** @type {string[]} */ ([]),
+  files: { added: 0, updated: 0, unchanged: 0, updatedIn: /** @type {Record<string, number>} */ ({}) },
+  problems: { thisRun: 0, earlier: 0, byStep: /** @type {Record<string, number>} */ ({}), file: /** @type {string | null} */ (null) },
+  resume: /** @type {string | null} */ (null),
+  error: /** @type {string | null} */ (null),
+  seconds: 0,
+};
+let jsonWritten = false;
+/** Writes --json once, however the run ends: with -, to stdout in place of the folder's path. */
+function writeJson(/** @type {string} */ outcome, /** @type {number} */ exit) {
+  if (!options.json || jsonWritten) return;
+  jsonWritten = true;
+  Object.assign(result, { outcome, exit, seconds: Math.round((Date.now() - startMs) / 1000) });
+  const json = JSON.stringify(result, null, 2) + '\n';
+  try {
+    if (options.json === '-') writeSync(1, json);
+    else writeFileSync(resolve(options.json), json);
+  } catch (e) {
+    say('Error: could not write --json: ' + (/** @type {any} */ (e)?.code || 'unknown error') + '.');
+  }
+}
+
 // ---- Ctrl-C ----------------------------------------------------------------------------------------
 
 /**
@@ -60,18 +91,23 @@ function debugDetail(error) {
  */
 const interrupt = new AbortController();
 let collecting = false;
+/** Which signal stopped the collection, for its exit status: 130 for Ctrl-C, 143 for SIGTERM. */
+let interruptedBy = '';
 const SAVE_MS = 10_000;
 /** @param {NodeJS.Signals} signal */
 function onSignal(signal) {
-  const status = signal === 'SIGTERM' ? 143 : EXIT.interrupted;
+  const status = signal === 'SIGTERM' ? EXIT.terminated : EXIT.interrupted;
   if (!collecting || interrupt.signal.aborted) {
     say('\nStopped.');
+    writeJson('interrupted', status);
     process.exit(status);
   }
+  interruptedBy = signal;
   say('\nStopping, and saving what was collected. Press Ctrl-C again to quit at once.');
   interrupt.abort();
   setTimeout(() => {
     say('Saving took too long. Stopped without updating the root files.');
+    writeJson('interrupted', status);
     process.exit(status);
   }, SAVE_MS).unref();
 }
@@ -95,6 +131,7 @@ const [
     ? 'A dependency is missing. Run npm install.'
     : 'Could not load the exporter scripts.' + (options.debug ? '' : ' Rerun with --debug to see why.')));
   debugDetail(error);
+  writeJson('failed', EXIT.stopped);
   process.exit(EXIT.stopped);
 });
 
@@ -232,6 +269,7 @@ async function main() {
   checkMember?.(session.mid);
   // Only once signed in, so a sign-in that fails leaves no empty folder behind.
   if (!options.refresh) mkdirSync(dir, { recursive: true });
+  result.folder = dir;
   const sink = folderSink(core, dir, JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, Boolean(options.refresh));
 
   const startedAt = new Date().toISOString();
@@ -298,6 +336,7 @@ async function main() {
     // collect are kept and described. The steps after it never ran: the README says they were not collected.
     // A stop asked for with Ctrl-C is no error, and onSignal has already said what happens next.
     if (!e?.cancelled) {
+      result.error = failureMessage(e);
       say('Error: ' + failureMessage(e));
       debugDetail(e);
     }
@@ -313,7 +352,8 @@ async function main() {
   const wasInterrupted = interrupt.signal.aborted;
   const outcome = wasInterrupted ? 'interrupted. Partial results saved.' : stopped ? 'stopped. Partial results saved.' :
     sink.problems.length ? 'completed with problems.' : 'complete.';
-  process.exitCode = wasInterrupted ? EXIT.interrupted : stopped ? EXIT.stopped : sink.problems.length ? EXIT.problems : EXIT.complete;
+  process.exitCode = wasInterrupted ? (interruptedBy === 'SIGTERM' ? EXIT.terminated : EXIT.interrupted)
+    : stopped ? EXIT.stopped : sink.problems.length ? EXIT.problems : EXIT.complete;
   progress(`\n${action} ${outcome}`);
   // Which folders changed, not only how many files: the profile and my-doctor answers carry a field or two that move
   // with every sign-in (the last visit, the next assignment date), so "updated" alone reads as changed records.
@@ -325,8 +365,20 @@ async function main() {
   // A run cut short says how to finish it: a refresh of the same folder skips what it has. A plain rerun would
   // start a new dated folder on another day.
   if (wasInterrupted || stopped) say(`To pick up where it stopped: ${resumeCommand(dir)}`);
-  // The one line on stdout: where the export is, for a script or `open "$(npm run -s export)"`.
-  writeSync(1, dir + '\n');
+  /** @type {Record<string, number>} */
+  const byStep = {};
+  for (const p of sink.problems) byStep[p.step || 'run'] = (byStep[p.step || 'run'] || 0) + 1;
+  Object.assign(result, {
+    folder: dir, steps: ran,
+    files: { added: changes.added, updated: changes.updated, unchanged: changes.existing, updatedIn: changes.updatedIn },
+    problems: { thisRun: sink.problems.length, earlier: retainedProblems, byStep, file: errors.length ? join(dir, core.EXPORT_ERRORS) : null },
+    resume: wasInterrupted || stopped ? resumeCommand(dir) : null,
+  });
+  const exit = /** @type {number} */ (process.exitCode);
+  writeJson(wasInterrupted ? 'interrupted' : stopped ? 'stopped' : sink.problems.length ? 'problems' : 'complete', exit);
+  // The one line on stdout: where the export is, for a script or `open "$(npm run -s export)"`. With --json -, the
+  // JSON has it instead, so stdout parses.
+  if (options.json !== '-') writeSync(1, dir + '\n');
 }
 
 /** How often a long part's count is printed while it works. */
@@ -440,6 +492,8 @@ main().then(
   (e) => {
     say('Error: ' + failureMessage(e));
     debugDetail(e);
+    result.error = failureMessage(e);
+    writeJson('failed', EXIT.stopped);
     process.exit(EXIT.stopped);
   },
 );
