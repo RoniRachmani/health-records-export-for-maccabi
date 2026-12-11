@@ -21,7 +21,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
-import { commandLine, exitOnSignal, UsageError } from './cli-args.mjs';
+import { commandLine, EXIT, exitOnSignal, UsageError } from './cli-args.mjs';
 import { ORIGIN, START, lit, openBrowser as openPlainBrowser, signIn } from './maccabi-browser.mjs';
 import { root, sleep } from './stage.mjs';
 
@@ -33,7 +33,7 @@ A live test run on your own Maccabi Online account, through the development
 build in a real browser. It signs in from 1Password if the session has ended,
 never orders the medical file, and stops before the ZIP. A new sign-in ends
 your other Maccabi Online sessions. The report goes to stdout; sign-in
-messages, prompts and errors go to stderr.
+messages, progress, prompts and errors go to stderr.
 
 Examples
   npm run live
@@ -75,6 +75,13 @@ Order-step tests (not with --export)
                        '{"order":{...},"agoMinutes":61}', and put the stored one
                        back at the end.
 
+Output
+  --json FILE          Also write the outcome, files per folder, timings and
+                       problems to FILE as JSON. With -, the JSON goes to
+                       stdout and the report to stderr.
+  -q, --quiet          Print no progress: the report, errors and warnings only.
+  -d, --debug          Print the full error behind a failure to stderr.
+
 Browser and help
   --keep-browser, --keep
                        Leave the browser open at the end.
@@ -92,7 +99,9 @@ const flags = commandLine(process.argv.slice(2), {
   keep: { type: 'boolean' }, 'keep-browser': { type: 'boolean' }, 'root-files': { type: 'boolean' }, names: { type: 'boolean' }, export: { type: 'boolean' },
   reorder: { type: 'boolean' }, shapes: { type: 'boolean' }, 'pretend-late': { type: 'boolean' }, 'no-send': { type: 'boolean' },
   dates: { type: 'boolean' }, 'last-order': { type: 'string' }, screenshots: { type: 'boolean' },
+  json: { type: 'string' }, quiet: { type: 'boolean', short: 'q' }, debug: { type: 'boolean', short: 'd' },
 }, { help: HELP, command: 'npm run live --' }, (v) => {
+  if (v.json === '') throw new UsageError('--json requires a path, or - for stdout.');
   if ((v['pretend-late'] || v['no-send'] || v['last-order'] !== undefined) && v.export) {
     throw new UsageError('--pretend-late, --no-send and --last-order are for test runs, not --export.');
   }
@@ -128,6 +137,42 @@ const SHOTS = flags.v.screenshots
   : null;
 
 const POLL_MS = 5000;
+const JSON_TO = /** @type {string | undefined} */ (flags.v.json);
+const QUIET = Boolean(flags.v.quiet);
+const DEBUG = Boolean(flags.v.debug);
+
+/** The report, for stdout; on stderr when --json - takes stdout for the JSON. @param {string} line */
+const report = (line) => (JSON_TO === '-' ? console.error : console.log)(line);
+/** Progress, on stderr with the sign-in's messages, so stdout is the report alone; --quiet leaves it out. @param {string} line */
+const progress = (line) => {
+  if (!QUIET) console.error(line);
+};
+/**
+ * What --json writes: the run's outcome and the same counts the report prints, never a record (the problem lines are
+ * the popup's, as the report prints them). Filled in as the run goes, and written however it ends.
+ * @type {{ outcome: string; status: string | null; exit: number; files: number; perFolder: Record<string, number>;
+ *   topFiles: string[]; timings: Record<string, { ms: number; requests: number }>; problems: string[];
+ *   medicalFile: string | null; error?: string }}
+ */
+const result = { outcome: 'not started', status: null, exit: 0, files: 0, perFolder: {}, topFiles: [], timings: {}, problems: [], medicalFile: null };
+
+/**
+ * The development build, made here once the command line is read, so --help and a refused command line answer at
+ * once. Its output goes to stderr: crxjs prints one notice with console.log, about the dev bridge's content script
+ * using the async loader, on every build; it is about the dev-only bridge and changes nothing here, so it is left out.
+ */
+async function buildDev() {
+  const { build } = await import('vite');
+  const log = console.log;
+  console.log = (...a) => {
+    if (!String(a[0]).includes('[crx:manifest] Some document_start content scripts use the async loader')) console.error(...a);
+  };
+  try {
+    await build({ root, mode: 'development', logLevel: 'warn' });
+  } finally {
+    console.log = log;
+  }
+}
 
 async function openBrowser() {
   const page = await openPlainBrowser({ startUrl: START, extension: EXTENSION, keep: KEEP });
@@ -288,8 +333,8 @@ async function writeShapes(page) {
   const known = readShapes();
   const res = await page.dev({ type: 'dev:shapesSeen', known }, 30_000);
   if (!res?.merged) throw new Error('dev:shapesSeen: ' + (res?.error || 'no answer'));
-  console.log(`Shapes: ${res.endpoints} endpoints, ${res.drift.length} differences from docs/endpoints/shapes.json`);
-  for (const line of res.drift) console.log('  ' + line);
+  report(`Shapes: ${res.endpoints} endpoints, ${res.drift.length} differences from docs/endpoints/shapes.json`);
+  for (const line of res.drift) report('  ' + line);
   const text = JSON.stringify(res.merged, null, 2) + '\n';
   if (/[\u0590-\u05FF]|\d{5,}/.test(text)) throw new Error('The shapes hold Hebrew or a long number, so they were not written.');
   writeFileSync(SHAPES_FILE, text);
@@ -319,15 +364,15 @@ async function main() {
   const before = await ask(page, { type: 'dev:state' });
   if (!before) throw new Error('The extension stopped answering after the sign-in.');
   if (before.run && ['running', 'saving', 'paused_session', 'paused_hidden'].includes(before.run.status)) {
-    console.log('Discarding the unfinished run from last time.');
+    progress('Discarding the unfinished run from last time.');
     await ask(page, { type: 'dev:cancel' });
   } else if (before.run) {
     await ask(page, { type: 'dev:dismiss' });
   }
   if (DATES) {
     const dates = await ask(page, { type: 'dev:medicalFileDates' });
-    console.log('Medical file listed: ' + JSON.stringify(dates));
-    console.log('LAST_ORDER: ' + JSON.stringify((await lastOrderShown(page)).shown));
+    report('Medical file listed: ' + JSON.stringify(dates));
+    report('LAST_ORDER: ' + JSON.stringify((await lastOrderShown(page)).shown));
     return;
   }
   // The test switches this run does not ask for are turned off, so one left on by an earlier run that stopped short
@@ -336,27 +381,27 @@ async function main() {
   const pretend = await ask(page, { type: 'dev:pretendOrder', on: !!pretendTo, toDate: pretendTo ?? null });
   const noSend = await ask(page, { type: 'dev:noSend', on: NO_SEND });
   if (pretend?.on !== !!pretendTo || noSend?.on !== NO_SEND) throw new Error('The extension did not confirm dev:pretendOrder and dev:noSend.');
-  if (pretendTo) console.log('dev:pretendOrder: the run holds an order to ' + pretendTo + ' that was never sent.');
-  if (NO_SEND) console.log('dev:noSend: the order step decides, and any order is stopped before it is sent.');
+  if (pretendTo) progress('dev:pretendOrder: the run holds an order to ' + pretendTo + ' that was never sent.');
+  if (NO_SEND) progress('dev:noSend: the order step decides, and any order is stopped before it is sent.');
   // Kept as it is stored, and put back at the end, whatever happens: a LAST_ORDER left behind could stop the
   // member's next export ordering, or make it order.
   const original = EXPORT ? null : await lastOrderShown(page);
-  if (original) console.log('LAST_ORDER before: ' + JSON.stringify(original.shown));
+  if (original) report('LAST_ORDER before: ' + JSON.stringify(original.shown));
   try {
     if (LAST_ORDER_SET) {
       const set = await ask(page, { type: 'dev:setLastOrder', ...LAST_ORDER_SET });
       if (set?.ok !== true) throw new Error('dev:setLastOrder: ' + JSON.stringify(set ?? null));
-      console.log('LAST_ORDER set: ' + JSON.stringify((await lastOrderShown(page)).shown));
+      report('LAST_ORDER set: ' + JSON.stringify((await lastOrderShown(page)).shown));
     }
     await runAndReport(page);
   } finally {
     if (original) {
       const after = await lastOrderShown(page).catch(() => null);
-      if (after) console.log('LAST_ORDER after the run: ' + JSON.stringify(after.shown));
+      if (after) report('LAST_ORDER after the run: ' + JSON.stringify(after.shown));
       const put = await ask(page, { type: 'dev:setLastOrder', restore: original.saved });
       const back = await lastOrderShown(page).catch(() => null);
       const same = put?.ok === true && back && JSON.stringify(back.saved) === JSON.stringify(original.saved);
-      console.log(same ? 'LAST_ORDER restored: ' + JSON.stringify(back.shown) : 'LAST_ORDER NOT restored: put it back by hand');
+      report(same ? 'LAST_ORDER restored: ' + JSON.stringify(back.shown) : 'LAST_ORDER NOT restored: put it back by hand');
       if (!same) process.exitCode = 1;
     }
     if (PRETEND_LATE) await page.dev({ type: 'dev:pretendOrder', on: false });
@@ -371,7 +416,7 @@ async function main() {
 async function pretendDay(page) {
   const dates = await ask(page, { type: 'dev:medicalFileDates' });
   if (!dates || dates.http !== 200) throw new Error('dev:medicalFileDates: ' + JSON.stringify(dates ?? null));
-  console.log('Medical file listed: ' + JSON.stringify(dates.listed) + '; today ' + dates.today);
+  report('Medical file listed: ' + JSON.stringify(dates.listed) + '; today ' + dates.today);
   if (dates.listed?.to_date !== dates.today) return dates.today;
   return new Date(Date.parse(dates.today + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
 }
@@ -392,7 +437,7 @@ async function runAndReport(page) {
     }
     const reorder = await ask(page, { type: 'dev:reorder', on: REORDER });
     if (reorder?.on !== REORDER) throw new Error('The extension did not confirm dev:reorder.');
-    if (REORDER) console.log("dev:reorder is on: the export orders even if today's medical file is already ready.");
+    if (REORDER) progress("dev:reorder is on: the export orders even if today's medical file is already ready.");
     console.error('Press Start in the extension\'s popup on the Maccabi tab. This is a real export: it orders the medical '
       + 'file (Maccabi sends an SMS) and downloads the ZIP. Waiting up to 10 minutes for it to start.');
     const until = Date.now() + 10 * 60_000;
@@ -414,7 +459,7 @@ async function runAndReport(page) {
     await shoot(page, 'ready');
     const started = await page.dev({ type: 'dev:start' });
     if (started?.error) throw new Error('dev:start: ' + started.error);
-    console.log(PRETEND_LATE ? 'Export started: no medical-file order; it presses Save now in the wait, and saves the ZIP.'
+    progress(PRETEND_LATE ? 'Export started: no medical-file order; it presses Save now in the wait, and saves the ZIP.'
       : 'Export started: no medical-file order, and it stops before saving the ZIP.');
   }
 
@@ -438,8 +483,8 @@ async function runAndReport(page) {
     state = s;
     run = s.run;
     if (!run) throw new Error('The run disappeared.');
-    const line = `${run.status} ${run.nextStep ?? 'finished'} ${run.percent}% | ${s.staged.files} files, ${s.problems} problems`;
-    if (line !== last) console.log(line);
+    const line = progressLine(run, s);
+    if (line !== last) progress(line);
     if (line.split(' ', 2).join(' ') !== last.split(' ', 2).join(' ')) await shoot(page, run.status + '-' + run.nextStep);
     last = line;
     if (run.status === 'paused_hidden') console.error('Bring the Maccabi tab to the front of the browser window.');
@@ -449,21 +494,33 @@ async function runAndReport(page) {
       const res = await page.dev({ type: 'dev:saveNow' });
       if (res?.offered !== true) throw new Error('dev:saveNow: ' + JSON.stringify(res ?? null));
       pressed = true;
-      console.log('Save now pressed (' + run.detail + ')');
+      progress('Save now pressed (' + run.detail + ')');
     }
     if (run.status === 'done' || run.status === 'error' || run.status === 'paused_session') break;
   }
 
   await shoot(page, 'end-' + run.status);
-  if (SHOTS && shotCount) console.log(`${shotCount} popup screenshots in ${SHOTS}`);
+  if (SHOTS && shotCount) progress(`${shotCount} popup screenshots in ${SHOTS}`);
   const problems = (await page.dev({ type: 'dev:problems' })) || [];
-  for (const p of problems) console.log('  problem: ' + p);
   const stopped = run.status === 'paused_session' && /dev:stopBefore/.test(run.message || '');
-  if (stopped) for (const [folder, n] of Object.entries(state.staged.perFolder)) console.log(`  ${folder}: ${n} files`);
+  Object.assign(result, { status: run.status, files: state.staged.files, problems });
+  report('');
+  report(problems.length ? `Problems (${problems.length}):` : 'Problems: none.');
+  for (const p of problems) report('  ' + p);
+  if (stopped) {
+    // perFolder counts each top-level entry: a folder's files, or a file of its own at the top (the medical file).
+    const entries = Object.entries(state.staged.perFolder);
+    const top = entries.filter(([name]) => /\.\w+$/.test(name)).map(([name]) => name);
+    result.perFolder = Object.fromEntries(entries.filter(([name]) => !top.includes(name)));
+    result.topFiles = top;
+    report(`Files collected (${state.staged.files}), by folder:`);
+    for (const [folder, n] of Object.entries(result.perFolder)) report(`  ${folder}/: ${n} file${n === 1 ? '' : 's'}`);
+    for (const name of top) report(`  ${name} (at the top)`);
+  }
   if (stopped && NAMES) {
     const names = await page.dev({ type: 'dev:names' }, 30_000);
-    if (Array.isArray(names)) for (const rel of names) console.log('    ' + rel);
-    else console.log('dev:names: no answer');
+    if (Array.isArray(names)) for (const rel of names) report('    ' + rel);
+    else report('dev:names: no answer');
   }
   // Time and requests per step, or step:part, as the runner summed them: a step a resume or a rewind ran again counts
   // twice. The time is wall-clock, so it includes the PACE_MS between requests and any wait.
@@ -474,35 +531,38 @@ async function runAndReport(page) {
     return Math.floor(s / 60) + ' min ' + (s % 60) + ' s';
   };
   const timed = Object.entries(run.timings || {});
+  result.timings = Object.fromEntries(timed.map(([key, t]) => [key, { ms: t.ms, requests: t.requests }]));
   if (timed.length) {
+    report('Time and requests, by step and part:');
     const width = Math.max(...timed.map(([key]) => key.length));
-    for (const [key, t] of timed) console.log(`  ${key.padEnd(width)}  ${secs(t.ms).padStart(12)}  ${String(t.requests).padStart(5)} requests`);
+    for (const [key, t] of timed) report(`  ${key.padEnd(width)}  ${secs(t.ms).padStart(12)}  ${String(t.requests).padStart(5)} requests`);
     const ms = timed.reduce((a, [, t]) => a + t.ms, 0);
     const requests = timed.reduce((a, [, t]) => a + t.requests, 0);
     const end = run.finishedAt ? Date.parse(run.finishedAt) : Date.now();
-    console.log(`  all steps: ${secs(ms)}, ${requests} requests; since the start: ${secs(end - Date.parse(run.startedAt))}`);
+    report(`  all steps: ${secs(ms)}, ${requests} requests; since the start: ${secs(end - Date.parse(run.startedAt))}`);
   }
-  console.log('  medical file: ' + (PRETEND_LATE ? 'not ordered: dev:pretendOrder recorded an order to ' + run.order?.to_date + ' that was never sent'
-    : orderOutcome(run.order)));
-  if (run.medicalFileLate) console.log('  medical file late: ' + JSON.stringify(run.medicalFileLate));
-  if (state.blockedOrder) console.log('  dev:noSend stopped an order: ' + JSON.stringify(state.blockedOrder));
+  result.medicalFile = PRETEND_LATE ? 'not ordered: dev:pretendOrder recorded an order to ' + run.order?.to_date + ' that was never sent'
+    : orderOutcome(run.order);
+  report('  medical file: ' + result.medicalFile);
+  if (run.medicalFileLate) report('  medical file late: ' + JSON.stringify(run.medicalFileLate));
+  if (state.blockedOrder) report('  dev:noSend stopped an order: ' + JSON.stringify(state.blockedOrder));
   // Asked again: the notification goes out just after the run is marked done.
   const notice = run.status === 'done' && (await ask(page, { type: 'dev:state' }))?.lastNotice;
-  if (notice) console.log('  notification: ' + notice.title + ' | ' + notice.message);
-  if (run.medicalFileMs) console.log(`  medical file: ready ${secs(run.medicalFileMs)} after the order`);
-  if (run.zipBytes) console.log(`  ZIP: ${run.fileCount} files, ${(run.zipBytes / 1e6).toFixed(1)} MB, in the browser's downloads folder`);
+  if (notice) report('  notification: ' + notice.title + ' | ' + notice.message);
+  if (run.medicalFileMs) report(`  medical file: ready ${secs(run.medicalFileMs)} after the order`);
+  if (run.zipBytes) report(`  ZIP: ${run.fileCount} files, ${(run.zipBytes / 1e6).toFixed(1)} MB, in the browser's downloads folder`);
   if (stopped && ROOT_FILES) {
     const root = await page.dev({ type: 'dev:rootFiles' }, 30_000);
     if (!root || root.error) {
       // Reported, not thrown: the run below is still discarded.
-      console.log('dev:rootFiles: ' + (root?.error || 'no answer'));
-      process.exitCode = 1;
+      report('dev:rootFiles: ' + (root?.error || 'no answer'));
+      process.exitCode = EXIT.failed;
     } else {
-      console.log('README: ' + root.made);
-      console.log(root.failedSection.replace(/^/gm, '  '));
-      console.log(root.qualitySection.replace(/^/gm, '  '));
-      console.log(`export-errors.json: ${root.errors.length} entries; the popup: ${problems.length} problems`);
-      for (const e of root.errors) console.log('  ' + e);
+      report('README: ' + root.made);
+      report(root.failedSection.replace(/^/gm, '  '));
+      report(root.qualitySection.replace(/^/gm, '  '));
+      report(`export-errors.json: ${root.errors.length} entries; the popup: ${problems.length} problems`);
+      for (const e of root.errors) report('  ' + e);
     }
   }
   if (SHAPES) {
@@ -513,21 +573,50 @@ async function runAndReport(page) {
   if (REORDER) await page.dev({ type: 'dev:reorder', on: false });
   // The staged files are the member's records: they go with the run unless --keep asked to look at them.
   if (run.status === 'paused_session' && !KEEP) await page.dev({ type: 'dev:cancel' });
+  report('');
   if (stopped) {
-    console.log('Collected everything; stopped before saving the ZIP.');
+    result.outcome = 'collected everything, stopped before the ZIP';
+    report('Collected everything; stopped before saving the ZIP, as a test run does.');
   } else if ((EXPORT || PRETEND_LATE) && run.status === 'done') {
-    console.log('Exported: the ZIP is saved.');
+    result.outcome = 'exported, the ZIP saved';
+    report('Exported: the ZIP is saved.');
   } else {
-    console.log(run.status + ': ' + (run.message || ''));
-    process.exitCode = 1;
+    result.outcome = 'did not finish: ' + run.status;
+    report('The run did not finish as asked: ' + run.status + (run.message ? ' (' + run.message + ')' : '') + '.');
+    process.exitCode = EXIT.failed;
   }
 }
 
+/** What the progress line says about the run: the step it is on, how far, and what it has so far. */
+function progressLine(run, s) {
+  const so = `${s.staged.files} files, ${s.problems} problem${s.problems === 1 ? '' : 's'}`;
+  if (run.status === 'running') return `${String(run.percent).padStart(3)}%  ${run.nextStep}: ${so}`;
+  if (run.status === 'paused_session' && /dev:stopBefore/.test(run.message || '')) return `${String(run.percent).padStart(3)}%  stopped before ${run.nextStep}, as asked: ${so}`;
+  return `${String(run.percent).padStart(3)}%  ${run.status} at ${run.nextStep ?? 'the end'}: ${so}`;
+}
+
+/** --json's file, or stdout for -, written however the run ended. */
+function writeJson() {
+  if (!JSON_TO) return;
+  result.exit = Number(process.exitCode ?? 0);
+  const text = JSON.stringify(result, null, 2) + '\n';
+  if (JSON_TO === '-') process.stdout.write(text);
+  else writeFileSync(JSON_TO, text);
+}
+
 // Exiting kills the browser (see openBrowser), unless --keep asked for it to stay.
-main().then(
-  () => process.exit(),
+buildDev().then(main).then(
+  () => {
+    writeJson();
+    process.stdout.write('', () => process.exit());
+  },
   (e) => {
     console.error('Error: ' + (e?.message || e));
-    process.exit(1);
+    if (DEBUG) console.error(String(e?.stack || e));
+    process.exitCode = EXIT.failed;
+    result.outcome = 'failed';
+    result.error = String(e?.message || e);
+    writeJson();
+    process.stdout.write('', () => process.exit());
   },
 );

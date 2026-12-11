@@ -31,6 +31,9 @@ function wrap(words, indent, width = 78) {
   return lines.join('\n');
 }
 
+/** The step names, wrapped for a help screen, as the export and the drift check list them. */
+export const STEP_LIST = wrap(STEP_NAMES.map((name, i) => name + (i < STEP_NAMES.length - 1 ? ',' : '')), '  ');
+
 export const HELP = `Usage: npm run export -- [options]
 
 Export test results and lab histories by default. The exporter opens a
@@ -75,7 +78,7 @@ Messages
   --version               Print the version, then exit.
 
 Steps, in run order
-${wrap(STEP_NAMES.map((name, i) => name + (i < STEP_NAMES.length - 1 ? ',' : '')), '  ')}
+${STEP_LIST}
 
 Ctrl-C stops the run and saves what it collected; a rerun picks up from there.
 Press Ctrl-C again to quit at once.
@@ -123,7 +126,7 @@ export function exportChecks(raw) {
   for (const step of steps ?? []) {
     if (STEP_NAMES.includes(step)) continue;
     const near = closest(step, STEP_NAMES);
-    throw new UsageError(`Unknown step ${JSON.stringify(step)}.` + (near ? ` Did you mean ${near}?` : ' The help lists the step names.'));
+    throw new UsageError(`Unknown step ${JSON.stringify(step)}.` + (near ? ` Did you mean ${near}?` : ` Steps: ${STEP_NAMES.join(', ')}.`));
   }
   if (values.all && steps) throw new UsageError('Choose either --all or --steps.');
   if (values.out === '' || values.refresh === '') {

@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { newCtx, SessionEndedError, type HttpRequest, type Transport } from '../src/core';
 import * as core from '../src/cli/index';
 import {
-  countingTransport, driftReport, featureFlags, flagChanges, launchAgent, memorySink, missingFields, ours, pageScripts, problemKey, readScripts, runSteps, safeToWrite, scanFindings, sessionGet, withoutUnsafeLines,
+  countingTransport, driftJson, driftReport, featureFlags, flagChanges, launchAgent, memorySink, missingFields, ours, pageScripts, problemKey, readScripts, runSteps, safeToWrite, scanFindings, sessionGet, withoutUnsafeLines,
 } from '../scripts/drift-lib.mjs';
 import { lastRunFile, lastSlot, parseDue, parseSchedule, whenDue, withoutDue } from '../scripts/drift-due.mjs';
 import { fakeMaccabi, fakeTransport, makeCollector, MID } from './fakes';
@@ -255,6 +255,31 @@ describe('the endpoint scan over the session', () => {
     expect(r.text).toContain('Gone from the site\'s code: ');
     expect(r.state?.calls).toEqual(f.calls);
     expect(report({ scan: { error: 'the portal page did not open' } })).toMatchObject({ differs: true, failed: true });
+  });
+
+  it('leaves the legacy requests unchecked when no step opened the legacy page, instead of calling them gone', () => {
+    const files = new Map([['/sonline/a.js', 'rest.get(base, "VisitsAPI/v1/members/{0}/visits")']]);
+    const read = scanFindings(files, maps, null);
+    const unread = scanFindings(files, maps, null, { legacy: false });
+    expect(read.absent.some((a: string) => / \/online\//.test(a))).toBe(true);
+    expect(unread.absent.some((a: string) => / \/online\//.test(a))).toBe(false);
+    expect(unread.unchecked).toBeGreaterThan(0);
+    expect(read.unchecked).toBe(0);
+    expect(report({ scan: { ...unread, read: 1, failed: {}, capped: false } }).text).toContain('legacy /online/ requests were not checked');
+  });
+
+  it('gives a program the outcome as JSON, the same facts as the report and no value', () => {
+    const r = { date: '2026-11-03', seconds: 600, requests: 100, stopped: null, signIn: null, drift: [], missing: [], endpoints: 30,
+      problems: [], before: null, statuses: {}, counts: { visits: 3 }, scan: null, flags: { flags: { a: 'true' } } } as Parameters<typeof driftReport>[0];
+    const clean = driftJson(driftReport(r), r, { exit: 0, partial: false, reportFile: '.cache/drift/latest.md' });
+    expect(clean).toMatchObject({ outcome: 'no differences', exit: 0, differences: [], files: { visits: 3 }, flags: { count: 1 }, scan: null });
+    const drifted = { ...r, drift: ['GET /x $.name: string, was number', 'GET /y $.id 1234567 בדיקה'] };
+    const j = driftJson(driftReport(drifted), drifted, { exit: 3, partial: true, reportFile: '.cache/drift/partial-2026-11-03.md' });
+    expect(j).toMatchObject({ outcome: 'differences', exit: 3, partial: true });
+    expect(j.differences[0]).toBe('Shape: GET /x $.name: string, was number');
+    expect(JSON.stringify(j)).not.toMatch(/1234567|בדיקה/);
+    const failed = { ...r, signIn: 'the sign-in failed: no answer from Maccabi' };
+    expect(driftJson(driftReport(failed), failed, { exit: 1, partial: false, reportFile: 'latest.md' })).toMatchObject({ outcome: 'could not check', signIn: failed.signIn });
   });
 });
 

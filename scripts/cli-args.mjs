@@ -15,10 +15,14 @@ export const VERSION = /** @type {string} */ (JSON.parse(readFileSync(new URL('.
 export class UsageError extends Error {}
 
 /**
- * The exit status of a command line that was refused. The drift check, whose 2 already means "could not check",
- * passes 64 (sysexits' EX_USAGE) instead, so a scheduled run with a bad flag does not read as a failed check.
+ * The exit statuses every terminal script shares, so a caller (a person, a script, an agent) reads them the same
+ * way whichever command it ran: 0 done, 1 failed or stopped, 2 the command line refused (nothing ran), 3 done with
+ * findings (collection problems, differences, mapped requests gone), and 130 or 143 for Ctrl-C or SIGTERM.
  */
-export const USAGE_EXIT = 2;
+export const EXIT = /** @type {const} */ ({ ok: 0, failed: 1, usage: 2, findings: 3, interrupted: 130, terminated: 143 });
+
+/** The exit status of a command line that was refused. */
+export const USAGE_EXIT = EXIT.usage;
 
 /**
  * The edit distance between two words, an adjacent swap counted as one edit (optimal string alignment).
@@ -41,7 +45,7 @@ export function distance(a, b) {
 
 /**
  * The one of `choices` that `word` is most likely a typo of, or undefined when none is close: a third of the
- * word's length in edits, and at least one.
+ * word's length in edits, and at least one, case ignored.
  * @param {string} word
  * @param {readonly string[]} choices
  */
@@ -52,7 +56,8 @@ export function closest(word, choices) {
     const d = distance(word.toLowerCase(), choice.toLowerCase());
     if (d < bestDistance) [best, bestDistance] = [choice, d];
   }
-  return bestDistance > 0 && bestDistance <= Math.max(1, Math.floor(word.length / 3)) ? best : undefined;
+  // A word that differs only in case (testresults for testResults) is 0 apart here, and still worth suggesting.
+  return best !== word && bestDistance <= Math.max(1, Math.floor(word.length / 3)) ? best : undefined;
 }
 
 /** @typedef {Record<string, { type: 'string' | 'boolean'; short?: string }>} Options */
@@ -131,12 +136,12 @@ export function npmTook(options, env) {
  * @template T
  * @param {string[]} args
  * @param {Options} options
- * @param {{ help: string; command: string; exit?: number }} usage `command` as the user types it before --help, such as
- *   `npm run drift --`; `exit` the status for a refused command line, USAGE_EXIT unless given
+ * @param {{ help: string; command: string }} usage `command` as the user types it before --help, such as
+ *   `npm run drift --`
  * @param {(values: Record<string, string | boolean | undefined>) => T} check further rules, throwing UsageError
  * @returns {T}
  */
-export function commandLine(args, options, { help, command, exit = USAGE_EXIT }, check) {
+export function commandLine(args, options, { help, command }, check) {
   if (args.includes('-h') || args.includes('--help')) {
     writeSync(1, help);
     process.exit(0);
@@ -157,7 +162,7 @@ export function commandLine(args, options, { help, command, exit = USAGE_EXIT },
   } catch (error) {
     if (!(error instanceof UsageError)) throw error;
     writeSync(2, `Error: ${error.message}\nRun ${command} --help for usage.\n`);
-    process.exit(exit);
+    process.exit(USAGE_EXIT);
   }
 }
 

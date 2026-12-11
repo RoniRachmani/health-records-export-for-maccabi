@@ -29,7 +29,7 @@ npm run export -- --no-browser --sms   # the same, signed in with an SMS code ty
 node scripts/discover-login.mjs   # record the browser sign-in's request shapes (secrets replaced), to keep maccabi-session.mjs true to the site
 npm run endpoints                 # the site's own calls that docs/endpoints/endpoints.json lacks, and mapped ones it dropped (same .env; calls no API)
 npm run endpoints -- --from DIR   # the same on scripts a --save DIR kept, with no sign-in; --rea adds REA's parser
-npm run drift                     # the weekly drift check: no-browser sign-in, every section kept nowhere, shapes and scan against docs/endpoints/, report in .cache/drift/ (exit 1 differs, 2 could not check)
+npm run drift                     # the weekly drift check: no-browser sign-in, every section kept nowhere, shapes and scan against docs/endpoints/, report in .cache/drift/ (exit 3 differs, 1 could not check)
 npm run drift -- --install --day tue --time 03:30   # run it weekly (--day daily: every day) from this checkout with a notification (launchd); --uninstall stops it
 npm run env:refs                  # copy the 1Password references in .env.tpl to .env (no values on disk; use this one)
 npm run env                       # write .env with the values (op inject), only for the unattended drift checkout

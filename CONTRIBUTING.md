@@ -176,13 +176,15 @@ carry records' titles. None of this is in the store build.
 
 ## A live run from the terminal
 
-`npm run live` builds the development build and runs an export against your own account: it opens a browser
-(Chrome, Chromium or Edge; `CHROME_PATH` picks one) with `dist-dev/` loaded, signs in if the session has ended,
-and drives the run through the commands above, printing the step, file count and problems as it goes. It always
+`npm run live` builds the development build (once its command line is read) and runs an export against your own
+account: it opens a browser (Chrome, Chromium or Edge; `CHROME_PATH` picks one) with `dist-dev/` loaded, signs in if
+the session has ended, and drives the run through the commands above, printing the step, file count and problems to
+stderr as it goes (`-q` leaves them out). It always
 turns on `dev:skipOrder` first, and will not start unless the extension confirms it, so a test never orders the
 medical file or makes Maccabi send an SMS; the script itself never orders, with or without `--export` below. It stops before `save`, prints the
 files collected per folder and the time and requests of each step and part (the run's `timings`, which
-`docs/sections.md` tabulates), and discards the run, so nothing is downloaded.
+`docs/sections.md` tabulates), and discards the run, so nothing is downloaded. `--json FILE` (or `-` for stdout) also
+writes the outcome, the files per folder, the timings and the problems as JSON.
 
 | `npm run live -- …` | Does |
 |---|---|
@@ -263,8 +265,12 @@ npm run drift -- --install --repo DIR --update ...    # the same for a checkout 
 npm run drift -- --uninstall                          # turns that off
 ```
 
-`npm run drift -- --help` lists the options; one it does not know is refused with status 64 before it signs in. The
-report goes to stdout as well as to `.cache/drift/`, and the progress to stderr (`-q` leaves it out).
+`npm run drift -- --help` lists the options; one it does not know is refused with status 2 before it signs in. The
+report goes to stdout as well as to `.cache/drift/`, and the progress to stderr (`-q` leaves it out); `--json FILE`
+(or `-`) also writes the outcome and its differences as JSON. A check of some steps (`--steps`) is a try-out: its
+report is `.cache/drift/partial-<date>.md`, and it leaves `latest.md`, the dated report and `state.json` as the last
+whole check wrote them. It reads the legacy page's scripts only when one of its steps opens that page, so without
+one it says the legacy requests were not checked rather than gone.
 
 It signs in [without a browser](docs/cli.md#without-a-browser), with the password (never SMS), then:
 
@@ -283,11 +289,11 @@ It signs in [without a browser](docs/cli.md#without-a-browser), with the passwor
 
 It writes `.cache/drift/latest.md`, a dated copy beside it, `shapes-seen.json` (this run's shapes, names and types
 only) and `state.json`, the problem kinds, the calls in the code and the flags that the next check compares against, so a
-problem that comes back every week is said once. It exits 0 when nothing differs, 1 when something does (a shape
-drift line, a shape problem, a problem the last completed check did not have, a request gone from the site's code, a
-feature flag that changed or could not be read, or a run that stopped), and 2 when it could not check (the sign-in, the credentials, a run past the hour); 64 when it refused its command line,
-so a scheduled run with a bad flag does not look like a failed check, and 130 or 143 when Ctrl-C or SIGTERM stopped it,
-with a notification under `--notify`. A
+problem that comes back every week is said once. It exits with the statuses every script shares: 0 when nothing
+differs, 3 when something does (a shape drift line, a shape problem, a problem the last completed check did not have,
+a request gone from the site's code, a feature flag that changed or could not be read), 1 when it could not check (the
+sign-in, the credentials, a run that stopped, a run past the hour), 2 when it refused its command line, and 130 or 143
+when Ctrl-C or SIGTERM stopped it, with a notification under `--notify`. A
 sign-in Maccabi gives no answer to within the request timeout (`TAB_FETCH_TIMEOUT_MS`) is said as that, and never
 resent. The report names endpoints, field paths, steps, folders, statuses and counts, never a value (but the site's
 own flags, which are its settings), a title or a file name, and a line of it that holds Hebrew or a long number (a

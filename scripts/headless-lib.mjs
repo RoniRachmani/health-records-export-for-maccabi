@@ -19,7 +19,7 @@ import { call } from './in-page.mjs';
  *   setStep(name: string): void;
  *   writeRootFiles(startedAt: string, ran: readonly string[]): {
  *     files: Record<string, number>; errors: unknown[]; retainedProblems: number;
- *     changes: { added: number; updated: number; existing: number };
+ *     changes: { added: number; updated: number; existing: number; updatedIn: Record<string, number> };
  *   };
  * }} FolderSink
  */
@@ -269,9 +269,13 @@ export function folderSink(core, dir, version, refresh = false) {
       write('README.md', Buffer.from(readme));
       for (const [name, text] of Object.entries(core.INSTRUCTION_POINTERS)) write(name, Buffer.from(text));
       const recordFolders = new Set(core.notCollected([]));
-      const changes = { added: 0, updated: 0, existing: 0 };
+      const changes = { added: 0, updated: 0, existing: 0, updatedIn: /** @type {Record<string, number>} */ ({}) };
       for (const rel of rels) {
-        if (saved.has(rel)) changes[initialFiles.has(rel) ? 'updated' : 'added']++;
+        if (saved.has(rel) && initialFiles.has(rel)) {
+          changes.updated++;
+          const folder = rel.includes('/') ? rel.split('/')[0] : rel;
+          changes.updatedIn[folder] = (changes.updatedIn[folder] || 0) + 1;
+        } else if (saved.has(rel)) changes.added++;
         else if (initialFiles.has(rel) &&
           (recordFolders.has(rel.split('/')[0]) || (!rel.includes('/') && rel.endsWith('_medical-file.pdf')))) changes.existing++;
       }

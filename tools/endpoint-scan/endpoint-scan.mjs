@@ -20,7 +20,8 @@ import { spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
-import { commandLine, exitOnSignal, UsageError } from '../../scripts/cli-args.mjs';
+import { commandLine, EXIT, exitOnSignal, UsageError } from '../../scripts/cli-args.mjs';
+import { seconds } from '../../scripts/headless-console.mjs';
 import { call } from '../../scripts/in-page.mjs';
 /** @import { Evidence } from './endpoint-scan-lib.mjs' */
 import { ORIGIN, START, openBrowser, signIn } from '../../scripts/maccabi-browser.mjs';
@@ -50,6 +51,9 @@ const SETTLE_MS = 5000;
 /** What the scan prints. The report goes to stdout (stderr when --json - takes it); progress and warnings to stderr. */
 const say = {
   quiet: false,
+  debug: false,
+  /** How long one script file may take to arrive (--timeout). */
+  timeoutMs: 60_000,
   /** @type {(line: string) => void} */
   report: (line) => console.log(line),
   /** Progress, which --quiet leaves out. @param {string} line */
@@ -127,7 +131,7 @@ async function readScripts(page, start, dir, found) {
   while (queue.length && found.read.size + found.failed.size < MAX_FILES) {
     const url = queue.shift();
     if (found.read.has(url) || found.failed.has(url) || !ours(url)) continue;
-    const got = await page.evaluate(call(fetchText, url), 60_000);
+    const got = await page.evaluate(call(fetchText, url), say.timeoutMs);
     await sleep(PACE_MS);
     if (got.failed) {
       found.failed.set(url, got.failed);
@@ -256,7 +260,8 @@ docs/endpoints/endpoints.json does not map, with each call's HTTP method and
 where in the code it is made, and the mapped requests the code no longer makes.
 It signs in as npm run export does (ending your other Maccabi Online sessions)
 and reads only the site's script files: it calls no API. The report goes to
-stdout, progress and warnings to stderr.
+stdout, progress and warnings to stderr; what matters most, the requests
+endpoints.json maps, comes last.
 
 Examples
   npm run endpoints
@@ -281,7 +286,10 @@ Files
 Browser and messages
   --keep-browser, --keep
                        Leave the browser open at the end.
+  --timeout SECONDS    Give up on one script file after SECONDS (default 60).
   -q, --quiet          Print no progress: the report, errors and warnings only.
+                       With --json -, leave the report out too.
+  -d, --debug          Print the full error behind a failure to stderr.
   -h, --help           Show this help, then exit.
   --version            Print the version, then exit.
 
@@ -298,13 +306,15 @@ async function main() {
   const values = commandLine(process.argv.slice(2), {
     all: { type: 'boolean' }, keep: { type: 'boolean' }, 'keep-browser': { type: 'boolean' }, rea: { type: 'boolean' },
     'legacy-pages': { type: 'boolean' }, json: { type: 'string' }, save: { type: 'string' }, from: { type: 'string' },
-    jobs: { type: 'string' }, quiet: { type: 'boolean', short: 'q' },
+    jobs: { type: 'string' }, quiet: { type: 'boolean', short: 'q' }, debug: { type: 'boolean', short: 'd' },
+    timeout: { type: 'string' },
     // The old name of --json, kept only to say so: --out is the export's parent folder.
     out: { type: 'string' },
   }, { help: HELP, command: 'npm run endpoints --' }, (v) => {
     if (v.out !== undefined) throw new UsageError('--out is now --json FILE (or --json - for stdout).');
     for (const name of ['json', 'save', 'from']) if (v[name] === '') throw new UsageError(`--${name} requires a path.`);
     if (v.jobs !== undefined && !/^[1-9]\d*$/.test(String(v.jobs))) throw new UsageError('--jobs takes a whole number of 1 or more, such as --jobs 2.');
+    if (v.timeout !== undefined) seconds('--timeout', String(v.timeout));
     if (v.from && v['legacy-pages']) throw new UsageError('--legacy-pages opens pages in the browser; --from has none.');
     if (v.from && v.save) throw new UsageError('--from reads a folder --save kept; it has nothing to save.');
     // What an earlier save left would be read as this run's: a file the site has since dropped, or renamed.
@@ -321,8 +331,11 @@ async function main() {
   const MORE = Boolean(values['legacy-pages']);
   const JSON_TO = /** @type {string | undefined} */ (values.json);
   say.quiet = Boolean(values.quiet);
-  // With --json -, stdout is the JSON alone, so the report moves to stderr beside the progress.
-  if (JSON_TO === '-') say.report = (line) => console.error(line);
+  say.debug = Boolean(values.debug);
+  if (values.timeout !== undefined) say.timeoutMs = Number(values.timeout) * 1000;
+  // With --json -, stdout is the JSON alone, so the report moves to stderr beside the progress; with -q as well, an
+  // agent or a pipe asked for the JSON alone, and the report is left out.
+  if (JSON_TO === '-') say.report = say.quiet ? () => {} : (line) => console.error(line);
   const SAVE = /** @type {string | undefined} */ (values.save);
   const FROM = /** @type {string | undefined} */ (values.from);
   const JOBS = Number(values.jobs ?? 3);
@@ -428,7 +441,6 @@ async function main() {
   show(calls, 'API calls in the code', callLine);
   show(pages, 'Legacy pages and popups in the code', (p) => `${p.path}    [${p.proof}] ${p.where}`);
   show(legacy, 'Legacy pages linked from the summary page', (p) => p.path);
-  showMapped('endpoints.json', mapped['endpoints.json']);
   if (ALL) OTHER_MAPS.forEach((name) => showMapped(name, mapped[name]));
   if (ALL) {
     say.report(`\nThe app's own pages and service bases (${app.length}): ${app.map((p) => p.path).join('  ')}`);
@@ -438,6 +450,12 @@ async function main() {
     + '\nor taken from the value just above it;'
     + '\n[named] a string that reads as an address, no call seen: a table of paths, or the address of a call that takes it'
     + '\nfrom a variable. These are candidates, not calls to try: open the matching section in the site and record its traffic.');
+  // Last, where the eye lands when the scan ends: the requests the export sends, and whether any has left the code.
+  showMapped('endpoints.json', mapped['endpoints.json']);
+  const changed = mapped['endpoints.json'].filter((r) => (r.status === 'absent' && !r.expected) || r.status === 'method').length;
+  say.report(changed
+    ? `\n${changed} request${changed === 1 ? '' : 's'} the export sends ${changed === 1 ? 'is' : 'are'} gone from the site's code or called another way: see NEW and "another method" above.`
+    : '\nEvery request the export sends is still in the site\'s code.');
 
   if (JSON_TO) {
     const json = JSON.stringify({
@@ -457,13 +475,13 @@ async function main() {
   if (!FROM && !SAVE) rmSync(dir, { recursive: true, force: true });
   else if (SAVE) say.progress(`Kept the scripts in ${dir} (site code, not records; still, keep it out of the repository). Run again on them with --from.`);
   // The scan's finding that matters to the collector: a request it sends that the site's code has dropped or changed.
-  const changed = mapped['endpoints.json'].filter((r) => (r.status === 'absent' && !r.expected) || r.status === 'method').length;
-  process.exitCode = changed ? 3 : 0;
+  process.exitCode = changed ? EXIT.findings : EXIT.ok;
   // Exiting closes the browser; stdout is drained first, so a piped --json - arrives whole.
   if (!KEEP) process.stdout.write('', () => process.exit());
 }
 
 main().catch((e) => {
   console.error('Error: ' + (e?.message || e));
-  process.exit(1);
+  if (say.debug) console.error(String(e?.stack || e));
+  process.exit(EXIT.failed);
 });

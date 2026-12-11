@@ -308,11 +308,14 @@ export function sessionGet(session) {
 /**
  * What the scan says about the requests the export makes: each mapped request of endpoints.json the code no longer
  * has (beyond scan-baseline.json's), or calls with another method; and the calls in the code `before` did not have.
+ * The legacy page's scripts are only read when a step opened it: without them (`legacy` false, a check of some
+ * steps), a mapped /online/ request missing from the code says nothing about the site, so it is `unchecked`.
  * @param {Map<string, string>} files
  * @param {{ endpoints: any; baseline: string[] }} maps
  * @param {string[] | null} before the calls the last completed check found, as `METHOD path`
+ * @param {{ legacy?: boolean }} [read] whether the legacy page's scripts were read (they are, unless said)
  */
-export function scanFindings(files, maps, before) {
+export function scanFindings(files, maps, before, { legacy = true } = {}) {
   const known = knownFrom(maps.endpoints);
   const all = candidates(files, { endpoints: [], routes: new Set(), sourceMaps: [], partial: [], unparsed: [], parsed: 0 }, known);
   const mapped = coverage(mappedRequests(maps.endpoints), all, maps.baseline);
@@ -320,12 +323,16 @@ export function scanFindings(files, maps, before) {
   return {
     mapped: mapped.length,
     found: mapped.filter((r) => r.status === 'call' || r.status === 'named').length,
-    absent: mapped.filter((r) => r.status === 'absent' && !r.expected).map((r) => `${r.method} ${r.path}`),
+    absent: mapped.filter((r) => r.status === 'absent' && !r.expected && (legacy || !isLegacy(r.path))).map((r) => `${r.method} ${r.path}`),
+    unchecked: legacy ? 0 : mapped.filter((r) => isLegacy(r.path) && r.status !== 'call' && r.status !== 'named' && r.status !== 'method').length,
     method: mapped.filter((r) => r.status === 'method').map((r) => `${r.method} ${r.path}: called as ${r.calledAs}`),
     calls,
     newCalls: before ? calls.filter((c) => !before.includes(c)) : [],
   };
 }
+
+/** A request to the legacy /online/ site, whose scripts only the legacy page loads. @param {string} path */
+const isLegacy = (path) => /^\/online\//i.test(path);
 
 // ---- the site's feature flags --------------------------------------------------------------------------
 
@@ -414,7 +421,7 @@ export function missingFields(known, seen) {
  *   scan: ReturnType<typeof scanFindings> & { read: number; failed: Record<string, number>; capped: boolean } | { error: string } | null;
  *   flags?: ReturnType<typeof featureFlags> | null;
  * }} r
- * @returns {{ text: string; differs: boolean; failed: boolean; state: DriftState | null }}
+ * @returns {{ text: string; differs: boolean; failed: boolean; state: DriftState | null; differences: string[]; problems: string[] }}
  */
 export function driftReport(r) {
   /** @type {string[]} */
@@ -422,7 +429,7 @@ export function driftReport(r) {
   const out = [`# Maccabi drift check, ${r.date}`, ''];
   if (r.signIn) {
     out.push('**Could not check: ' + r.signIn + '**', '', 'Nothing past the sign-in was asked for.');
-    return { text: out.join('\n') + '\n', differs: false, failed: true, state: null };
+    return { text: out.join('\n') + '\n', differs: false, failed: true, state: null, differences: [], problems: [] };
   }
   const problemLines = [...new Set(r.problems.map(problemLine))].sort();
   const freshProblems = r.before ? problemLines.filter((l) => !r.before?.problems.includes(l)) : problemLines;
@@ -479,6 +486,7 @@ export function driftReport(r) {
       ? `; ${Object.values(scan.failed).reduce((a, n) => a + n, 0)} would not load (${Object.entries(scan.failed).map(([w, n]) => `${n} ${w}`).join(', ')})` : '')
       + (scan.capped ? '; stopped at the limit' : '') + '.');
     out.push(`endpoints.json maps ${scan.mapped} requests: ${scan.found} are in the code, ${scan.absent.length} are newly absent, ${scan.method.length} called another way.`);
+    if (scan.unchecked) out.push(`${scan.unchecked} legacy /online/ request${scan.unchecked === 1 ? ' was' : 's were'} not checked: no step this run opened the legacy page, whose scripts hold them.`);
     if (scan.newCalls.length) {
       out.push('', `Calls in the code the last check did not see (${scan.newCalls.length}; candidates to look at, not differences):`, '');
       for (const c of scan.newCalls.slice(0, 40)) out.push('- ' + c);
@@ -488,7 +496,39 @@ export function driftReport(r) {
   const failed = !!r.stopped || !!(r.scan && 'error' in r.scan);
   /** @type {DriftState | null} */
   const state = failed ? null : { date: r.date, problems: problemLines, calls: scan ? scan.calls : r.before?.calls ?? null, flags: flags ?? flagsBefore };
-  return { text: out.join('\n') + '\n', differs: differences.length > 0, failed, state };
+  return { text: out.join('\n') + '\n', differs: differences.length > 0, failed, state, differences, problems: problemLines };
+}
+
+/**
+ * The check's outcome for a program to read (--json): the same facts as the report, as fields, and nothing the report
+ * would leave out: every line goes through the same rule as the report's (withoutUnsafeLines).
+ * @param {ReturnType<typeof driftReport>} report
+ * @param {Parameters<typeof driftReport>[0]} r
+ * @param {{ exit: number; partial: boolean; reportFile: string; mid?: string | null }} o
+ */
+export function driftJson(report, r, { exit, partial, reportFile, mid = null }) {
+  const safe = (/** @type {string[]} */ list) => list
+    .map((l) => withoutUnsafeLines('- ' + l, mid).text.slice(2));
+  const scan = r.scan && !('error' in r.scan) ? r.scan : null;
+  const flags = r.flags && 'flags' in r.flags ? r.flags.flags : null;
+  return {
+    date: r.date,
+    outcome: report.failed ? 'could not check' : report.differs ? 'differences' : 'no differences',
+    exit,
+    partial,
+    report: reportFile,
+    signIn: r.signIn ? safe([r.signIn])[0] : null,
+    differences: safe(report.differences ?? []),
+    requests: r.requests,
+    seconds: Math.round(r.seconds),
+    files: r.counts,
+    shapes: { endpoints: r.endpoints, differences: r.drift.length, missingFields: r.missing.length },
+    problems: safe(report.problems ?? []),
+    flags: flags ? { count: Object.keys(flags).length } : r.flags && 'error' in r.flags ? { error: r.flags.error } : null,
+    scan: scan
+      ? { read: scan.read, mapped: scan.mapped, found: scan.found, absent: safe(scan.absent), method: safe(scan.method), unchecked: scan.unchecked ?? 0, newCalls: scan.newCalls.length }
+      : r.scan && 'error' in r.scan ? { error: r.scan.error } : null,
+  };
 }
 
 /**

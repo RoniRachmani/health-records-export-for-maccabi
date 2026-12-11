@@ -30,7 +30,7 @@
 // with the member id written as {mid} as the export's own files write it. The one exception is --debug, which
 // prints a failure's own error, and says so in the help. Progress goes to stderr; stdout gets only the export
 // folder's path at the end, so a script can take it. The exit statuses are EXIT in headless-console.mjs.
-import { mkdirSync, readFileSync, writeSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { commandLine } from './cli-args.mjs';
 import { EXIT, EXPORT_ARGS, ExportMessage, exportChecks, HELP, phoneLabel, readSmsCode, terminalChecks } from './headless-console.mjs';
@@ -157,6 +157,7 @@ async function nodeDriver(core) {
   const m = new MaccabiSession({ core, sleep, timeoutMs: options.timeoutMs });
   if (!options.sms) {
     const creds = await credentials();
+    progress('Signing in to Maccabi Online (about ten seconds)…');
     await m.beginSignIn(creds.username);
     await m.finishSignInWithPassword(creds.password);
     progress('Signed in with the password.');
@@ -218,9 +219,13 @@ async function main() {
   const dir = options.refresh ? resolve(options.refresh) : join(resolve(options.out), core.exportName(Date.now()));
   const checkMember = options.refresh ? refreshFolder(core, dir) : undefined;
   const action = options.refresh ? 'Refresh' : 'Export';
-  const selected = options.all ? 'All sections' : wanted.map((name) =>
-    name === 'testResults' ? 'Test results and lab histories' : core.LABELS[name]).join(', ');
+  const label = (/** @type {string} */ name) => (name === 'testResults' ? 'Test results and lab histories' : core.LABELS[name]);
+  // The steps asked for, then the ones they read from, said as such: --steps vaccinations also runs profileAndDoctors.
+  const added = options.all ? [] : wanted.filter((name) => !options.steps.includes(name));
+  const selected = options.all ? 'All sections' : options.steps.map(label).join(', ')
+    + (added.length ? `, with ${added.map((n) => label(n).replace(/^\w/, (c) => c.toLowerCase())).join(', ')}, which ${options.steps.length > 1 ? 'they need' : 'it needs'}` : '');
   progress(`${action} folder: ${dir}\nSections: ${selected}`);
+  if (!options.refresh && existsSync(dir)) progress('That folder is already there: this run adds to it, and keeps the files it has.');
   progress(`Connecting to Maccabi Online ${options.noBrowser ? 'without a browser' : 'in the browser'}…`);
   const driver = options.noBrowser ? await nodeDriver(core) : await browserDriver(core);
   let session = driver.session;
@@ -231,16 +236,24 @@ async function main() {
 
   const startedAt = new Date().toISOString();
   let lastDetail = '';
+  let lastCountAt = 0;
   const deps = {
     transport: interruptible(driver.transport, core),
     sink,
     html: core.domHtmlParser(await htmlParser(legacy.length > 0)),
     clock: { now: () => Date.now(), sleep: (/** @type {number} */ ms) => interruptibleSleep(ms, core) },
+    // A line when a part starts, with what it found, then its count every PROGRESS_MS while it works through them,
+    // so a long part (73 lab histories) is never a minute of silence.
     progress: (ev) => {
-      if (ev.detail && ev.detail !== lastDetail) {
+      if (!ev.detail) return;
+      const detail = ev.detail[0].toUpperCase() + ev.detail.slice(1);
+      if (ev.detail !== lastDetail) {
         lastDetail = ev.detail;
-        const detail = ev.detail[0].toUpperCase() + ev.detail.slice(1);
+        lastCountAt = Date.now();
         progress('  ' + detail + (ev.items ? ` (${ev.items.total} found)` : ''));
+      } else if (ev.items && ev.items.done < ev.items.total && Date.now() - lastCountAt >= PROGRESS_MS) {
+        lastCountAt = Date.now();
+        progress(`  ${detail}: ${ev.items.done} of ${ev.items.total}`);
       }
     },
   };
@@ -302,12 +315,32 @@ async function main() {
     sink.problems.length ? 'completed with problems.' : 'complete.';
   process.exitCode = wasInterrupted ? EXIT.interrupted : stopped ? EXIT.stopped : sink.problems.length ? EXIT.problems : EXIT.complete;
   progress(`\n${action} ${outcome}`);
-  progress(`Record and document files: ${changes.added} new, ${changes.updated} updated, ${changes.existing} existing left unchanged.`);
+  // Which folders changed, not only how many files: the profile and my-doctor answers carry a field or two that move
+  // with every sign-in (the last visit, the next assignment date), so "updated" alone reads as changed records.
+  const where = Object.entries(changes.updatedIn).map(([folder, n]) => `${folder} ${n}`).join(', ');
+  progress(`Record and document files: ${changes.added} new, ${changes.updated} updated${where ? ` (${where})` : ''}, ${changes.existing} existing left unchanged.`);
   if (errors.length) {
     say(`Problems: ${sink.problems.length} this run, ${retainedProblems} from earlier runs. See ${core.EXPORT_ERRORS} in the export folder.`);
   }
+  // A run cut short says how to finish it: a refresh of the same folder skips what it has. A plain rerun would
+  // start a new dated folder on another day.
+  if (wasInterrupted || stopped) say(`To pick up where it stopped: ${resumeCommand(dir)}`);
   // The one line on stdout: where the export is, for a script or `open "$(npm run -s export)"`.
   writeSync(1, dir + '\n');
+}
+
+/** How often a long part's count is printed while it works. */
+const PROGRESS_MS = 5000;
+
+/**
+ * The command that carries on a run into `dir`: the same sections and sign-in, as a refresh of that folder.
+ * @param {string} dir
+ */
+function resumeCommand(dir) {
+  const quote = (/** @type {string} */ s) => (/^[\w./~-]+$/.test(s) ? s : `'${s.replace(/'/g, "'\\''")}'`);
+  const sections = options.all ? ['--all'] : options.steps.join(',') === 'testResults' ? [] : ['--steps', options.steps.join(',')];
+  const signIn = options.noBrowser ? ['--no-browser', ...(options.sms ? ['--sms'] : [])] : [];
+  return ['npm run export --', '--refresh', quote(dir), ...sections, ...signIn].join(' ');
 }
 
 /** @type {Promise<never> | undefined} */

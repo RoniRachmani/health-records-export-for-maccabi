@@ -48,14 +48,16 @@ npm run endpoints                        # the services, API calls and legacy pa
 npm run endpoints -- --all               # the mapped ones too, marked, and the app's page routes and service bases
 npm run endpoints -- --save ~/scripts    # also the scripts it read, laid out as on the site (a new folder, outside the repository)
 npm run endpoints -- --from ~/scripts    # analyze a saved folder again: no browser, no sign-in, a second
-npm run endpoints -- --json ~/scan.json  # also everything found, as JSON (--json - puts it on stdout); --keep leaves the browser open
+npm run endpoints -- --json ~/scan.json  # also everything found, as JSON (--json - puts it on stdout, -q with it leaves the report out); --keep leaves the browser open
 npm run endpoints -- --rea               # also REA's parser on the files: about four minutes more; --jobs N
 npm run endpoints -- --legacy-pages      # also the scripts of three legacy pages the extension never opens
 npm run endpoints -- --help              # the options; one it does not know is refused (status 2) before it signs in
 ```
 
-It exits 0 when every request `endpoints.json` maps is still in the code, 3 when one is not or is made with another
-method (the `NEW: not in the code` and `another method` lines), and 1 when the scan itself failed.
+The account of `endpoints.json`'s requests comes last, under the lists, with one line saying whether any of them has
+left the code. It exits 0 when every request `endpoints.json` maps is still in the code, 3 when one is not or is made
+with another method (the `NEW: not in the code` and `another method` lines), and 1 when the scan itself failed.
+`--timeout SECONDS` sets how long one script file may take (60 by default), and `-d` prints the error behind a failure.
 
 A healthy scan reads about a hundred files and fails on a handful, in about a minute and a half, nearly all of it the
 sign-in and the pause between files; the reading itself takes a second. When many files "would not load", the site

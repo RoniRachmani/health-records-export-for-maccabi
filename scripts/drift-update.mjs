@@ -11,7 +11,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { commandLine, UsageError } from './cli-args.mjs';
+import { commandLine, EXIT, UsageError } from './cli-args.mjs';
 import { parseDue, whenDue, withoutDue } from './drift-due.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -31,11 +31,11 @@ npm run drift -- --install --repo DIR --update.
 Exit status
   The check's own (npm run drift -- --help), and also:
   0    No check was due, so nothing ran.
-  2    The checkout could not be updated, or the check could not start.
-  64   The command line was refused. Nothing ran.
+  1    The checkout could not be updated, or the check could not start.
+  2    The command line was refused. Nothing ran.
 `;
 commandLine(args, { notify: { type: 'boolean' }, due: { type: 'string' } },
-  { help: HELP, command: 'node scripts/drift-update.mjs', exit: 64 }, (v) => {
+  { help: HELP, command: 'node scripts/drift-update.mjs' }, (v) => {
     try {
       if (v.due !== undefined) parseDue(String(v.due));
     } catch (e) {
@@ -82,7 +82,7 @@ try {
       execFileSync('osascript', ['-e', 'display notification "Could not update its checkout. See .cache/drift/launchd.log" with title "Maccabi drift check"'], { timeout: 10_000 });
     } catch { /* not on a Mac, or no session to show it in: the log has it */ }
   }
-  process.exit(2);
+  process.exit(EXIT.failed);
 }
 // Not spawnSync: while it waits, this process could take no signal. A Ctrl-C or SIGTERM sent to this process alone
 // (as launchd stops a job) is passed on, and the check stops as it would on its own (130 or 143, notifying under --notify).
@@ -90,6 +90,6 @@ const check = spawn(process.execPath, [join(root, 'scripts', 'drift-check.mjs'),
 for (const signal of /** @type {const} */ (['SIGINT', 'SIGTERM'])) process.on(signal, () => check.kill(signal));
 check.on('error', (e) => {
   console.error('Error: Could not start the drift check: ' + e.message);
-  process.exit(2);
+  process.exit(EXIT.failed);
 });
-check.on('exit', (code, signal) => process.exit(code ?? (signal === 'SIGTERM' ? 143 : signal === 'SIGINT' ? 130 : 2)));
+check.on('exit', (code, signal) => process.exit(code ?? (signal === 'SIGTERM' ? EXIT.terminated : signal === 'SIGINT' ? EXIT.interrupted : EXIT.failed)));

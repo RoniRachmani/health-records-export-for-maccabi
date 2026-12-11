@@ -94,7 +94,11 @@ describe('headless export', () => {
     expect(() => exportOptions(['--refersh'])).toThrow('Unknown option --refersh. Did you mean --refresh?');
     expect(() => exportOptions(['--al'])).toThrow('Did you mean --all?');
     expect(() => exportOptions(['--steps', 'vists'])).toThrow('Unknown step "vists". Did you mean visits?');
-    expect(() => exportOptions(['--steps', 'xyzzy'])).toThrow('The help lists the step names.');
+    expect(() => exportOptions(['--steps', 'xyzzy'])).toThrow('Steps: profileAndDoctors, emptySections,');
+    // A slip of case is a typo too: camelCase step names invite it.
+    expect(() => exportOptions(['--steps', 'testresults'])).toThrow('Did you mean testResults?');
+    expect(() => exportOptions(['--steps', 'Visits'])).toThrow('Did you mean visits?');
+    expect(() => exportOptions(['--Steps', 'visits'])).toThrow('Did you mean --steps?');
     expect(() => exportOptions(['export'])).toThrow('Unexpected argument "export"');
     expect(() => exportOptions(['--keep=1'])).toThrow('Option --keep does not take a value.');
     expect(() => exportOptions(['--out'])).toThrow('Option --out requires a value.');
@@ -104,7 +108,7 @@ describe('headless export', () => {
     expect(readArgs(['--n', 'x'], { n: { type: 'string' } })).toEqual({ n: 'x' });
   });
 
-  it('exits on a signal through the exit handlers, and refuses a command line with the status a script asks for', async () => {
+  it('exits on a signal through the exit handlers, and refuses a command line with status 2 in every script', async () => {
     const { spawn, spawnSync } = await import('node:child_process');
     const args = new URL('../scripts/cli-args.mjs', import.meta.url).href;
     const waiting = `import { exitOnSignal } from ${JSON.stringify(args)};
@@ -122,8 +126,8 @@ describe('headless export', () => {
       expect([code, out]).toEqual([status, 'ready;before;exit handler']);
     }
     const refused = spawnSync(process.execPath, ['--input-type=module', '-e', `import { commandLine } from ${JSON.stringify(args)};
-      commandLine(['--nope'], {}, { help: '', command: 'drift --', exit: 64 }, (v) => v);`], { encoding: 'utf8' });
-    expect(refused.status).toBe(64);
+      commandLine(['--nope'], {}, { help: '', command: 'drift --' }, (v) => v);`], { encoding: 'utf8' });
+    expect(refused.status).toBe(2);
     expect(refused.stderr).toContain('Unknown option --nope.');
     const swallowed = spawnSync(process.execPath, ['--input-type=module', '-e', `import { commandLine } from ${JSON.stringify(args)};
       commandLine([], { all: { type: 'boolean' } }, { help: '', command: 'npm run export --' }, (v) => v);`],
@@ -227,7 +231,7 @@ describe('headless export', () => {
     expect(errors).toEqual([]);
     const onDisk = (d: string): number => readdirSync(d).reduce((n, f) => n + (statSync(join(d, f)).isDirectory() ? onDisk(join(d, f)) : 1), 0);
     expect(counts).toEqual({ 'test-results': onDisk(join(dir, 'test-results')) });
-    expect(changes).toEqual({ added: counts['test-results'], updated: 0, existing: 0 });
+    expect(changes).toEqual({ added: counts['test-results'], updated: 0, existing: 0, updatedIn: {} });
     const readme = readFileSync(join(dir, 'README.md'), 'utf8');
     expect(readme).toContain('version 0.0.0 (headless-export), file layout ' + FILE_LAYOUT);
     expect(readme).toContain('`test-results/`');
@@ -247,7 +251,16 @@ describe('headless export', () => {
     // Documents already there are not asked for (pdfIfMissing returns before the sink), so the log is JSON only, all unchanged.
     expect(new Set(c2.log.map(([, r]) => r))).toEqual(new Set(['unchanged']));
     expect(refresh.writeRootFiles(new Date().toISOString(), ['testResults']).changes)
-      .toEqual({ added: 0, updated: 0, existing: counts['test-results'] });
+      .toEqual({ added: 0, updated: 0, existing: counts['test-results'], updatedIn: {} });
+
+    // A record that changed on the site since is counted by its folder, so the summary can say where.
+    const json = readdirSync(join(dir, 'test-results')).find((f) => f.endsWith('.json'))!;
+    writeFileSync(join(dir, 'test-results', json), '{"changed": true}\n');
+    const again = folderSink(core, dir, '0.0.0', true);
+    const c3 = new Collector({ transport: pageTransport(page, core), sink: again, html: htmlParser(), clock: { now: () => Date.now(), sleep: async () => {} } }, session!);
+    await runStep(c3, newCtx(), 'testResults');
+    expect(again.writeRootFiles(new Date().toISOString(), ['testResults']).changes)
+      .toMatchObject({ added: 0, updated: 1, updatedIn: { 'test-results': 1 } });
   });
 
   it('validates a refresh target and checks the member from saved records when available', async () => {

@@ -7,10 +7,10 @@
 //
 // Its options are in HELP below (npm run drift -- --help).
 //
-// It exits 0 when nothing differs, 1 when something does, and 2 when it could not check (a sign-in that failed, the
-// credentials out of reach, a run that stopped); 64 when its command line was refused, so a scheduled run with a bad
-// flag does not read as a failed check, and 130 or 143 when Ctrl-C or SIGTERM stopped it (with a notification under
-// --notify). What counts as a difference is in driftReport (drift-lib.mjs). It
+// It exits with the statuses every terminal script shares (EXIT in cli-args.mjs): 0 when nothing differs, 3 when
+// something does, 1 when it could not check (a sign-in that failed, the credentials out of reach, a run that
+// stopped), 2 when its command line was refused, and 130 or 143 when Ctrl-C or SIGTERM stopped it (with a
+// notification under --notify). What counts as a difference is in driftReport (drift-lib.mjs). It
 // never writes shapes.json: what moved is for a person to read, then accept with `npm run live -- --shapes` and a
 // change to the fake site or the collector. It keeps no record: the run's sink holds JSON in memory and documents
 // as digests, and the scan's scripts are held in memory too. The report names endpoints, fields, steps, folders,
@@ -24,11 +24,11 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { closest, commandLine, exitOnSignal, UsageError } from './cli-args.mjs';
+import { closest, commandLine, EXIT, exitOnSignal, UsageError } from './cli-args.mjs';
 import { loadCore } from './cli-core.mjs';
-import { LABEL, countingTransport, driftReport, featureFlags, launchAgent, memorySink, missingFields, pageScripts, problemKey, readScripts, runSteps, safeToWrite, scanFindings, sessionGet, withoutUnsafeLines } from './drift-lib.mjs';
+import { LABEL, countingTransport, driftJson, driftReport, featureFlags, launchAgent, memorySink, missingFields, pageScripts, problemKey, readScripts, runSteps, safeToWrite, scanFindings, sessionGet, withoutUnsafeLines } from './drift-lib.mjs';
 import { parseDue, parseSchedule, whenDue } from './drift-due.mjs';
-import { DEFAULT_TIMEOUT_S, seconds, STEP_NAMES } from './headless-console.mjs';
+import { DEFAULT_TIMEOUT_S, seconds, STEP_LIST, STEP_NAMES } from './headless-console.mjs';
 import { credentials } from './maccabi-browser.mjs';
 import { MaccabiSession } from './maccabi-session.mjs';
 import { root, sleep } from './stage.mjs';
@@ -40,7 +40,9 @@ export: signs in without a browser, runs every section without ordering or
 keeping anything, and compares the answers' shapes, the site's feature flags
 and its scripts with what docs/endpoints/ has. The report goes to
 .cache/drift/latest.md, with a dated copy beside it, and to stdout; progress
-and errors go to stderr. Signing in ends your other Maccabi Online sessions.
+and errors go to stderr. A check of some steps (--steps) writes
+.cache/drift/partial-DATE.md instead, and leaves the last whole check's report
+and state alone. Signing in ends your other Maccabi Online sessions.
 
 Examples
   npm run drift
@@ -50,11 +52,18 @@ Examples
 
 The check
   --notify             Also show a macOS notification with the outcome.
-  --steps STEP[,STEP…] Only those steps and the steps they read from.
+  --steps STEP[,STEP…] Only those steps and the steps they read from: a try-out,
+                       kept apart from the whole checks.
   --no-scan            Leave out the scan of the site's scripts.
   --timeout SECONDS    Give up on one Maccabi answer after SECONDS.
                        Default ${DEFAULT_TIMEOUT_S} (ten minutes).
+  --json FILE          Also write the outcome and its differences to FILE as
+                       JSON. With -, the JSON goes to stdout and the report to
+                       stderr.
   -q, --quiet          Print no progress: the report, errors and warnings only.
+                       With --json -, leave the report out too.
+  -d, --debug          Print the full error behind a failure to stderr.
+                       It can include details from your records.
 
 Running it on a schedule (launchd)
   --install --day DAY --time HH:MM
@@ -71,11 +80,14 @@ Running it on a schedule (launchd)
   -h, --help           Show this help, then exit.
   --version            Print the version, then exit.
 
+Steps, in run order
+${STEP_LIST}
+
 Exit status
   0    Nothing differs.
-  1    Something differs.
-  2    Could not check (sign-in failed, or the run stopped).
-  64   The command line was refused. Nothing ran.
+  1    Could not check (sign-in failed, or the run stopped).
+  2    The command line was refused. Nothing ran.
+  3    Something differs.
   130  Stopped with Ctrl-C (143 for SIGTERM).
 `;
 
@@ -83,15 +95,16 @@ const values = commandLine(process.argv.slice(2), {
   notify: { type: 'boolean' }, steps: { type: 'string' }, 'no-scan': { type: 'boolean' },
   install: { type: 'boolean' }, uninstall: { type: 'boolean' }, day: { type: 'string' }, time: { type: 'string' },
   repo: { type: 'string' }, update: { type: 'boolean' }, due: { type: 'string' }, timeout: { type: 'string' },
-  quiet: { type: 'boolean', short: 'q' },
-}, { help: HELP, command: 'npm run drift --', exit: 64 }, (v) => {
+  quiet: { type: 'boolean', short: 'q' }, debug: { type: 'boolean', short: 'd' }, json: { type: 'string' },
+}, { help: HELP, command: 'npm run drift --' }, (v) => {
   if (v.install && v.uninstall) throw new UsageError('Choose either --install or --uninstall.');
   for (const name of ['day', 'time', 'repo', 'update']) {
     if (v[name] !== undefined && !v.install) throw new UsageError(`--${name} only goes with --install.`);
   }
-  if ((v.install || v.uninstall) && (v.steps !== undefined || v['no-scan'] || v.due !== undefined || v.timeout !== undefined || v.quiet)) {
-    throw new UsageError('--steps, --no-scan, --due, --timeout and --quiet are for a check, not for --install or --uninstall.');
+  if ((v.install || v.uninstall) && (v.steps !== undefined || v['no-scan'] || v.due !== undefined || v.timeout !== undefined || v.quiet || v.json !== undefined)) {
+    throw new UsageError('--steps, --no-scan, --due, --timeout, --json and --quiet are for a check, not for --install or --uninstall.');
   }
+  if (v.json === '') throw new UsageError('--json requires a path, or - for stdout.');
   if (v.timeout !== undefined) seconds('--timeout', String(v.timeout));
   if (v.install && (v.day === undefined || v.time === undefined)) {
     throw new UsageError('--install takes a day (or daily) and a time: --install --day tue --time 03:30');
@@ -118,10 +131,20 @@ const args = process.argv.slice(2);
 const flag = (/** @type {string} */ name) => Boolean(values[name.replace(/^--/, '')]);
 const option = (/** @type {string} */ name) => /** @type {string | undefined} */ (values[name.replace(/^--/, '')]);
 const OUT = join(root, '.cache', 'drift');
+/**
+ * A check of some steps is a try-out: its report goes beside the whole checks' as partial-DATE.md, and it leaves
+ * latest.md, the dated report, shapes-seen.json and state.json (what the next whole check compares with) alone.
+ */
+const PARTIAL = values.steps !== undefined;
+const JSON_TO = /** @type {string | undefined} */ (values.json);
 const TIMEOUT_MS = (values.timeout === undefined ? DEFAULT_TIMEOUT_S : Number(values.timeout)) * 1000;
 /** Progress, on stderr with the errors, so stdout is the report alone; --quiet leaves it out. */
 const progress = (/** @type {string} */ line) => {
   if (!flag('--quiet')) console.error(line);
+};
+/** With --debug, the error behind a failure. Only when asked: Maccabi's own messages can name the member. @param {unknown} e */
+const debugDetail = (e) => {
+  if (flag('--debug')) console.error(String((/** @type {any} */ (e))?.stack || e));
 };
 const PLIST = join(homedir(), 'Library', 'LaunchAgents', LABEL + '.plist');
 /** The site's feature flags (docs/endpoints/scripts-endpoints.json), {mid} filled in only when it is sent. */
@@ -213,15 +236,28 @@ async function check() {
     const safe = withoutUnsafeLines(report.text, mid);
     if (safe.left) console.error(`${safe.left} line${safe.left > 1 ? 's' : ''} of the report held Hebrew or a long number, and ${safe.left > 1 ? 'were' : 'was'} left out.`);
     report.text = safe.text;
-    writeFileSync(join(OUT, 'latest.md'), report.text);
-    writeFileSync(join(OUT, date + '.md'), report.text);
-    if (report.state) writeFileSync(join(OUT, 'state.json'), JSON.stringify(report.state, null, 2) + '\n');
-    process.stdout.write(report.text);
+    const reportFile = join(OUT, PARTIAL ? `partial-${date}.md` : 'latest.md');
+    writeFileSync(reportFile, report.text);
+    if (!PARTIAL) {
+      writeFileSync(join(OUT, date + '.md'), report.text);
+      if (report.state) writeFileSync(join(OUT, 'state.json'), JSON.stringify(report.state, null, 2) + '\n');
+    } else progress(`A check of some steps: the report is ${reportFile}; latest.md and state.json are still the last whole check's.`);
+    // With --json -, stdout is the JSON alone: the report goes to stderr, or with --quiet nowhere but its file.
+    if (JSON_TO !== '-') process.stdout.write(report.text);
+    else if (!flag('--quiet')) process.stderr.write(report.text);
+    const shown = reportFile.slice(root.length + 1);
     const n = (report.text.match(/^\*\*(\d+) difference/m) || [])[1];
     if (flag('--notify')) {
-      notify('Maccabi drift check', report.failed && !n ? 'Could not check. See .cache/drift/latest.md' : n ? `${n} difference${n === '1' ? '' : 's'}. See .cache/drift/latest.md` : 'No differences.');
+      notify('Maccabi drift check', report.failed && !n ? `Could not check. See ${shown}` : n ? `${n} difference${n === '1' ? '' : 's'}. See ${shown}` : 'No differences.');
     }
-    return report.failed && !report.differs ? 2 : report.differs ? 1 : 0;
+    // A run that stopped also counts as a difference, but it is a check that could not finish: failed wins.
+    const exit = report.failed ? EXIT.failed : report.differs ? EXIT.findings : EXIT.ok;
+    if (JSON_TO) {
+      const json = JSON.stringify(driftJson(report, r, { exit, partial: PARTIAL, reportFile: shown, mid }), null, 2) + '\n';
+      if (JSON_TO === '-') process.stdout.write(json);
+      else writeFileSync(resolve(JSON_TO), json);
+    }
+    return exit;
   };
 
   let creds;
@@ -232,6 +268,7 @@ async function check() {
     return finish();
   }
   const m = new MaccabiSession({ core, sleep, timeoutMs: TIMEOUT_MS });
+  progress('Signing in to Maccabi Online (about ten seconds)…');
   try {
     await m.beginSignIn(creds.username);
     await m.finishSignInWithPassword(creds.password);
@@ -241,6 +278,7 @@ async function check() {
       ? `Maccabi did not answer within ${TIMEOUT_MS / 1000} seconds. Nothing was resent; the next run signs in again.`
       : SIGN_IN_SAYS[e.code] || e.code || 'no answer from Maccabi';
     r.signIn = 'the sign-in failed: ' + why + (e.status ? ` (HTTP ${e.status})` : '');
+    debugDetail(e);
     return finish();
   }
   progress('Signed in. The session ends on its own within the hour.');
@@ -250,6 +288,8 @@ async function check() {
   const get = sessionGet(m);
   /** @type {string | null} */
   let scanError = null;
+  /** Whether the legacy page's scripts were read: only when a step opened the page. */
+  let legacyRead = false;
   if (!flag('--no-scan')) {
     try {
       const portal = await m.request('/sonline/');
@@ -292,6 +332,7 @@ async function check() {
       const html = await m.primeLegacy();
       if (!flag('--no-scan') && !scanError) {
         await readScripts(get, pageScripts(html, core.SUMMARY_PAGE), scan);
+        legacyRead = true;
         progress(`Read ${scan.files.size} script files, the legacy page's included.`);
       }
     },
@@ -311,12 +352,12 @@ async function check() {
   r.endpoints = Object.keys(seen).length;
   // The shapes this run saw, for whoever reads the drift: field names and types only, like shapes.json.
   const shapes = JSON.stringify(core.sortedShapes(seen), null, 2) + '\n';
-  if (safeToWrite(shapes)) writeFileSync(join(OUT, 'shapes-seen.json'), shapes);
+  if (safeToWrite(shapes)) writeFileSync(join(OUT, PARTIAL ? 'partial-shapes-seen.json' : 'shapes-seen.json'), shapes);
   if (scanError) r.scan = { error: scanError };
   else if (!flag('--no-scan')) {
     const why = {};
     for (const w of scan.failed.values()) why[w] = (why[w] || 0) + 1;
-    r.scan = { ...scanFindings(scan.files, maps, before?.calls ?? null), read: scan.files.size, failed: why, capped: scan.capped };
+    r.scan = { ...scanFindings(scan.files, maps, before?.calls ?? null, { legacy: legacyRead }), read: scan.files.size, failed: why, capped: scan.capped };
   }
   return finish();
 }
@@ -339,7 +380,8 @@ if (flag('--install') || flag('--uninstall')) {
     schedule();
   } catch (e) {
     console.error('Error: ' + e.message);
-    process.exit(1);
+    debugDetail(e);
+    process.exit(EXIT.failed);
   }
 } else {
   // The agent installed without --update starts here, at login as well as weekly (drift-due.mjs).
@@ -354,14 +396,19 @@ if (flag('--install') || flag('--uninstall')) {
   setTimeout(() => {
     console.error('Error: The drift check took longer than Maccabi\'s hour, and was stopped.');
     if (flag('--notify')) notify('Maccabi drift check', 'Could not check: it ran past the hour. See .cache/drift/launchd.log');
-    process.exit(2);
+    process.exit(EXIT.failed);
   }, WATCHDOG_MS).unref();
   check().then(
-    (code) => process.exit(code),
+    // stdout drained first, so a piped report or --json - arrives whole.
+    (code) => {
+      process.exitCode = code;
+      process.stdout.write('', () => process.exit());
+    },
     (e) => {
       console.error('Error: ' + e.message);
+      debugDetail(e);
       if (flag('--notify')) notify('Maccabi drift check', 'Could not check. See .cache/drift/launchd.log');
-      process.exit(2);
+      process.exit(EXIT.failed);
     },
   );
 }

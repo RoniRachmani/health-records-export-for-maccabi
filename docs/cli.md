@@ -29,7 +29,7 @@ npm run export -- --out ~/health
 | Option | What it does |
 | --- | --- |
 | `--all` | Runs every collection step, including downloading a medical file if one is already available on Maccabi Online. |
-| `--steps visits,referrals` | Runs the named steps in the collector's order and includes their prerequisites. For example, vaccinations also collect the member profile for the birth date. `--help` lists the step names, and a mistyped one is refused with the name it was likely meant to be. |
+| `--steps visits,referrals` | Runs the named steps in the collector's order and includes their prerequisites. For example, vaccinations also collect the member profile for the birth date. `--help` lists the step names, and a mistyped one is refused with the name it was likely meant to be (a slip of case included), or with the list. The progress names the prerequisites it added. |
 | `--out ~/health` | Writes under `~/health` instead of the current directory. |
 | `--refresh DIR` | Updates an existing export folder at that exact path. Cannot be combined with `--out`. |
 | `--keep-browser` (also `--keep`) | Leaves the browser open after the command exits, when running with a browser, Ctrl-C included. |
@@ -100,12 +100,18 @@ result data changes or the history file is missing. Records no longer returned b
 The generated root files reflect the refresh and retain error entries for sections it skipped.
 
 Without `--refresh`, the export folder follows the current date. A rerun with the same output parent on the
-same day reuses that day's folder.
+same day reuses that day's folder, and says so before it signs in.
 
 If a run stops mid-collection, for example after a session ends, it keeps the files already collected and
-writes the root files with the stop recorded under the affected step in `export-errors.json`.
-The terminal summary reports new, updated and unchanged record and document files. It also reports problems
-from this run separately from problems kept from earlier runs.
+writes the root files with the stop recorded under the affected step in `export-errors.json`, and prints the
+command that picks up from there: a `--refresh` of that folder with the same sections and sign-in.
+The terminal summary reports new, updated and unchanged record and document files, and names the folders of the
+updated ones. A rerun minutes later still updates a few files in `profile/` and `my-doctor/`: their answers carry
+fields that move with every sign-in (the last visit, the doctor list's ids, the next assignment date). It also
+reports problems from this run separately from problems kept from earlier runs.
+
+While a section works through a long list (73 lab histories, say), the progress prints its count every five
+seconds, and a no-browser sign-in says when it starts, so the run is never quiet for long.
 
 Ctrl-C during the collection stops it the same way: at the next request or wait, the run writes the root files
 for what it has, records the interruption in `export-errors.json`, and a rerun picks up from there. A second
@@ -134,16 +140,28 @@ any other refused one.
 
 The other terminal scripts (`npm run live`, `npm run drift`, `npm run endpoints`, `scripts/discover-login.mjs`) read their options the same
 way: each has `--help`, which leads with examples and lists its exit statuses, and `--version`, and an option it does not know or a value it cannot use (a step,
-a schedule, a folder) is refused with exit status 2 before it signs in (64 for the drift check, whose 2 already means
-it could not check). Errors go to stderr and start with `Error:`. The endpoint scan exits 3 when a request
-`endpoints.json` maps is no longer in the site's code, or is made with another method. Ctrl-C or SIGTERM stops them
+a schedule, a folder) is refused before it signs in. Errors go to stderr and start with `Error:`. Every one of them
+exits with the same statuses (`EXIT` in `scripts/cli-args.mjs`), so a script or an agent reads them alike:
+
+| Status | Every script |
+| --- | --- |
+| 0 | Done: the export complete, nothing differs, every mapped request still in the code, the live run ended as asked. |
+| 1 | Failed or stopped: the sign-in, the browser, a run that stopped, a drift check that could not check. |
+| 2 | The command line was refused. Nothing ran. |
+| 3 | Done, with findings: collection problems (export), differences (drift), a mapped request gone or called another way (endpoints). |
+| 130, 143 | Stopped with Ctrl-C or SIGTERM. |
+
+The scheduled drift check's updater adds 0 for "no check was due" and 1 for a checkout it could not update. Ctrl-C or SIGTERM stops them
 at once with 130 or 143, and closes the browser they opened unless `--keep` (or `--keep-browser`) asked to leave it,
 and the `rea` processes the endpoint scan started.
 Each writes what it is for to stdout and its progress, warnings and errors to stderr: the drift check's report, the
 endpoint scan's list (or with `--json -` its JSON, the list then going to stderr), the live run's report and
-discover-login's request shapes. The sign-in's own messages go to stderr in all of them. `-q` leaves the progress out
-of the export, the drift check and the endpoint scan, and `--timeout SECONDS` sets the export's and the drift check's
-wait for one answer. The scheduled drift check's updater passes a signal on to the check it runs.
+discover-login's request shapes. The sign-in's own messages go to stderr in all of them, and so does the live run's
+progress. The options they share mean the same in each: `-q` leaves the progress out, `-d` (`--debug`) prints the full
+error behind a failure, `--timeout SECONDS` sets the wait for one answer (one script file, in the endpoint scan), and
+`--json FILE` (the drift check, the live run, the endpoint scan) also writes the outcome as JSON, with `-` for stdout,
+the report then going to stderr, or with `-q` as well nowhere: what an agent or a pipe reads. The live run has no
+`--timeout`: its requests are the extension's, with the extension's own. The scheduled drift check's updater passes a signal on to the check it runs.
 A prompt that needs someone at the terminal (live's "press Enter" when the development build is not loaded) stops
 with what to do instead of waiting, when there is no terminal.
 
