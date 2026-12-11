@@ -50,8 +50,8 @@ Examples
 
 Sections and output
   --all                   Export all sections and any available medical file.
-  --steps STEP[,STEP…]    Export these steps and their prerequisites (below).
-  --out PARENT_DIR        Write the dated folder under PARENT_DIR, not ./.
+  --steps STEP[,STEP…]    Export these steps and those they need. Names below.
+  --out PARENT_DIR        Write the dated folder under PARENT_DIR.
   --refresh EXPORT_DIR    Update an existing export folder in place, keeping
                           what it has. Cannot be combined with --out.
   --json FILE             Also write the outcome as JSON: the folder, file
@@ -62,7 +62,7 @@ Sign-in and requests
   --no-browser            Run without a browser; password sign-in unless --sms.
   --sms                   Sign in with a six-digit code typed in the terminal.
                           Requires --no-browser and a terminal on stdin.
-  --phone N               Use entry N of the phone list (from 1). Needs --sms.
+  --phone N               Use phone-list entry N (from 1). Requires --sms.
   --keep-browser, --keep  Leave the browser open after the run.
   --timeout SECONDS       Give up on one answer after SECONDS (default ${DEFAULT_TIMEOUT_S}).
 
@@ -85,7 +85,7 @@ Exit status
   ${EXIT.failed}    Stopped or failed. Files collected so far are kept.
   ${EXIT.usage}    The command line was refused. Nothing ran.
   ${EXIT.findings}    Complete, with collection problems listed in export-errors.json.
-  ${EXIT.interrupted}  Interrupted (${EXIT.terminated} for SIGTERM). Files so far are kept.
+  ${EXIT.interrupted}  Interrupted (${EXIT.terminated} for SIGTERM). Files collected so far are kept.
 
 Setup, sign-in, reruns and every script's options: docs/cli.md
 `;
