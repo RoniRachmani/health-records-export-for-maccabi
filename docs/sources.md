@@ -53,6 +53,10 @@ How to add, check or trim an entry is in the [keeping-sources skill](../.agents/
 - **Privacy first**: the first public comments were about privacy before the benefit ([What people taught](#what-people-taught));
   [positioning.md](positioning.md), *Objections and answers*.
 - **A run checkpoints after every step**, since Chrome stops an idle service worker ([Building the extension](#building-the-extension)).
+- **The terminal scripts' command lines**: `--help` everywhere, unknown options refused with a suggestion and status 2,
+  Ctrl-C that saves what was collected, `--debug`, progress on stderr and the folder's path on stdout, after the
+  Command Line Interface Guidelines ([Command-line conventions](#command-line-conventions)); commit 890e08e,
+  [cli.md](cli.md#output-and-exit-status).
 - **The store badge and the GitHub mark** are used only as Google's and GitHub's brand pages allow ([Brands](#brands),
   [The Chrome Web Store](#the-chrome-web-store)); CLAUDE.md.
 
@@ -447,7 +451,7 @@ Exports and products in other fields, *studied* for what they do well.
 
 ## Rules the project is held to
 
-The rules the extension, its listing and its pages are held to. *Checked* 10 December 2026.
+The rules the extension, its listing, its pages and its terminal scripts are held to. *Checked* 10 December 2026.
 
 ### The Chrome Web Store
 
@@ -479,6 +483,14 @@ The rules the extension, its listing and its pages are held to. *Checked* 10 Dec
   landing page and the design audits are held to.
 - [Contributor Covenant 2.1](https://www.contributor-covenant.org/version/2/1/code_of_conduct/), cited in the
   [Code of Conduct](../.github/CODE_OF_CONDUCT.md). Version 3.0 is out; the repo stays on 2.1.
+
+### Command-line conventions
+
+- [Command Line Interface Guidelines](https://clig.dev/), read in its [llms.txt](https://clig.dev/llms.txt) copy on
+  11 December 2026 for an audit of the terminal scripts. Held to: help on `-h` and `--help`, a parser that refuses what
+  it does not know and suggests the likely option, exit statuses for each kind of failure, messages on stderr and data
+  on stdout, no secret from a flag, prompts that hide what is typed, Ctrl-C that exits quickly with a second one to
+  skip the cleanup, debug detail only when asked, and work that is safe to run again. Cited in [cli.md](cli.md).
 
 ## Tools
 

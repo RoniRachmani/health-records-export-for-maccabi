@@ -108,6 +108,7 @@ and a sign-in that fails leaves no empty export folder behind.
 
 ## Output and exit status
 
+The scripts follow the [Command Line Interface Guidelines](https://clig.dev/) on output, errors and exit statuses.
 Progress and errors go to stderr. When the run ends, stdout gets one line, the export folder's path, so a script
 can use it: `open "$(npm run -s export)"`.
 
