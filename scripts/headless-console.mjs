@@ -36,18 +36,17 @@ export const STEP_LIST = wrap(STEP_NAMES.map((name, i) => name + (i < STEP_NAMES
 
 export const HELP = `Usage: npm run export -- [options]
 
-Export test results and lab histories by default. The exporter opens a
-browser and writes to ./maccabi-export-YYYY-MM-DD/ using the date in Israel.
-It never orders a medical file. A new sign-in ends your other Maccabi Online
-sessions. Progress goes to stderr; when the run ends, the export folder's path
-is printed to stdout.
+Export your Maccabi Online records to a folder, as the extension's ZIP would
+hold them. By default it exports test results and lab histories, opens a
+browser, and writes ./maccabi-export-YYYY-MM-DD/ (the date in Israel). It never
+orders a medical file. A new sign-in ends your other Maccabi Online sessions.
 
 Examples
-  npm run export
-  npm run export -- --steps visits,referrals --out ~/health
-  npm run export -- --refresh ~/health/maccabi-export-2026-12-01
-  npm run export -- --all --refresh ~/health/maccabi-export-2026-12-01
-  npm run export -- --no-browser --sms
+  npm run export                                # test results, in a browser
+  npm run export -- --no-browser                # the same, signed in from Node
+  npm run export -- --steps visits,referrals    # two sections and their needs
+  npm run export -- --all --refresh maccabi-export-2026-12-01  # refresh it all
+  npm run export -- --no-browser -q --json -    # for a script: JSON on stdout
 
 Sections and output
   --all                   Export all sections and any available medical file.
@@ -55,25 +54,28 @@ Sections and output
                           Step names are listed below.
   --out PARENT_DIR        Put the dated export folder inside PARENT_DIR.
                           Default is the current directory.
-  --refresh EXPORT_DIR    Refresh selected sections in an existing folder.
-                          Defaults to test results and lab histories. Reuses
-                          existing PDFs. Cannot be combined with --out.
+  --refresh EXPORT_DIR    Update the selected sections in an existing folder,
+                          keeping what it has. Defaults to test results and
+                          lab histories. Cannot be combined with --out.
+  --json FILE             Also write the outcome as JSON: the folder, file
+                          counts, problems by step, the resume command.
+                          Progress goes to stderr; stdout gets the folder's
+                          path, or with --json -, the JSON instead.
 
-Browser and sign-in
-  --keep-browser, --keep  Leave the browser open after the run.
-  --no-browser            Run without a browser. Signs in with the password
-                          unless --sms is given.
+Sign-in
+  --no-browser            Run without a browser, and sign in with the
+                          password unless --sms is given.
   --sms                   Sign in with a six-digit code typed in the terminal.
                           Requires --no-browser and a terminal on stdin.
   --phone N               Use entry N from the phone list, starting at 1.
                           Requires --sms.
+  --keep-browser, --keep  Leave the browser open after the run.
+
+Requests
   --timeout SECONDS       Give up on one Maccabi answer after SECONDS.
                           Default ${DEFAULT_TIMEOUT_S} (ten minutes).
 
-Messages
-  --json FILE             Also write the outcome to FILE as JSON: the folder,
-                          file counts, problems by step, the resume command.
-                          With --json -, it replaces the path on stdout.
+Messages and help
   -q, --quiet             Print only errors, warnings and prompts to stderr.
   -d, --debug             Print the full error behind a failure to stderr.
                           It can include details from your records.
@@ -82,20 +84,20 @@ Messages
 
 Steps, in run order
 ${STEP_LIST}
+  testResults includes lab histories; emptySections checks allergies,
+  appointments and requests. Each section's steps: docs/sections.md.
 
 Ctrl-C stops the run, saves what it collected and prints the command that
-picks up from there.
-Press Ctrl-C again to quit at once.
+picks up from there. Press Ctrl-C again to quit at once.
 
 Exit status
   ${EXIT.ok}    Complete.
   ${EXIT.failed}    Stopped or failed. Files collected so far are kept.
   ${EXIT.usage}    The command line was refused. Nothing ran.
   ${EXIT.findings}    Complete, with collection problems listed in export-errors.json.
-  ${EXIT.interrupted}  Interrupted with Ctrl-C (${EXIT.terminated} for SIGTERM). Files collected so far
-       are kept.
+  ${EXIT.interrupted}  Interrupted (${EXIT.terminated} for SIGTERM). Files so far are kept.
 
-Setup and reruns in docs/cli.md
+Setup, sign-in, reruns and every script's options: docs/cli.md
 `;
 
 /** The message is written for the terminal and contains no record details. */
