@@ -146,8 +146,18 @@ async function readScripts(page, start, dir, found) {
 
 /** The rea processes running, stopped with the scan however it ends (a signal to the scan alone reaches no child). */
 const running = new Set();
-const stopRea = () => { for (const child of running) child.kill(); };
-process.once('exit', stopRea);
+/** The scan's own temporary folders, removed however it ends, a stopped or failed scan included. */
+const temporary = new Set();
+/** @param {string} prefix */
+const temporaryFolder = (prefix) => {
+  const folder = mkdtempSync(join(tmpdir(), prefix));
+  temporary.add(folder);
+  return folder;
+};
+process.once('exit', () => {
+  for (const child of running) child.kill();
+  for (const folder of temporary) rmSync(folder, { recursive: true, force: true });
+});
 
 /** Runs rea on one folder and gives its result, or throws with what it said. */
 function rea(dir) {
@@ -180,7 +190,7 @@ async function analyze(dir, files, jobs) {
   const groups = batches(sizes);
   /** @type {Evidence & { failed: string[] }} */
   const merged = { endpoints: [], routes: new Set(), sourceMaps: [], partial: [], unparsed: [], parsed: 0, failed: [] };
-  const work = mkdtempSync(join(tmpdir(), 'endpoint-scan-rea-'));
+  const work = temporaryFolder('endpoint-scan-rea-');
   let next = 0;
   let finished = 0;
   const worker = async () => {
@@ -279,7 +289,7 @@ async function main() {
 
   const map = (name) => JSON.parse(readFileSync(join(root, 'docs/endpoints', name), 'utf8'));
   const known = knownFrom(map('endpoints.json'));
-  const dir = FROM ? resolve(FROM) : SAVE ? resolve(SAVE) : mkdtempSync(join(tmpdir(), 'maccabi-scripts-'));
+  const dir = FROM ? resolve(FROM) : SAVE ? resolve(SAVE) : temporaryFolder('maccabi-scripts-');
   const found = { read: new Set(), failed: new Map(), legacyPages: [], capped: false };
 
   if (!FROM) {
