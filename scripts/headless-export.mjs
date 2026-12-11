@@ -29,7 +29,7 @@
 // Nothing here prints a credential or a record: what it reports is step names, counts and problem lines,
 // with the member id written as {mid} as the export's own files write it. The one exception is --debug, which
 // prints a failure's own error, and says so in the help. Progress goes to stderr; stdout gets only the export
-// folder's path at the end, so a script can take it. The exit statuses are EXIT in headless-console.mjs.
+// folder's path at the end, so a script can take it. The exit statuses are EXIT in cli-args.mjs, every script's.
 import { existsSync, mkdirSync, readFileSync, writeFileSync, writeSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { commandLine } from './cli-args.mjs';
@@ -58,7 +58,7 @@ const startMs = Date.now();
  * nothing from the records (problems are counted by step; their text stays in export-errors.json).
  */
 const result = {
-  outcome: 'failed', exit: EXIT.stopped, folder: /** @type {string | null} */ (null), refresh: Boolean(options.refresh),
+  outcome: 'failed', exit: EXIT.failed, folder: /** @type {string | null} */ (null), refresh: Boolean(options.refresh),
   steps: /** @type {string[]} */ ([]),
   files: { added: 0, updated: 0, unchanged: 0, updatedIn: /** @type {Record<string, number>} */ ({}) },
   problems: { thisRun: 0, earlier: 0, byStep: /** @type {Record<string, number>} */ ({}), file: /** @type {string | null} */ (null) },
@@ -131,8 +131,8 @@ const [
     ? 'A dependency is missing. Run npm install.'
     : 'Could not load the exporter scripts.' + (options.debug ? '' : ' Rerun with --debug to see why.')));
   debugDetail(error);
-  writeJson('failed', EXIT.stopped);
-  process.exit(EXIT.stopped);
+  writeJson('failed', EXIT.failed);
+  process.exit(EXIT.failed);
 });
 
 /** The site logs the tab out after ~6 min without a click; a mousedown every 2 min keeps it (see keepSessionAlive in tab.ts). A browser's timer: a Node session has no page to go idle, and its own requests reset the gateway's clock. */
@@ -353,7 +353,7 @@ async function main() {
   const outcome = wasInterrupted ? 'interrupted. Partial results saved.' : stopped ? 'stopped. Partial results saved.' :
     sink.problems.length ? 'completed with problems.' : 'complete.';
   process.exitCode = wasInterrupted ? (interruptedBy === 'SIGTERM' ? EXIT.terminated : EXIT.interrupted)
-    : stopped ? EXIT.stopped : sink.problems.length ? EXIT.problems : EXIT.complete;
+    : stopped ? EXIT.failed : sink.problems.length ? EXIT.findings : EXIT.ok;
   progress(`\n${action} ${outcome}`);
   // Which folders changed, not only how many files: the profile and my-doctor answers carry a field or two that move
   // with every sign-in (the last visit, the next assignment date), so "updated" alone reads as changed records.
@@ -493,7 +493,7 @@ main().then(
     say('Error: ' + failureMessage(e));
     debugDetail(e);
     result.error = failureMessage(e);
-    writeJson('failed', EXIT.stopped);
-    process.exit(EXIT.stopped);
+    writeJson('failed', EXIT.failed);
+    process.exit(EXIT.failed);
   },
 );

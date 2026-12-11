@@ -23,7 +23,7 @@ share is under [Output and exit status](#output-and-exit-status) and [From a scr
 
 A sign-in ends your other Maccabi Online sessions, so run one command at a time.
 
-## Export test results and lab histories
+## The export
 
 ```sh
 npm run export
@@ -38,7 +38,7 @@ when the window is hidden, where the extension pauses.
 
 ![The export's --help output](images/cli-help.png)
 
-## Choose sections and an output folder
+### Choose sections and an output folder
 
 ```sh
 npm run export -- --all
@@ -61,9 +61,9 @@ npm run export -- --out ~/health
 
 The output folder is named `maccabi-export-YYYY-MM-DD` using the date in Israel. It includes `README.md`,
 `CLAUDE.md`, `AGENTS.md` and `export-errors.json`. The README lists the sections the run left out.
-Choose one of `--all` and `--steps` when changing the default section selection.
+`--all` and `--steps` cannot be combined.
 
-## Sign in
+### Sign in
 
 The exporter uses the Maccabi ID and password from the 1Password references in
 `.env`, or from the item named by `MACCABI_OP_ITEM` (default `Maccabi`). A new sign-in ends your other Maccabi
@@ -71,13 +71,13 @@ sessions. Before it reads 1Password it says so, since 1Password may ask you to a
 it waits up to two minutes for that, and a refusal is reported with 1Password's own reason. Ctrl-C works while it
 waits. [1Password setup](../CONTRIBUTING.md#1password-setup)
 
-### With a browser
+#### With a browser
 
 By default the exporter opens Chrome, Chromium or Edge. Use `CHROME_PATH` to choose the executable. It reuses
 an active session from `~/.hrem-live-profile` (or the path set by `LIVE_PROFILE`). If the session has ended,
 it signs in with the password.
 
-### Without a browser
+#### Without a browser
 
 ```sh
 npm run export -- --no-browser
@@ -99,7 +99,7 @@ before submission. The no-browser session lasts an hour from sign-in.
 [maccabi-health authentication notes](https://github.com/orenyomtov/maccabi-health/blob/main/docs/AUTH.md) ·
 [Session lifetime research](https://github.com/orenyomtov/maccabi-health/blob/main/docs/research/SESSION-LIFETIME.md)
 
-## Rerun an export
+### Rerun an export
 
 Use `--refresh` to update a previous export on any date. Pass the export folder itself, including its generated
 `README.md`. It can come from the CLI or an extracted extension ZIP with the current file layout.
@@ -147,13 +147,14 @@ What each is for goes to stdout; progress, warnings, errors and the sign-in's me
 
 | Script | stdout | stderr |
 | --- | --- | --- |
-| export | The export folder's path, one line, when the run ends | Progress, the summary, the resume command |
+| export | The export folder's path, one line, when the run ends; with `--json -`, the JSON instead | Progress, the summary, the resume command |
 | live | The report: files by folder, timings, how the run ended | Progress |
 | drift | The report, also saved in `.cache/drift/` | Progress |
 | endpoints | The list of calls, then the account of `endpoints.json` | Progress |
 | discover-login | The request shapes | Progress |
 
-With `--json -`, the JSON takes stdout and the report moves to stderr; add `-q` to drop the report too.
+In live, drift and endpoints, `--json -` gives stdout to the JSON and moves the report to stderr; add `-q` to drop the
+report too.
 
 Every script exits with the same statuses (`EXIT` in `scripts/cli-args.mjs`):
 
@@ -189,11 +190,11 @@ The options go after `--`, as `npm run export -- --all`. Without it, npm takes t
 the script nothing, so `npm run export --all` would run the default export. Every script spots that (npm leaves
 each such option in an `npm_config_<name>` variable) and refuses the command line instead.
 
-Ctrl-C or SIGTERM stops a script at once with 130 or 143. It closes the browser it opened, unless `--keep` asked to
-leave it, and the `rea` processes the endpoint scan started. The scheduled drift check's updater passes a signal on
-to the check it runs. A prompt that needs someone at the terminal (live's "press Enter" when the development build
-is not loaded) stops with
-what to do instead of waiting, when there is no terminal.
+Ctrl-C or SIGTERM stops a script with 130 or 143. Most stop at once; the export first saves what it collected
+(see [Rerun an export](#rerun-an-export)), and a second Ctrl-C quits at once. A script closes the browser it opened,
+unless `--keep` asked to leave it, and the `rea` processes the endpoint scan started. The scheduled drift check's
+updater passes a signal on to the check it runs. A prompt that needs someone at the terminal (live's "press Enter"
+when the development build is not loaded) stops with what to do instead of waiting, when there is no terminal.
 
 ## From a script or an agent
 
@@ -201,16 +202,19 @@ what to do instead of waiting, when there is no terminal.
 - Every script but discover-login gives its outcome as JSON with `--json -`; add `-q` so stderr carries only
   warnings and errors. The export's JSON counts problems by step; their text is in `export-errors.json`.
 - After a stop, the export's JSON has the command that picks up from there in `resume`.
-- `--sms` needs someone to type the code. Without a terminal on stdin it is refused with status 2 before any SMS
-  is sent; use the password sign-in instead.
+- Two modes wait for a person: `--sms` needs someone to type the code, and is refused with status 2 without a
+  terminal on stdin, before any SMS is sent; `npm run live -- --export` waits up to ten minutes for someone to press
+  Start in the popup. Use the password sign-in, and `npm run live` without `--export`.
 - Run one command at a time: each sign-in ends the session of the one before.
+
+The examples read the JSON with [jq](https://jqlang.org/):
 
 ```sh
 npm run -s export -- --no-browser -q --steps vaccinations --json - | jq '.outcome, .problems, .resume'
 npm run -s drift -- --json - -q | jq '.outcome, .differences'
 ```
 
-## How it works
+## How the export works
 
 The exporter bundles the shared collector into `dist-cli/`. Browser mode sends requests from the Maccabi
 page using the same functions as the extension. [Browser transport and folder sink](../scripts/headless-lib.mjs) ·

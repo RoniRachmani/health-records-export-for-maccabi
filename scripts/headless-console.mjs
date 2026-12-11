@@ -1,6 +1,6 @@
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
-import { closest, readArgs, UsageError } from './cli-args.mjs';
+import { closest, EXIT, readArgs, UsageError } from './cli-args.mjs';
 
 /**
  * The collector's step names in run order, as STEP_ORDER in src/core/steps.ts has them (test/headless.test.ts holds
@@ -17,8 +17,8 @@ export const STEP_NAMES = [
  */
 export const DEFAULT_TIMEOUT_S = 600;
 
-/** The exit statuses, in the help and the docs/cli.md table. */
-export const EXIT = { complete: 0, stopped: 1, usage: 2, problems: 3, interrupted: 130, terminated: 143 };
+// The statuses every terminal script shares, so the export's help and its runs say the same numbers as the rest.
+export { EXIT };
 
 /** @param {string[]} words @param {string} indent @param {number} width */
 function wrap(words, indent, width = 78) {
@@ -88,10 +88,10 @@ picks up from there.
 Press Ctrl-C again to quit at once.
 
 Exit status
-  ${EXIT.complete}    Complete.
-  ${EXIT.stopped}    Stopped or failed. Files collected so far are kept.
+  ${EXIT.ok}    Complete.
+  ${EXIT.failed}    Stopped or failed. Files collected so far are kept.
   ${EXIT.usage}    The command line was refused. Nothing ran.
-  ${EXIT.problems}    Complete, with collection problems listed in export-errors.json.
+  ${EXIT.findings}    Complete, with collection problems listed in export-errors.json.
   ${EXIT.interrupted}  Interrupted with Ctrl-C (${EXIT.terminated} for SIGTERM). Files collected so far
        are kept.
 
