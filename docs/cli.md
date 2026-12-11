@@ -1,22 +1,42 @@
-# Terminal export
+# Terminal scripts
 
-`npm run export` is an internal tool for checking the collector on your own Maccabi account. It runs without the
-extension and writes the files a popup ZIP would contain directly to a folder.
-[Contributor ground rules](../CONTRIBUTING.md#ground-rules)
+These scripts research Maccabi Online and check the collector on your own account. They are internal: they never
+ship in the extension, a release or the website. [Contributor ground rules](../CONTRIBUTING.md#ground-rules)
 
-Run `npm run export -- --help` for options and examples. Help exits before signing in or creating an export.
-[Example terminal output (PNG)](images/cli-help.png)
+| Command | What it does | Documented in |
+| --- | --- | --- |
+| `npm run export` | Exports your records to a folder, with no extension | This page |
+| `npm run live` | Runs the development extension against your account, without ordering or saving a ZIP | [CONTRIBUTING: a live run](../CONTRIBUTING.md#a-live-run-from-the-terminal) |
+| `npm run drift` | Checks whether Maccabi's answers, front-end code or flags have changed | [CONTRIBUTING: the drift check](../CONTRIBUTING.md#a-weekly-drift-check) |
+| `npm run endpoints` | Lists what the site's own code can call that `endpoints.json` does not map | [The scan's README](../tools/endpoint-scan/README.md) |
+| `node scripts/discover-login.mjs` | Records the browser sign-in's request shapes, secrets replaced | Its `--help` |
+
+Each one's `--help` leads with examples and lists its options and exit statuses, before anything signs in. What they
+share is under [Output and exit status](#output-and-exit-status) and [From a script or an agent](#from-a-script-or-an-agent).
+
+## Before the first run
+
+1. Node.js 22.12 or newer.
+2. `npm install` in the repository checkout.
+3. `npm run env:refs`, which copies the 1Password references in `.env.tpl` to `.env`. No secret is written to disk.
+4. The 1Password CLI, signed in through the desktop app: [1Password setup](../CONTRIBUTING.md#1password-setup).
+
+A sign-in ends your other Maccabi Online sessions, so run one command at a time.
 
 ## Export test results and lab histories
-
-From a repository checkout, install the dependencies with `npm install` and run:
 
 ```sh
 npm run export
 ```
 
-The default export collects test results and lab histories. The CLI never orders a medical file, so it never
-triggers the medical-file SMS.
+The default export collects test results and lab histories into `./maccabi-export-YYYY-MM-DD/`. It writes the
+files a popup ZIP would hold, with three differences from the extension: it never orders the medical file, so it
+never triggers the medical-file SMS; it writes a folder rather than a ZIP; and with a browser, it keeps going
+when the window is hidden, where the extension pauses.
+
+`npm run export -- --help` lists the options:
+
+![The export's --help output](images/cli-help.png)
 
 ## Choose sections and an output folder
 
@@ -29,7 +49,7 @@ npm run export -- --out ~/health
 | Option | What it does |
 | --- | --- |
 | `--all` | Runs every collection step, including downloading a medical file if one is already available on Maccabi Online. |
-| `--steps visits,referrals` | Runs the named steps in the collector's order and includes their prerequisites. For example, vaccinations also collect the member profile for the birth date. `--help` lists the step names, and a mistyped one is refused with the name it was likely meant to be (a slip of case included), or with the list. The progress names the prerequisites it added. |
+| `--steps visits,referrals` | Runs the named steps in the collector's order, with their prerequisites: vaccinations also collect the profile, for the birth date. `--help` lists the step names. |
 | `--out ~/health` | Writes under `~/health` instead of the current directory. |
 | `--refresh DIR` | Updates an existing export folder at that exact path. Cannot be combined with `--out`. |
 | `--keep-browser` (also `--keep`) | Leaves the browser open after the command exits, when running with a browser, Ctrl-C included. |
@@ -44,7 +64,7 @@ Choose one of `--all` and `--steps` when changing the default section selection.
 
 ## Sign in
 
-Use Node.js 22.12 or newer. The exporter uses the Maccabi ID and password from the 1Password references in
+The exporter uses the Maccabi ID and password from the 1Password references in
 `.env`, or from the item named by `MACCABI_OP_ITEM` (default `Maccabi`). A new sign-in ends your other Maccabi
 sessions. Before it reads 1Password it says so, since 1Password may ask you to allow the CLI in its own window;
 it waits up to two minutes for that, and a refusal is reported with 1Password's own reason. Ctrl-C works while it
@@ -114,7 +134,7 @@ While a section works through a long list (73 lab histories, say), the progress 
 seconds, and a no-browser sign-in says when it starts, so the run is never quiet for long.
 
 Ctrl-C during the collection stops it the same way: at the next request or wait, the run writes the root files
-for what it has, records the interruption in `export-errors.json`, and a rerun picks up from there. A second
+for what it has, records the interruption in `export-errors.json`, and prints the same `--refresh` command. A second
 Ctrl-C, or saving that takes longer than ten seconds, quits without updating the root files. Every file is
 written whole, so nothing is left half-written either way. Before the collection starts, Ctrl-C quits at once,
 and a sign-in that fails leaves no empty export folder behind.
@@ -122,48 +142,72 @@ and a sign-in that fails leaves no empty export folder behind.
 ## Output and exit status
 
 The scripts follow the [Command Line Interface Guidelines](https://clig.dev/) on output, errors and exit statuses.
-Progress and errors go to stderr. When the run ends, stdout gets one line, the export folder's path, so a script
-can use it: `open "$(npm run -s export)"`.
+What each is for goes to stdout; progress, warnings, errors and the sign-in's messages go to stderr.
 
-| Status | Meaning |
-| --- | --- |
-| 0 | Complete. |
-| 1 | Stopped or failed. Files collected so far are kept. |
-| 2 | The command line was refused (an unknown option or step, a missing value, a conflict). Nothing ran. |
-| 3 | Complete, with collection problems listed in `export-errors.json`. |
-| 130 | Interrupted with Ctrl-C (143 for SIGTERM). Files collected so far are kept. |
+| Script | stdout | stderr |
+| --- | --- | --- |
+| export | The export folder's path, one line, when the run ends | Progress, the summary, the resume command |
+| live | The report: files by folder, timings, how the run ended | Progress |
+| drift | The report, also saved in `.cache/drift/` | Progress |
+| endpoints | The list of calls, then the account of `endpoints.json` | Progress |
+| discover-login | The request shapes | Progress |
 
-The options go after `--`, as `npm run export -- --all`: without it npm takes them as its own settings and passes
+With `--json -`, the JSON takes stdout and the report moves to stderr; add `-q` to drop the report too.
+
+Every script exits with the same statuses (`EXIT` in `scripts/cli-args.mjs`):
+
+| Status | Meaning | Export | Drift | Endpoints |
+| --- | --- | --- | --- | --- |
+| 0 | Done | Complete | Nothing differs | Every mapped request is still in the code |
+| 1 | Failed or stopped | Files collected so far are kept | Could not check: the sign-in, the credentials, a stopped run | The scan failed |
+| 2 | The command line was refused. Nothing ran | | | |
+| 3 | Done, with findings | Problems listed in `export-errors.json` | Something differs | A mapped request is gone, or called another way |
+| 130, 143 | Stopped by Ctrl-C or SIGTERM | Files collected so far are kept | | |
+
+The live run exits 0 when the run ended as asked and 1 otherwise. The scheduled drift check's updater exits 0 when
+no check was due and 1 when it could not update the checkout.
+
+The options they share mean the same in each:
+
+| Option | export | live | drift | endpoints |
+| --- | --- | --- | --- | --- |
+| `-q`, `--quiet`: no progress | ✓ | ✓ | ✓ | ✓ |
+| `-d`, `--debug`: the full error behind a failure | ✓ | ✓ | ✓ | ✓ |
+| `--timeout SECONDS`: the wait for one answer | ✓ | | ✓ | ✓ (one script file) |
+| `--json FILE`: the outcome as JSON, `-` for stdout | | ✓ | ✓ | ✓ |
+| `--keep-browser`, `--keep`: leave the browser open | ✓ | ✓ | | ✓ |
+
+The live run has no `--timeout`: its requests are the extension's, with the extension's own.
+
+An option a script does not know, or a value it cannot use (a step, a schedule, a folder), is refused before it
+signs in. A mistyped name is refused with the one it was likely meant to be, a slip of case included, or with the
+list. Errors start with `Error:`.
+
+The options go after `--`, as `npm run export -- --all`. Without it, npm takes them as its own settings and passes
 the script nothing, so `npm run export --all` would run the default export. Every script spots that (npm leaves
-each such option in an `npm_config_<name>` variable) and refuses the command line instead, with the same status as
-any other refused one.
+each such option in an `npm_config_<name>` variable) and refuses the command line instead.
 
-The other terminal scripts (`npm run live`, `npm run drift`, `npm run endpoints`, `scripts/discover-login.mjs`) read their options the same
-way: each has `--help`, which leads with examples and lists its exit statuses, and `--version`, and an option it does not know or a value it cannot use (a step,
-a schedule, a folder) is refused before it signs in. Errors go to stderr and start with `Error:`. Every one of them
-exits with the same statuses (`EXIT` in `scripts/cli-args.mjs`), so a script or an agent reads them alike:
+Ctrl-C or SIGTERM stops a script at once with 130 or 143. It closes the browser it opened, unless `--keep` asked to
+leave it, and the `rea` processes the endpoint scan started. The scheduled drift check's updater passes a signal on
+to the check it runs. A prompt that needs someone at the terminal (live's "press Enter" when the development build
+is not loaded) stops with
+what to do instead of waiting, when there is no terminal.
 
-| Status | Every script |
-| --- | --- |
-| 0 | Done: the export complete, nothing differs, every mapped request still in the code, the live run ended as asked. |
-| 1 | Failed or stopped: the sign-in, the browser, a run that stopped, a drift check that could not check. |
-| 2 | The command line was refused. Nothing ran. |
-| 3 | Done, with findings: collection problems (export), differences (drift), a mapped request gone or called another way (endpoints). |
-| 130, 143 | Stopped with Ctrl-C or SIGTERM. |
+## From a script or an agent
 
-The scheduled drift check's updater adds 0 for "no check was due" and 1 for a checkout it could not update. Ctrl-C or SIGTERM stops them
-at once with 130 or 143, and closes the browser they opened unless `--keep` (or `--keep-browser`) asked to leave it,
-and the `rea` processes the endpoint scan started.
-Each writes what it is for to stdout and its progress, warnings and errors to stderr: the drift check's report, the
-endpoint scan's list (or with `--json -` its JSON, the list then going to stderr), the live run's report and
-discover-login's request shapes. The sign-in's own messages go to stderr in all of them, and so does the live run's
-progress. The options they share mean the same in each: `-q` leaves the progress out, `-d` (`--debug`) prints the full
-error behind a failure, `--timeout SECONDS` sets the wait for one answer (one script file, in the endpoint scan), and
-`--json FILE` (the drift check, the live run, the endpoint scan) also writes the outcome as JSON, with `-` for stdout,
-the report then going to stderr, or with `-q` as well nowhere: what an agent or a pipe reads. The live run has no
-`--timeout`: its requests are the extension's, with the extension's own. The scheduled drift check's updater passes a signal on to the check it runs.
-A prompt that needs someone at the terminal (live's "press Enter" when the development build is not loaded) stops
-with what to do instead of waiting, when there is no terminal.
+- Read the exit status first: 0 done, 3 done with findings, 1 failed, 2 refused command line.
+- The export's stdout is only the folder's path; its problems are in `export-errors.json` inside it.
+- The live run, the drift check and the endpoint scan give their outcome as JSON with `--json -`; add `-q` so
+  stderr carries only warnings and errors.
+- `--sms` needs someone to type the code. Without a terminal on stdin it is refused with status 2 before any SMS
+  is sent; use the password sign-in instead.
+- Run one command at a time: each sign-in ends the session of the one before.
+
+```sh
+dir=$(npm run -s export -- --no-browser -q --steps vaccinations); status=$?
+[ $status -eq 3 ] && cat "$dir/export-errors.json"
+npm run -s drift -- --json - -q | jq '.outcome, .differences'
+```
 
 ## How it works
 
@@ -178,6 +222,3 @@ spaced by `PACE_MS` after the preceding response. The script shares the collecto
 and legacy page. [Node session](../scripts/maccabi-session.mjs) ·
 [Script requests](endpoints/scripts-endpoints.json) · [Synthetic session tests](../test/session.test.ts)
 
-For checking the development extension against your own account, see
-[the live run](../CONTRIBUTING.md#a-live-run-from-the-terminal). For checking whether Maccabi's endpoints
-have changed, see [the weekly drift check](../CONTRIBUTING.md#a-weekly-drift-check).

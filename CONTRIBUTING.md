@@ -183,14 +183,17 @@ stderr as it goes (`-q` leaves them out). It always
 turns on `dev:skipOrder` first, and will not start unless the extension confirms it, so a test never orders the
 medical file or makes Maccabi send an SMS; the script itself never orders, with or without `--export` below. It stops before `save`, prints the
 files collected per folder and the time and requests of each step and part (the run's `timings`, which
-`docs/sections.md` tabulates), and discards the run, so nothing is downloaded. `--json FILE` (or `-` for stdout) also
-writes the outcome, the files per folder, the timings and the problems as JSON.
+`docs/sections.md` tabulates), and discards the run, so nothing is downloaded. The options every terminal script
+shares, and their exit statuses, are in [docs/cli.md](docs/cli.md#output-and-exit-status).
 
 | `npm run live -- …` | Does |
 |---|---|
 | `--export` | Starts nothing: turns both test switches off, waits for you to press Start in the popup, then follows that export. It is a real one: it orders the medical file, so Maccabi sends an SMS, and downloads the ZIP. Prints its timings, what the order did (placed, or skipped because today's file was already ready), the time from the order to the file being ready, and the ZIP's size. |
 | `--export --reorder` | The same, ordering even when today's file is already ready, to time a real order again the same day (`dev:reorder`, turned off again at the end). |
-| `--keep` | Leaves the browser and the paused run in place, to look at them. |
+| `--keep-browser`, `--keep` | Leaves the browser and the paused run in place, to look at them. |
+| `--json FILE` | Also writes the outcome, the files per folder, the timings and the problems as JSON; `-` puts it on stdout and the report on stderr. |
+| `-q`, `--quiet` | Prints no progress, only the report, warnings and errors. |
+| `-d`, `--debug` | Prints the full error behind a failure. It can include details from your records. |
 | `--root-files` | Also writes the ZIP's root files before discarding the run (`dev:rootFiles`), and prints the README's version line, what it says failed, its numbers section, and `export-errors.json` beside the popup's problem count. |
 | `--names` | Prints every staged file's path (`dev:names`), to check how files are named. |
 | `--shapes` | Records the field names and types of every answer, prints what [docs/endpoints/shapes.json](docs/endpoints/shapes.json) has not seen, and adds it there. See below. |
