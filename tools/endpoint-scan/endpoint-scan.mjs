@@ -47,6 +47,19 @@ const OTHER_MAPS = ['other-endpoints.json', 'MedDream-endpoints.json'];
 /** How long a page is left to load its scripts before they are listed. */
 const SETTLE_MS = 5000;
 
+/** What the scan prints. The report goes to stdout (stderr when --json - takes it); progress and warnings to stderr. */
+const say = {
+  quiet: false,
+  /** @type {(line: string) => void} */
+  report: (line) => console.log(line),
+  /** Progress, which --quiet leaves out. @param {string} line */
+  progress(line) {
+    if (!say.quiet) console.error(line);
+  },
+  /** Something left out of the scan: said even with --quiet. @param {string} line */
+  warn: (line) => console.error(line),
+};
+
 // ---- in the page ---------------------------------------------------------------------------------
 
 /** In the page: the script files it has loaded. Self-contained, as call() needs. */
@@ -120,7 +133,7 @@ async function readScripts(page, start, dir, found) {
       found.failed.set(url, got.failed);
       redirects = got.failed === 'redirect' ? redirects + 1 : 0;
       if (redirects >= 3) {
-        console.log('  Three files in a row were redirected: the session may have ended. Stopped reading.');
+        say.warn('  Three files in a row were redirected: the session may have ended. Stopped reading.');
         return;
       }
       continue;
@@ -136,9 +149,9 @@ async function readScripts(page, start, dir, found) {
       const next = chunkUrl(f, url);
       if (!found.read.has(next) && !found.failed.has(next) && !queue.includes(next)) queue.push(next);
     }
-    if (found.read.size % 10 === 0) console.log(`  ${found.read.size} read, ${found.failed.size} would not load, ${queue.length} to go`);
+    if (found.read.size % 10 === 0) say.progress(`  ${found.read.size} read, ${found.failed.size} would not load, ${queue.length} to go`);
   }
-  console.log(`  Done: ${found.read.size} read, ${found.failed.size} would not load.`);
+  say.progress(`  Done: ${found.read.size} read, ${found.failed.size} would not load.`);
   if (queue.some((u) => ours(u) && !found.read.has(u) && !found.failed.has(u))) found.capped = true;
 }
 
@@ -206,10 +219,10 @@ async function analyze(dir, files, jobs) {
       } catch (e) {
         merged.failed.push(...groups[i]);
         // The first failure is the one to read: without rea at all, every batch says the same.
-        if (merged.failed.length === groups[i].length) console.log('  ' + e.message);
+        if (merged.failed.length === groups[i].length) say.warn('  ' + e.message);
       }
       rmSync(batch, { recursive: true, force: true });
-      console.log(`  rea: ${++finished} of ${groups.length} groups of files`);
+      say.progress(`  rea: ${++finished} of ${groups.length} groups of files`);
     }
   };
   try {
@@ -241,8 +254,14 @@ const HELP = `Usage: npm run endpoints -- [options]
 Lists what Maccabi Online's own front-end code can call that
 docs/endpoints/endpoints.json does not map, with each call's HTTP method and
 where in the code it is made, and the mapped requests the code no longer makes.
-It signs in as npm run export does and reads only the site's script files: it
-calls no API.
+It signs in as npm run export does (ending your other Maccabi Online sessions)
+and reads only the site's script files: it calls no API. The report goes to
+stdout, progress and warnings to stderr.
+
+Examples
+  npm run endpoints
+  npm run endpoints -- --save ~/maccabi-scripts
+  npm run endpoints -- --from ~/maccabi-scripts --rea --json scan.json
 
 What to list
   --all                The calls endpoints.json has too, marked, and the app's
@@ -252,20 +271,19 @@ What to list
   --legacy-pages       Also open three more legacy pages, for their scripts.
 
 Files
-  --out FILE           Also write everything found to FILE as JSON.
+  --json FILE          Also write everything found to FILE as JSON. With -,
+                       the JSON goes to stdout and the report to stderr.
   --save DIR           Also keep the script files read in DIR (new or empty,
                        outside the repository), laid out as on the site.
   --from DIR           Analyze the scripts a --save kept, with no browser and
                        no sign-in.
 
-Browser
-  --keep               Leave the browser open at the end.
+Browser and messages
+  --keep-browser, --keep
+                       Leave the browser open at the end.
+  -q, --quiet          Print no progress: the report, errors and warnings only.
   -h, --help           Show this help, then exit.
-
-Examples
-  npm run endpoints
-  npm run endpoints -- --save ~/maccabi-scripts
-  npm run endpoints -- --from ~/maccabi-scripts --rea --out scan.json
+  --version            Print the version, then exit.
 
 Exit status
   0    Every request endpoints.json maps is still in the code.
@@ -278,10 +296,14 @@ Exit status
 
 async function main() {
   const values = commandLine(process.argv.slice(2), {
-    all: { type: 'boolean' }, keep: { type: 'boolean' }, rea: { type: 'boolean' }, 'legacy-pages': { type: 'boolean' },
-    out: { type: 'string' }, save: { type: 'string' }, from: { type: 'string' }, jobs: { type: 'string' },
+    all: { type: 'boolean' }, keep: { type: 'boolean' }, 'keep-browser': { type: 'boolean' }, rea: { type: 'boolean' },
+    'legacy-pages': { type: 'boolean' }, json: { type: 'string' }, save: { type: 'string' }, from: { type: 'string' },
+    jobs: { type: 'string' }, quiet: { type: 'boolean', short: 'q' },
+    // The old name of --json, kept only to say so: --out is the export's parent folder.
+    out: { type: 'string' },
   }, { help: HELP, command: 'npm run endpoints --' }, (v) => {
-    for (const name of ['out', 'save', 'from']) if (v[name] === '') throw new UsageError(`--${name} requires a path.`);
+    if (v.out !== undefined) throw new UsageError('--out is now --json FILE (or --json - for stdout).');
+    for (const name of ['json', 'save', 'from']) if (v[name] === '') throw new UsageError(`--${name} requires a path.`);
     if (v.jobs !== undefined && !/^[1-9]\d*$/.test(String(v.jobs))) throw new UsageError('--jobs takes a whole number of 1 or more, such as --jobs 2.');
     if (v.from && v['legacy-pages']) throw new UsageError('--legacy-pages opens pages in the browser; --from has none.');
     if (v.from && v.save) throw new UsageError('--from reads a folder --save kept; it has nothing to save.');
@@ -294,10 +316,13 @@ async function main() {
   });
   exitOnSignal();
   const ALL = Boolean(values.all);
-  const KEEP = Boolean(values.keep);
+  const KEEP = Boolean(values.keep || values['keep-browser']);
   const REA = Boolean(values.rea);
   const MORE = Boolean(values['legacy-pages']);
-  const OUT = /** @type {string | undefined} */ (values.out);
+  const JSON_TO = /** @type {string | undefined} */ (values.json);
+  say.quiet = Boolean(values.quiet);
+  // With --json -, stdout is the JSON alone, so the report moves to stderr beside the progress.
+  if (JSON_TO === '-') say.report = (line) => console.error(line);
   const SAVE = /** @type {string | undefined} */ (values.save);
   const FROM = /** @type {string | undefined} */ (values.from);
   const JOBS = Number(values.jobs ?? 3);
@@ -311,28 +336,28 @@ async function main() {
     mkdirSync(dir, { recursive: true });
     const page = await openBrowser({ startUrl: START, keep: KEEP });
     await signIn(page);
-    console.log('Signed in. Reading the /sonline/ app\'s scripts (no API is called).');
+    say.progress('Signed in. Reading the /sonline/ app\'s scripts (no API is called).');
     await sleep(SETTLE_MS);
     const scripts = await page.evaluate(call(loadedScripts));
-    console.log(`  The page loaded ${scripts.filter(ours).length} script files from Maccabi's own servers.`);
+    say.progress(`  The page loaded ${scripts.filter(ours).length} script files from Maccabi's own servers.`);
     await readScripts(page, scripts, dir, found);
 
-    console.log('Reading the legacy summary page\'s scripts and links.');
+    say.progress('Reading the legacy summary page\'s scripts and links.');
     await page.navigate(LEGACY_PAGE);
     await sleep(SETTLE_MS);
     if ((await page.probe('location.pathname', '')).startsWith('/online/')) {
       found.legacyPages = (await page.probe(call(pageLinks, ORIGIN), [])).filter((p) => p.startsWith('/online/')).sort();
       await readScripts(page, await page.probe(call(loadedScripts), []), dir, found);
     } else {
-      console.log('  The legacy page did not open (logged out?); its part is left out.');
+      say.warn('  The legacy page did not open (logged out?); its part is left out.');
     }
     for (const path of MORE ? LEGACY_MORE : []) {
-      console.log(`Reading the scripts of ${path}.`);
+      say.progress(`Reading the scripts of ${path}.`);
       await page.navigate(ORIGIN + path);
       await sleep(SETTLE_MS);
       const at = (await page.probe('location.pathname', '')).toLowerCase();
       if (at.startsWith(path)) await readScripts(page, await page.probe(call(loadedScripts), []), dir, found);
-      else console.log(`  It did not open (the site went to ${at || 'no page'}); left out.`);
+      else say.warn(`  It did not open (the site went to ${at || 'no page'}); left out.`);
     }
   }
 
@@ -341,7 +366,7 @@ async function main() {
   /** @type {Evidence & { failed: string[] }} */
   let evidence = { endpoints: [], routes: new Set(), sourceMaps: [], partial: [], unparsed: [], parsed: 0, failed: [] };
   if (REA) {
-    console.log(`Analyzing ${files.size} script files with rea ${REA_VERSION} (parsed, never run; about four minutes for the whole app).`);
+    say.progress(`Analyzing ${files.size} script files with rea ${REA_VERSION} (parsed, never run; about four minutes for the whole app).`);
     evidence = await analyze(dir, files, JOBS);
   }
   const all = candidates(files, evidence, known);
@@ -356,8 +381,8 @@ async function main() {
 
   const show = (list, label, line) => {
     const shown = ALL ? list : list.filter((x) => !x.known);
-    console.log(`\n${label}: ${list.filter((x) => !x.known).length} not in endpoints.json, of ${list.length}`);
-    for (const x of shown) console.log('  ' + (ALL ? (x.known ? '  known ' : '  NEW   ') : '') + line(x));
+    say.report(`\n${label}: ${list.filter((x) => !x.known).length} not in endpoints.json, of ${list.length}`);
+    for (const x of shown) say.report('  ' + (ALL ? (x.known ? '  known ' : '  NEW   ') : '') + line(x));
   };
   // A call that is not a GET may change something: the one thing the export must never do by accident.
   // A legacy service whose call was not read is not known to be one: most of them are POSTs.
@@ -369,35 +394,35 @@ async function main() {
   const showMapped = (name, list) => {
     const n = (status) => list.filter((r) => r.status === status).length;
     const fresh = list.filter((r) => r.status === 'absent' && !r.expected).length;
-    console.log(`\n${name} maps ${list.length} requests: ${n('call')} are calls in the code, ${n('named')} an address with no call seen`
+    say.report(`\n${name} maps ${list.length} requests: ${n('call')} are calls in the code, ${n('named')} an address with no call seen`
       + (n('method') ? `, ${n('method')} a call with another method` : '') + `, ${n('absent')} not in it`
       + (!n('absent') ? '' : !fresh ? ' (as scan-baseline.json expects)' : ` (${fresh} of them NEW: not in scan-baseline.json)`)
       + (n('elsewhere') ? `, ${n('elsewhere')} another site's` : '') + '.');
     for (const r of list) {
-      if (r.status === 'absent' && !r.expected) console.log(`  NEW: not in the code   ${r.method.padEnd(6)} ${r.path}    (${r.where})`);
-      else if (ALL && r.status === 'absent') console.log(`  not in the code   ${r.method.padEnd(6)} ${r.path}    (${r.where})`);
-      else if (r.status === 'method') console.log(`  another method    ${r.method.padEnd(6)} ${r.path}    (${r.where}): ${r.calledAs} at ${r.at}`);
-      else if (ALL && r.status === 'named') console.log(`  address only      ${r.method.padEnd(6)} ${r.path}    (${r.where}): ${r.at}`);
+      if (r.status === 'absent' && !r.expected) say.report(`  NEW: not in the code   ${r.method.padEnd(6)} ${r.path}    (${r.where})`);
+      else if (ALL && r.status === 'absent') say.report(`  not in the code   ${r.method.padEnd(6)} ${r.path}    (${r.where})`);
+      else if (r.status === 'method') say.report(`  another method    ${r.method.padEnd(6)} ${r.path}    (${r.where}): ${r.calledAs} at ${r.at}`);
+      else if (ALL && r.status === 'named') say.report(`  address only      ${r.method.padEnd(6)} ${r.path}    (${r.where}): ${r.at}`);
     }
   };
 
   if (!FROM) {
     const why = {};
     for (const r of found.failed.values()) why[r] = (why[r] || 0) + 1;
-    console.log(`\nRead ${found.read.size} script files` + (found.failed.size ? `; ${found.failed.size} would not load (${Object.entries(why).map(([r, n]) => `${n} ${r}`).join(', ')})` : '')
+    say.report(`\nRead ${found.read.size} script files` + (found.failed.size ? `; ${found.failed.size} would not load (${Object.entries(why).map(([r, n]) => `${n} ${r}`).join(', ')})` : '')
       + (found.capped ? `; stopped at ${MAX_FILES}, so some were left unread` : '') + '.');
     // A few of the addresses that failed, by reason: what to look at when the scan builds a chunk's address wrong.
     for (const r of Object.keys(why)) {
-      console.log(`  ${r}: ${[...found.failed].filter(([, w]) => w === r).slice(0, 3).map(([u]) => new URL(u).pathname).join('  ')}`);
+      say.report(`  ${r}: ${[...found.failed].filter(([, w]) => w === r).slice(0, 3).map(([u]) => new URL(u).pathname).join('  ')}`);
     }
   }
   if (REA) {
-    console.log(`\nrea parsed ${evidence.parsed + evidence.partial.length} of ${files.size} files`
+    say.report(`\nrea parsed ${evidence.parsed + evidence.partial.length} of ${files.size} files`
       + (evidence.partial.length ? `, ${evidence.partial.length} of them around a syntax error (${evidence.partial.slice(0, 3).join('  ')})` : '')
       + (evidence.failed.length ? `; ${evidence.failed.length} it failed on, read by this scan alone` : '')
       + (evidence.unparsed.length ? `; ${evidence.unparsed.length} it could not parse (${evidence.unparsed.slice(0, 3).join('  ')})` : '') + '.');
   }
-  if (evidence.sourceMaps.length) console.log(`${evidence.sourceMaps.length} files declare a source map (the code as it was written): ${evidence.sourceMaps.slice(0, 3).map((m) => m.url).join('  ')}`);
+  if (evidence.sourceMaps.length) say.report(`${evidence.sourceMaps.length} files declare a source map (the code as it was written): ${evidence.sourceMaps.slice(0, 3).map((m) => m.url).join('  ')}`);
 
   show(services, 'Services', (s) => s.name);
   show(calls, 'API calls in the code', callLine);
@@ -406,32 +431,36 @@ async function main() {
   showMapped('endpoints.json', mapped['endpoints.json']);
   if (ALL) OTHER_MAPS.forEach((name) => showMapped(name, mapped[name]));
   if (ALL) {
-    console.log(`\nThe app's own pages and service bases (${app.length}): ${app.map((p) => p.path).join('  ')}`);
-    console.log(`\nThe app's page routes (${routes.size}${REA ? '' : '; --rea also follows the ones built in code'}): ${[...routes].sort().join('  ')}`);
+    say.report(`\nThe app's own pages and service bases (${app.length}): ${app.map((p) => p.path).join('  ')}`);
+    say.report(`\nThe app's page routes (${routes.size}${REA ? '' : '; --rea also follows the ones built in code'}): ${[...routes].sort().join('  ')}`);
   }
-  console.log('\n[ast] rea parsed the call, its address a literal (with --rea); [call] a call read here, its address built from parts ({})'
+  say.report('\n[ast] rea parsed the call, its address a literal (with --rea); [call] a call read here, its address built from parts ({})'
     + '\nor taken from the value just above it;'
     + '\n[named] a string that reads as an address, no call seen: a table of paths, or the address of a call that takes it'
     + '\nfrom a variable. These are candidates, not calls to try: open the matching section in the site and record its traffic.');
 
-  if (OUT) {
-    const file = resolve(OUT);
-    writeFileSync(file, JSON.stringify({
+  if (JSON_TO) {
+    const json = JSON.stringify({
       scanned: new Date().toISOString(),
       rea: REA ? REA_VERSION : null,
       files: [...files.keys()],
       failed: [...found.failed].map(([u, why]) => ({ file: new URL(u).pathname, why })),
       services, calls, pages, app, legacyPages: legacy, routes: [...routes].sort(), mapped,
       sourceMaps: evidence.sourceMaps, parsedInPart: evidence.partial, unparsed: evidence.unparsed, notAnalyzed: evidence.failed,
-    }, null, 2) + '\n');
-    console.log('Wrote ' + file);
+    }, null, 2) + '\n';
+    if (JSON_TO === '-') process.stdout.write(json);
+    else {
+      writeFileSync(resolve(JSON_TO), json);
+      say.progress('Wrote ' + resolve(JSON_TO));
+    }
   }
   if (!FROM && !SAVE) rmSync(dir, { recursive: true, force: true });
-  else if (SAVE) console.log(`Kept the scripts in ${dir} (site code, not records; still, keep it out of the repository). Run again on them with --from.`);
+  else if (SAVE) say.progress(`Kept the scripts in ${dir} (site code, not records; still, keep it out of the repository). Run again on them with --from.`);
   // The scan's finding that matters to the collector: a request it sends that the site's code has dropped or changed.
   const changed = mapped['endpoints.json'].filter((r) => (r.status === 'absent' && !r.expected) || r.status === 'method').length;
   process.exitCode = changed ? 3 : 0;
-  if (!KEEP) process.exit();
+  // Exiting closes the browser; stdout is drained first, so a piped --json - arrives whole.
+  if (!KEEP) process.stdout.write('', () => process.exit());
 }
 
 main().catch((e) => {

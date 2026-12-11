@@ -263,7 +263,8 @@ npm run drift -- --install --repo DIR --update ...    # the same for a checkout 
 npm run drift -- --uninstall                          # turns that off
 ```
 
-`npm run drift -- --help` lists the options; one it does not know is refused with status 64 before it signs in.
+`npm run drift -- --help` lists the options; one it does not know is refused with status 64 before it signs in. The
+report goes to stdout as well as to `.cache/drift/`, and the progress to stderr (`-q` leaves it out).
 
 It signs in [without a browser](docs/cli.md#without-a-browser), with the password (never SMS), then:
 

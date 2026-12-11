@@ -48,7 +48,7 @@ npm run endpoints                        # the services, API calls and legacy pa
 npm run endpoints -- --all               # the mapped ones too, marked, and the app's page routes and service bases
 npm run endpoints -- --save ~/scripts    # also the scripts it read, laid out as on the site (a new folder, outside the repository)
 npm run endpoints -- --from ~/scripts    # analyze a saved folder again: no browser, no sign-in, a second
-npm run endpoints -- --out ~/scan.json   # also everything found, as JSON; --keep leaves the browser open
+npm run endpoints -- --json ~/scan.json  # also everything found, as JSON (--json - puts it on stdout); --keep leaves the browser open
 npm run endpoints -- --rea               # also REA's parser on the files: about four minutes more; --jobs N
 npm run endpoints -- --legacy-pages      # also the scripts of three legacy pages the extension never opens
 npm run endpoints -- --help              # the options; one it does not know is refused (status 2) before it signs in

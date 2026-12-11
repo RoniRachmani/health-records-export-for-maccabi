@@ -13,8 +13,8 @@ import { EXPORT_ERRORS, INSTRUCTION_POINTERS } from '../src/extension/shared/rea
 import { FILE_LAYOUT } from '../src/extension/shared/state';
 import { TAB_FETCH_TIMEOUT_MS } from '../src/extension/background/tab';
 import { folderSink, keepAlive, pageTransport, refreshFolder, sessionOf, SINK_STATE } from '../scripts/headless-lib.mjs';
-import { EXPORT_ARGS, exportOptions, HELP, phoneLabel, STEP_NAMES, terminalChecks } from '../scripts/headless-console.mjs';
-import { closest, distance, npmTook, readArgs } from '../scripts/cli-args.mjs';
+import { DEFAULT_TIMEOUT_S, EXPORT_ARGS, exportOptions, HELP, phoneLabel, seconds, STEP_NAMES, terminalChecks } from '../scripts/headless-console.mjs';
+import { closest, distance, npmTook, readArgs, VERSION } from '../scripts/cli-args.mjs';
 import { fakeMaccabi, htmlParser, MID } from './fakes';
 
 /** A page whose evaluate runs the expression as the browser would, with fetch and XMLHttpRequest answered by routes. */
@@ -79,6 +79,17 @@ describe('headless export', () => {
     expect(phoneLabel('052-0000039')).toBe('number ending in 39');
   });
 
+  it('takes the standard short flags, a timeout in seconds, and quiet', () => {
+    expect(exportOptions([])).toMatchObject({ quiet: false, debug: false, timeoutMs: DEFAULT_TIMEOUT_S * 1000 });
+    expect(exportOptions(['-q', '-d'])).toMatchObject({ quiet: true, debug: true });
+    expect(exportOptions(['--quiet', '--timeout', '90']).timeoutMs).toBe(90_000);
+    expect(() => exportOptions(['--timeout', '0'])).toThrow('--timeout takes a whole number of seconds of 1 or more');
+    expect(() => exportOptions(['--timeout', '1.5'])).toThrow('whole number');
+    expect(() => seconds('--timeout', '1e3')).toThrow('whole number');
+    // The default is the time the extension gives one request in the tab.
+    expect(DEFAULT_TIMEOUT_S * 1000).toBe(TAB_FETCH_TIMEOUT_MS);
+  });
+
   it('suggests the option or step a typo meant, and refuses what it cannot place', () => {
     expect(() => exportOptions(['--refersh'])).toThrow('Unknown option --refersh. Did you mean --refresh?');
     expect(() => exportOptions(['--al'])).toThrow('Did you mean --all?');
@@ -120,6 +131,11 @@ describe('headless export', () => {
     expect(swallowed.status).toBe(2);
     expect(swallowed.stderr).toContain('npm took --all as its own setting');
     expect(swallowed.stderr).toContain('npm run export -- OPTIONS');
+    // --version anywhere prints the repository's version and exits 0 before anything is checked.
+    const version = spawnSync(process.execPath, ['--input-type=module', '-e', `import { commandLine } from ${JSON.stringify(args)};
+      commandLine(['--nope', '--version'], {}, { help: '', command: 'npm run export --' }, (v) => v);`], { encoding: 'utf8' });
+    expect([version.status, version.stdout]).toEqual([0, VERSION + '\n']);
+    expect(VERSION).toBe(JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version);
   });
 
   it('refuses --sms with no terminal to type the code in, before anything is sent', () => {
@@ -260,6 +276,8 @@ describe('headless export', () => {
       (req) => (req.url.startsWith('/x/json') ? { status: 200, redirected: false, contentType: 'application/json', bytes: new TextEncoder().encode('{"a":1}') } : undefined),
     ], { host: 'online.maccabi4u.co.il', path: '/sonline/', cookie: '', jwt: null });
     const t = pageTransport(page, core);
+    expect(await pageTransport(page, core, 5000).fetch({ url: '/x/json', method: 'GET' })).toMatchObject({ status: 200 });
+    expect(page.timeouts.splice(0).filter((ms) => ms !== undefined)).toEqual([5000]);
     expect(await t.pagePath()).toBe('/sonline/');
     const ok = await t.fetch({ url: '/x/json', method: 'GET' });
     expect(ok.status).toBe(200);
@@ -270,6 +288,13 @@ describe('headless export', () => {
     expect(page.timeouts.filter((ms) => ms !== undefined)).toEqual([TAB_FETCH_TIMEOUT_MS]);
     await keepAlive(page, core);
     expect(page.events).toEqual(['mousedown']);
+  });
+
+  it('gives up a page request past its time as a TimeoutError, as a Node request does', async () => {
+    const slow = { evaluate: async () => { throw new Error('Runtime.evaluate: no reply in 5 s'); }, probe: async () => null };
+    await expect(pageTransport(slow, core, 5000).fetch({ url: '/x', method: 'GET' })).rejects.toMatchObject({ name: 'TimeoutError' });
+    const broken = { evaluate: async () => { throw new Error('Target closed'); }, probe: async () => null };
+    await expect(pageTransport(broken, core).fetch({ url: '/x', method: 'GET' })).rejects.toMatchObject({ name: 'Error', message: 'Target closed' });
   });
 
   it('files a problem under the step it was told, so a step that failed whole is put against its folders', async () => {

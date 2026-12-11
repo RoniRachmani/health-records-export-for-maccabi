@@ -26,6 +26,7 @@ npm run drift -- --install --repo DIR --update.
   --notify             Show a macOS notification with the outcome.
   --due DAY@HH:MM      Run only when no check has begun since that time.
   -h, --help           Show this help, then exit.
+  --version            Print the version, then exit.
 
 Exit status
   The check's own (npm run drift -- --help), and also:

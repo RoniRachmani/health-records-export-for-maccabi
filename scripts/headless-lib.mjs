@@ -30,16 +30,23 @@ import { call } from './in-page.mjs';
 /**
  * Requests sent from inside the page, by the functions the extension runs in the tab (fetchInPage and
  * xhrInPage in src/extension/background/tab.ts), with its limits: a request is given up after STALL_MS
- * without a byte, a body over TAB_MAX_BYTES is left behind, and the page gets TAB_FETCH_TIMEOUT_MS in all.
+ * without a byte, a body over TAB_MAX_BYTES is left behind, and the page gets `timeoutMs` in all
+ * (TAB_FETCH_TIMEOUT_MS unless the export's --timeout says otherwise). A request past it rejects with a
+ * TimeoutError, as one from Node does.
  * @param {Page} page
  * @param {Core} core
+ * @param {number} [timeoutMs]
  * @returns {{ fetch(req: HttpRequest): Promise<HttpResponse>; xhr(req: HttpRequest): Promise<{ status: number; text: string }>; pagePath(): Promise<string> }}
  */
-export function pageTransport(page, core) {
+export function pageTransport(page, core, timeoutMs = core.TAB_FETCH_TIMEOUT_MS) {
   const absolute = (/** @type {HttpRequest} */ req) => ({ ...req, url: new URL(req.url, core.MACCABI_ORIGIN).toString() });
   return {
     async fetch(req) {
-      const r = await page.evaluate(call(core.fetchInPage, absolute(req), core.STALL_MS, core.TAB_MAX_BYTES), core.TAB_FETCH_TIMEOUT_MS);
+      const r = await page.evaluate(call(core.fetchInPage, absolute(req), core.STALL_MS, core.TAB_MAX_BYTES), timeoutMs)
+        .catch((/** @type {Error} */ e) => {
+          // The protocol's own wait (devtools.mjs) ran out before the page answered.
+          throw /no reply in/.test(e?.message) ? Object.assign(new Error(e.message), { name: 'TimeoutError' }) : e;
+        });
       if (!r.ok) throw new Error(r.error);
       const { b64, ...head } = r;
       return { ...head, bytes: b64 ? new Uint8Array(Buffer.from(b64, 'base64')) : new Uint8Array() };

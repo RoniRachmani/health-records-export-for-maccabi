@@ -288,17 +288,17 @@ export async function signIn(page, { diagnostics = true } = {}) {
         if (!(await page.probe(FOCUS_ID, false))) throw new MaccabiBrowserError('Could not use the ID field. Check the Maccabi sign-in page in the browser.');
         await page.insertText(creds.username);
         if (!(await page.probe(clickText(CONTINUE), false))) await page.pressEnter();
-        if (diagnostics) console.log('Sign-in: entered the ID number.');
+        if (diagnostics) console.error('Sign-in: entered the ID number.');
       } else if (stage === 'choose') {
         await page.probe(clickText(WITH_PASSWORD), false);
-        if (diagnostics) console.log('Sign-in: chose to sign in with a password.');
+        if (diagnostics) console.error('Sign-in: chose to sign in with a password.');
       } else if (stage === 'password') {
         if (await page.probe(ID_BEFORE_PASSWORD_EMPTY, false)) await page.insertText(creds.username);
         // As on the ID page: typed only into its own field, never into whatever happens to have the focus.
         if (!(await page.probe(FOCUS_PASSWORD, false))) throw new MaccabiBrowserError('Could not use the password field. Check the Maccabi sign-in page in the browser.');
         await page.insertText(creds.password);
         if (!(await page.probe(clickText(CONTINUE), false))) await page.pressEnter();
-        if (diagnostics) console.log('Sign-in: entered the password; waiting for the site.');
+        if (diagnostics) console.error('Sign-in: entered the password; waiting for the site.');
       }
       done.add(stage);
       lastChange = Date.now();
@@ -310,9 +310,9 @@ export async function signIn(page, { diagnostics = true } = {}) {
         redirected = true;
       }
     } else if (!hinted && Date.now() - lastChange > 20_000) {
-      console.log('Still waiting for Maccabi sign-in. Check the browser for any prompts.');
+      console.error('Still waiting for Maccabi sign-in. Check the browser for any prompts.');
       // Shape only: the address without its query, counts of inputs, and the hosts of frames.
-      if (diagnostics) console.log('  page: ' + JSON.stringify(await page.probe(PAGE_SHAPE, null)));
+      if (diagnostics) console.error('  page: ' + JSON.stringify(await page.probe(PAGE_SHAPE, null)));
       hinted = true;
     }
     await sleep(1000);

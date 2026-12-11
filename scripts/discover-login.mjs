@@ -31,9 +31,10 @@ Records the shape of Maccabi's password sign-in: opens the browser, signs in
 once as npm run live does (which ends your other Maccabi sessions), and prints
 each request of the sign-in chain and the token bootstrap with every value
 replaced: methods, paths, header names, bodies with secrets replaced, statuses,
-and the keys and types of the answers. It takes no options.
+and the keys and types of the answers to stdout. It takes no options but these.
 
   -h, --help           Show this help, then exit.
+  --version            Print the version, then exit.
 
 Exit status
   0    Recorded.

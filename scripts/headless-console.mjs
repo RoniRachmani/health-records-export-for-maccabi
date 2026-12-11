@@ -11,6 +11,12 @@ export const STEP_NAMES = [
   'visits', 'referrals', 'approvals', 'vaccinations', 'letters', 'doctorCommunications', 'infoPages',
 ];
 
+/**
+ * How long one answer from Maccabi may take, in seconds, unless --timeout says otherwise: the extension's
+ * TAB_FETCH_TIMEOUT_MS (src/extension/background/tab.ts), which test/headless.test.ts holds this to.
+ */
+export const DEFAULT_TIMEOUT_S = 600;
+
 /** The exit statuses, in the help and the docs/cli.md table. */
 export const EXIT = { complete: 0, stopped: 1, usage: 2, problems: 3, interrupted: 130 };
 
@@ -29,8 +35,16 @@ export const HELP = `Usage: npm run export -- [options]
 
 Export test results and lab histories by default. The exporter opens a
 browser and writes to ./maccabi-export-YYYY-MM-DD/ using the date in Israel.
-It never orders a medical file. Progress goes to stderr; when the run ends,
-the export folder's path is printed to stdout.
+It never orders a medical file. A new sign-in ends your other Maccabi Online
+sessions. Progress goes to stderr; when the run ends, the export folder's path
+is printed to stdout.
+
+Examples
+  npm run export
+  npm run export -- --steps visits,referrals --out ~/health
+  npm run export -- --refresh ~/health/maccabi-export-2026-12-01
+  npm run export -- --all --refresh ~/health/maccabi-export-2026-12-01
+  npm run export -- --no-browser --sms
 
 Sections and output
   --all                   Export all sections and any available medical file.
@@ -50,21 +64,18 @@ Browser and sign-in
                           Requires --no-browser and a terminal on stdin.
   --phone N               Use entry N from the phone list, starting at 1.
                           Requires --sms.
+  --timeout SECONDS       Give up on one Maccabi answer after SECONDS.
+                          Default ${DEFAULT_TIMEOUT_S} (ten minutes).
 
-Troubleshooting
-  --debug                 Print the full error behind a failure to stderr.
+Messages
+  -q, --quiet             Print only errors, warnings and prompts to stderr.
+  -d, --debug             Print the full error behind a failure to stderr.
                           It can include details from your records.
   -h, --help              Show usage and examples, then exit.
+  --version               Print the version, then exit.
 
 Steps, in run order
 ${wrap(STEP_NAMES.map((name, i) => name + (i < STEP_NAMES.length - 1 ? ',' : '')), '  ')}
-
-Examples
-  npm run export
-  npm run export -- --steps visits,referrals --out ~/health
-  npm run export -- --refresh ~/health/maccabi-export-2026-12-01
-  npm run export -- --all --refresh ~/health/maccabi-export-2026-12-01
-  npm run export -- --no-browser --sms
 
 Ctrl-C stops the run and saves what it collected; a rerun picks up from there.
 Press Ctrl-C again to quit at once.
@@ -93,7 +104,9 @@ export const EXPORT_ARGS = /** @type {const} */ ({
   'no-browser': { type: 'boolean' },
   sms: { type: 'boolean' },
   phone: { type: 'string' },
-  debug: { type: 'boolean' },
+  timeout: { type: 'string' },
+  quiet: { type: 'boolean', short: 'q' },
+  debug: { type: 'boolean', short: 'd' },
 });
 
 /**
@@ -102,7 +115,7 @@ export const EXPORT_ARGS = /** @type {const} */ ({
  */
 export function exportChecks(raw) {
   const values = /** @type {{ all?: boolean; steps?: string; out?: string; refresh?: string; keep?: boolean; 'keep-browser'?: boolean;
-    'no-browser'?: boolean; sms?: boolean; phone?: string; debug?: boolean }} */ (raw);
+    'no-browser'?: boolean; sms?: boolean; phone?: string; timeout?: string; quiet?: boolean; debug?: boolean }} */ (raw);
   const steps = values.steps?.split(',').map((step) => step.trim());
   if (steps?.some((step) => !step)) {
     throw new UsageError('--steps requires comma-separated step names, for example visits,referrals.');
@@ -123,11 +136,25 @@ export function exportChecks(raw) {
   if (phone !== undefined && (!/^\d+$/.test(values.phone ?? '') || !Number.isSafeInteger(phone) || phone < 1)) {
     throw new UsageError('--phone requires a phone-list entry number of 1 or higher.');
   }
+  const timeout = values.timeout === undefined ? DEFAULT_TIMEOUT_S : seconds('--timeout', values.timeout);
   return {
     all: values.all ?? false, steps: steps ?? ['testResults'], out: values.out ?? '.',
     refresh: values.refresh, keep: values['keep-browser'] || values.keep || false,
-    noBrowser: values['no-browser'] ?? false, sms: values.sms ?? false, phone, debug: values.debug ?? false,
+    noBrowser: values['no-browser'] ?? false, sms: values.sms ?? false, phone, timeoutMs: timeout * 1000,
+    quiet: values.quiet ?? false, debug: values.debug ?? false,
   };
+}
+
+/**
+ * A whole number of seconds, at least one, for an option such as --timeout, or a UsageError.
+ * @param {string} name @param {string} value
+ */
+export function seconds(name, value) {
+  const n = Number(value);
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(n) || n < 1) {
+    throw new UsageError(`${name} takes a whole number of seconds of 1 or more, such as ${name} 120.`);
+  }
+  return n;
 }
 
 /** The export's options from its command line, or a UsageError. @param {string[]} args */

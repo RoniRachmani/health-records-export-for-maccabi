@@ -1,11 +1,15 @@
 // How the terminal scripts read their command line, so each one behaves the same (clig.dev's basics): -h or
-// --help anywhere prints the script's usage and exits 0 before it does anything; an option it does not know, a
-// value missing or given to a switch, or a stray argument is refused before it does anything, naming the closest
-// option it does know, with exit status 2. A mistyped flag never runs a different mode against the account.
+// --help anywhere prints the script's usage and exits 0 before it does anything, and --version the repository's
+// version; an option it does not know, a value missing or given to a switch, or a stray argument is refused before
+// it does anything, naming the closest option it does know, with exit status 2. A mistyped flag never runs a
+// different mode against the account.
 //
 // It imports nothing but Node's own modules: drift-update.mjs uses it before the checkout's dependencies exist.
-import { writeSync } from 'node:fs';
+import { readFileSync, writeSync } from 'node:fs';
 import { parseArgs } from 'node:util';
+
+/** The repository's version, from package.json, which every script shares: what --version prints. */
+export const VERSION = /** @type {string} */ (JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version);
 
 /** A mistake in the command line. Its message names options and values the user typed, never a record. */
 export class UsageError extends Error {}
@@ -121,9 +125,9 @@ export function npmTook(options, env) {
 }
 
 /**
- * Reads the command line for a script: prints `help` and exits 0 on -h or --help; otherwise returns what
- * `check` makes of the options, or prints the mistake and where the usage is, and exits 2. Options npm took for
- * itself (`npmTook`) are a mistake of the same kind, refused before anything else is read.
+ * Reads the command line for a script: prints `help` and exits 0 on -h or --help, and VERSION on --version;
+ * otherwise returns what `check` makes of the options, or prints the mistake and where the usage is, and exits 2.
+ * Options npm took for itself (`npmTook`) are a mistake of the same kind, refused before anything else is read.
  * @template T
  * @param {string[]} args
  * @param {Options} options
@@ -135,6 +139,10 @@ export function npmTook(options, env) {
 export function commandLine(args, options, { help, command, exit = USAGE_EXIT }, check) {
   if (args.includes('-h') || args.includes('--help')) {
     writeSync(1, help);
+    process.exit(0);
+  }
+  if (args.includes('--version')) {
+    writeSync(1, VERSION + '\n');
     process.exit(0);
   }
   try {

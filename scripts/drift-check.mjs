@@ -28,7 +28,7 @@ import { closest, commandLine, exitOnSignal, UsageError } from './cli-args.mjs';
 import { loadCore } from './cli-core.mjs';
 import { LABEL, countingTransport, driftReport, featureFlags, launchAgent, memorySink, missingFields, pageScripts, problemKey, readScripts, runSteps, safeToWrite, scanFindings, sessionGet, withoutUnsafeLines } from './drift-lib.mjs';
 import { parseDue, parseSchedule, whenDue } from './drift-due.mjs';
-import { STEP_NAMES } from './headless-console.mjs';
+import { DEFAULT_TIMEOUT_S, seconds, STEP_NAMES } from './headless-console.mjs';
 import { credentials } from './maccabi-browser.mjs';
 import { MaccabiSession } from './maccabi-session.mjs';
 import { root, sleep } from './stage.mjs';
@@ -39,12 +39,22 @@ Checks whether Maccabi Online has changed in a way that could break the
 export: signs in without a browser, runs every section without ordering or
 keeping anything, and compares the answers' shapes, the site's feature flags
 and its scripts with what docs/endpoints/ has. The report goes to
-.cache/drift/latest.md, with a dated copy beside it.
+.cache/drift/latest.md, with a dated copy beside it, and to stdout; progress
+and errors go to stderr. Signing in ends your other Maccabi Online sessions.
+
+Examples
+  npm run drift
+  npm run drift -- --steps visits,referrals --no-scan
+  npm run drift -- --install --day tue --time 03:30
+  npm run drift -- --uninstall
 
 The check
   --notify             Also show a macOS notification with the outcome.
   --steps STEP[,STEP…] Only those steps and the steps they read from.
   --no-scan            Leave out the scan of the site's scripts.
+  --timeout SECONDS    Give up on one Maccabi answer after SECONDS.
+                       Default ${DEFAULT_TIMEOUT_S} (ten minutes).
+  -q, --quiet          Print no progress: the report, errors and warnings only.
 
 Running it on a schedule (launchd)
   --install --day DAY --time HH:MM
@@ -59,12 +69,7 @@ Running it on a schedule (launchd)
                        has begun since that time.
 
   -h, --help           Show this help, then exit.
-
-Examples
-  npm run drift
-  npm run drift -- --steps visits,referrals --no-scan
-  npm run drift -- --install --day tue --time 03:30
-  npm run drift -- --uninstall
+  --version            Print the version, then exit.
 
 Exit status
   0    Nothing differs.
@@ -77,15 +82,17 @@ Exit status
 const values = commandLine(process.argv.slice(2), {
   notify: { type: 'boolean' }, steps: { type: 'string' }, 'no-scan': { type: 'boolean' },
   install: { type: 'boolean' }, uninstall: { type: 'boolean' }, day: { type: 'string' }, time: { type: 'string' },
-  repo: { type: 'string' }, update: { type: 'boolean' }, due: { type: 'string' },
+  repo: { type: 'string' }, update: { type: 'boolean' }, due: { type: 'string' }, timeout: { type: 'string' },
+  quiet: { type: 'boolean', short: 'q' },
 }, { help: HELP, command: 'npm run drift --', exit: 64 }, (v) => {
   if (v.install && v.uninstall) throw new UsageError('Choose either --install or --uninstall.');
   for (const name of ['day', 'time', 'repo', 'update']) {
     if (v[name] !== undefined && !v.install) throw new UsageError(`--${name} only goes with --install.`);
   }
-  if ((v.install || v.uninstall) && (v.steps !== undefined || v['no-scan'] || v.due !== undefined)) {
-    throw new UsageError('--steps, --no-scan and --due are for a check, not for --install or --uninstall.');
+  if ((v.install || v.uninstall) && (v.steps !== undefined || v['no-scan'] || v.due !== undefined || v.timeout !== undefined || v.quiet)) {
+    throw new UsageError('--steps, --no-scan, --due, --timeout and --quiet are for a check, not for --install or --uninstall.');
   }
+  if (v.timeout !== undefined) seconds('--timeout', String(v.timeout));
   if (v.install && (v.day === undefined || v.time === undefined)) {
     throw new UsageError('--install takes a day (or daily) and a time: --install --day tue --time 03:30');
   }
@@ -111,6 +118,11 @@ const args = process.argv.slice(2);
 const flag = (/** @type {string} */ name) => Boolean(values[name.replace(/^--/, '')]);
 const option = (/** @type {string} */ name) => /** @type {string | undefined} */ (values[name.replace(/^--/, '')]);
 const OUT = join(root, '.cache', 'drift');
+const TIMEOUT_MS = (values.timeout === undefined ? DEFAULT_TIMEOUT_S : Number(values.timeout)) * 1000;
+/** Progress, on stderr with the errors, so stdout is the report alone; --quiet leaves it out. */
+const progress = (/** @type {string} */ line) => {
+  if (!flag('--quiet')) console.error(line);
+};
 const PLIST = join(homedir(), 'Library', 'LaunchAgents', LABEL + '.plist');
 /** The site's feature flags (docs/endpoints/scripts-endpoints.json), {mid} filled in only when it is sent. */
 const FEATURES = '/sonline/MainAppAPI/webapi/mac/v1/members/0/{mid}/features';
@@ -199,12 +211,12 @@ async function check() {
     r.seconds = (Date.now() - started) / 1000;
     const report = driftReport(r);
     const safe = withoutUnsafeLines(report.text, mid);
-    if (safe.left) console.log(`${safe.left} line${safe.left > 1 ? 's' : ''} of the report held Hebrew or a long number, and ${safe.left > 1 ? 'were' : 'was'} left out.`);
+    if (safe.left) console.error(`${safe.left} line${safe.left > 1 ? 's' : ''} of the report held Hebrew or a long number, and ${safe.left > 1 ? 'were' : 'was'} left out.`);
     report.text = safe.text;
     writeFileSync(join(OUT, 'latest.md'), report.text);
     writeFileSync(join(OUT, date + '.md'), report.text);
     if (report.state) writeFileSync(join(OUT, 'state.json'), JSON.stringify(report.state, null, 2) + '\n');
-    process.stdout.write('\n' + report.text);
+    process.stdout.write(report.text);
     const n = (report.text.match(/^\*\*(\d+) difference/m) || [])[1];
     if (flag('--notify')) {
       notify('Maccabi drift check', report.failed && !n ? 'Could not check. See .cache/drift/latest.md' : n ? `${n} difference${n === '1' ? '' : 's'}. See .cache/drift/latest.md` : 'No differences.');
@@ -219,19 +231,19 @@ async function check() {
     r.signIn = 'could not read the credentials. If .env holds 1Password references, the app must be unlocked; `npm run env` writes the values into .env instead.';
     return finish();
   }
-  const m = new MaccabiSession({ core, sleep });
+  const m = new MaccabiSession({ core, sleep, timeoutMs: TIMEOUT_MS });
   try {
     await m.beginSignIn(creds.username);
     await m.finishSignInWithPassword(creds.password);
   } catch (e) {
     // A request past its timeout rejects with the DOMException TimeoutError, whose legacy `code` is the number 23.
     const why = e?.name === 'TimeoutError'
-      ? `Maccabi did not answer within ${Math.round(core.TAB_FETCH_TIMEOUT_MS / 60_000)} minutes. Nothing was resent; the next run signs in again.`
+      ? `Maccabi did not answer within ${TIMEOUT_MS / 1000} seconds. Nothing was resent; the next run signs in again.`
       : SIGN_IN_SAYS[e.code] || e.code || 'no answer from Maccabi';
     r.signIn = 'the sign-in failed: ' + why + (e.status ? ` (HTTP ${e.status})` : '');
     return finish();
   }
-  console.log('Signed in. The session ends on its own within the hour.');
+  progress('Signed in. The session ends on its own within the hour.');
   mid = m.mid ?? null;
 
   const scan = { files: new Map(), failed: new Map(), capped: false };
@@ -242,7 +254,7 @@ async function check() {
     try {
       const portal = await m.request('/sonline/');
       await readScripts(get, pageScripts(await portal.text(), portal.finalUrl), scan);
-      console.log(`Read ${scan.files.size} of the portal's script files.`);
+      progress(`Read ${scan.files.size} of the portal's script files.`);
     } catch (e) {
       scanError = 'the portal page did not open (' + (e.sessionEnded ? 'session ended' : 'no answer') + ')';
     }
@@ -275,12 +287,12 @@ async function check() {
   };
   const collector = new core.Collector(deps, m.session);
   const done = await runSteps(core, {
-    collector, ctx: core.newCtx(), sink, steps, log: (l) => console.log(l),
+    collector, ctx: core.newCtx(), sink, steps, log: progress,
     async primeLegacy() {
       const html = await m.primeLegacy();
       if (!flag('--no-scan') && !scanError) {
         await readScripts(get, pageScripts(html, core.SUMMARY_PAGE), scan);
-        console.log(`Read ${scan.files.size} script files, the legacy page's included.`);
+        progress(`Read ${scan.files.size} script files, the legacy page's included.`);
       }
     },
     async backToPortal() {

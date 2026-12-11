@@ -38,8 +38,12 @@ import { EXIT, EXPORT_ARGS, ExportMessage, exportChecks, HELP, phoneLabel, readS
 const options = commandLine(process.argv.slice(2), EXPORT_ARGS, { help: HELP, command: 'npm run export --' },
   (values) => terminalChecks(exportChecks(values), Boolean(process.stdin.isTTY)));
 
-/** Progress and messages, for the person at the terminal: stderr, so stdout is the folder's path alone. */
+/** Errors, warnings and prompts, for the person at the terminal: stderr, so stdout is the folder's path alone. */
 const say = (/** @type {string} */ line) => writeSync(2, line + '\n');
+/** Progress, which --quiet leaves out. */
+const progress = (/** @type {string} */ line) => {
+  if (!options.quiet) say(line);
+};
 
 /** With --debug, the error behind a failure. It can carry record details, so only when asked. @param {unknown} error */
 function debugDetail(error) {
@@ -129,10 +133,10 @@ async function browserDriver(core) {
   await signIn(page, { diagnostics: false });
   const session = await sessionOf(page, core);
   if (!session) throw new ExportMessage('Could not confirm the Maccabi Online session. Check the browser before rerunning.');
-  say('Signed in to Maccabi Online.');
+  progress('Signed in to Maccabi Online.');
   return {
     session,
-    transport: pageTransport(page, core),
+    transport: pageTransport(page, core, options.timeoutMs),
     aliveMs: ALIVE_MS,
     keepAlive: () => keepAlive(page, core),
     primeLegacy: () => goTo(page, core.SUMMARY_PAGE, /^\/online\//i),
@@ -150,12 +154,12 @@ async function browserDriver(core) {
  * one is the collector's RATE_LIMIT_MAX_MS), and Maccabi's hour cannot be extended by anything.
  */
 async function nodeDriver(core) {
-  const m = new MaccabiSession({ core, sleep });
+  const m = new MaccabiSession({ core, sleep, timeoutMs: options.timeoutMs });
   if (!options.sms) {
     const creds = await credentials();
     await m.beginSignIn(creds.username);
     await m.finishSignInWithPassword(creds.password);
-    say('Signed in with the password.');
+    progress('Signed in with the password.');
   } else {
     const phones = await m.beginSignIn(await idNumber());
     /** @type {number | null} */
@@ -184,7 +188,7 @@ async function nodeDriver(core) {
         say('Enter all six digits. The code has not been submitted.');
       }
     }
-    say('Signed in with the SMS code.');
+    progress('Signed in with the SMS code.');
   }
   return {
     session: m.session,
@@ -216,8 +220,8 @@ async function main() {
   const action = options.refresh ? 'Refresh' : 'Export';
   const selected = options.all ? 'All sections' : wanted.map((name) =>
     name === 'testResults' ? 'Test results and lab histories' : core.LABELS[name]).join(', ');
-  say(`${action} folder: ${dir}\nSections: ${selected}`);
-  say(`Connecting to Maccabi Online ${options.noBrowser ? 'without a browser' : 'in the browser'}…`);
+  progress(`${action} folder: ${dir}\nSections: ${selected}`);
+  progress(`Connecting to Maccabi Online ${options.noBrowser ? 'without a browser' : 'in the browser'}…`);
   const driver = options.noBrowser ? await nodeDriver(core) : await browserDriver(core);
   let session = driver.session;
   checkMember?.(session.mid);
@@ -236,7 +240,7 @@ async function main() {
       if (ev.detail && ev.detail !== lastDetail) {
         lastDetail = ev.detail;
         const detail = ev.detail[0].toUpperCase() + ev.detail.slice(1);
-        say('  ' + detail + (ev.items ? ` (${ev.items.total} found)` : ''));
+        progress('  ' + detail + (ev.items ? ` (${ev.items.total} found)` : ''));
       }
     },
   };
@@ -253,14 +257,14 @@ async function main() {
     const t = Date.now();
     const before = sink.problems.length;
     lastDetail = '';
-    say('Collecting ' + core.LABELS[name].toLowerCase() + '…');
+    progress('Collecting ' + core.LABELS[name].toLowerCase() + '…');
     current = name;
     ran.push(name);
     sink.setStep(name);
     await core.runStep(c, ctx, name);
     const filed = sink.problems.length - before;
     const result = filed ? `Finished with ${filed} problem${filed === 1 ? '' : 's'}` : 'Finished';
-    say(`  ${result} in ${((Date.now() - t) / 1000).toFixed(1)} s.`);
+    progress(`  ${result} in ${((Date.now() - t) / 1000).toFixed(1)} s.`);
   };
   collecting = true;
   try {
@@ -297,8 +301,8 @@ async function main() {
   const outcome = wasInterrupted ? 'interrupted. Partial results saved.' : stopped ? 'stopped. Partial results saved.' :
     sink.problems.length ? 'completed with problems.' : 'complete.';
   process.exitCode = wasInterrupted ? EXIT.interrupted : stopped ? EXIT.stopped : sink.problems.length ? EXIT.problems : EXIT.complete;
-  say(`\n${action} ${outcome}`);
-  say(`Record and document files: ${changes.added} new, ${changes.updated} updated, ${changes.existing} existing left unchanged.`);
+  progress(`\n${action} ${outcome}`);
+  progress(`Record and document files: ${changes.added} new, ${changes.updated} updated, ${changes.existing} existing left unchanged.`);
   if (errors.length) {
     say(`Problems: ${sink.problems.length} this run, ${retainedProblems} from earlier runs. See ${core.EXPORT_ERRORS} in the export folder.`);
   }
@@ -390,7 +394,9 @@ function failureMessage(error) {
   if (error?.storageFailed || ['EACCES', 'EPERM', 'ENOSPC', 'ENOTDIR', 'EROFS'].includes(error?.code)) {
     return 'Could not read or write the export folder. Check permissions and available disk space.';
   }
-  if (error?.name === 'TimeoutError') return 'Maccabi did not answer in time. Check Maccabi Online before rerunning.';
+  if (error?.name === 'TimeoutError') {
+    return `Maccabi did not answer within ${options.timeoutMs / 1000} seconds. Check Maccabi Online, or rerun with a longer --timeout.`;
+  }
   if (error?.message === 'fetch failed') return 'Could not connect to Maccabi Online. Check that the site opens.';
   return 'Something unexpected stopped the export.' + (options.debug ? '' : ' Rerun with --debug to see the error.');
 }

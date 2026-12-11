@@ -23,7 +23,7 @@
     "test": "vitest run",
     "coverage": "vitest run --coverage",
     "icons": "node scripts/make-icons.mjs",
-    "live": "vite build --mode development && node scripts/live-run.mjs",
+    "live": "vite build --mode development --logLevel warn 1>&2 && node scripts/live-run.mjs",
     "export": "node scripts/headless-export.mjs",
     "env": "op inject -i .env.tpl -o .env",
     "env:refs": "cp .env.tpl .env",

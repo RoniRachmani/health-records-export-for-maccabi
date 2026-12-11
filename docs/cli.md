@@ -33,7 +33,10 @@ npm run export -- --out ~/health
 | `--out ~/health` | Writes under `~/health` instead of the current directory. |
 | `--refresh DIR` | Updates an existing export folder at that exact path. Cannot be combined with `--out`. |
 | `--keep-browser` (also `--keep`) | Leaves the browser open after the command exits, when running with a browser, Ctrl-C included. |
-| `--debug` | Prints the full error behind a failure to stderr. It can include details from your records, so it is off unless asked for. |
+| `--timeout SECONDS` | Gives up on one Maccabi answer after that many seconds. The default, 600, is the time the extension gives a request. |
+| `-q`, `--quiet` | Prints no progress: only errors, warnings and prompts (the SMS code, the phone list) reach stderr. |
+| `-d`, `--debug` | Prints the full error behind a failure to stderr. It can include details from your records, so it is off unless asked for. |
+| `--version` | Prints the repository's version and exits. |
 
 The output folder is named `maccabi-export-YYYY-MM-DD` using the date in Israel. It includes `README.md`,
 `CLAUDE.md`, `AGENTS.md` and `export-errors.json`. The README lists the sections the run left out.
@@ -130,12 +133,17 @@ each such option in an `npm_config_<name>` variable) and refuses the command lin
 any other refused one.
 
 The other terminal scripts (`npm run live`, `npm run drift`, `npm run endpoints`, `scripts/discover-login.mjs`) read their options the same
-way: each has `--help` with its exit statuses, and an option it does not know or a value it cannot use (a step,
+way: each has `--help`, which leads with examples and lists its exit statuses, and `--version`, and an option it does not know or a value it cannot use (a step,
 a schedule, a folder) is refused with exit status 2 before it signs in (64 for the drift check, whose 2 already means
 it could not check). Errors go to stderr and start with `Error:`. The endpoint scan exits 3 when a request
 `endpoints.json` maps is no longer in the site's code, or is made with another method. Ctrl-C or SIGTERM stops them
-at once with 130 or 143, and closes the browser they opened unless `--keep` asked to leave it, and the `rea`
-processes the endpoint scan started. The scheduled drift check's updater passes a signal on to the check it runs.
+at once with 130 or 143, and closes the browser they opened unless `--keep` (or `--keep-browser`) asked to leave it,
+and the `rea` processes the endpoint scan started.
+Each writes what it is for to stdout and its progress, warnings and errors to stderr: the drift check's report, the
+endpoint scan's list (or with `--json -` its JSON, the list then going to stderr), the live run's report and
+discover-login's request shapes. The sign-in's own messages go to stderr in all of them. `-q` leaves the progress out
+of the export, the drift check and the endpoint scan, and `--timeout SECONDS` sets the export's and the drift check's
+wait for one answer. The scheduled drift check's updater passes a signal on to the check it runs.
 A prompt that needs someone at the terminal (live's "press Enter" when the development build is not loaded) stops
 with what to do instead of waiting, when there is no terminal.
 

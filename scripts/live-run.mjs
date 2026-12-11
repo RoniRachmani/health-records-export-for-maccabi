@@ -31,7 +31,15 @@ const HELP = `Usage: npm run live -- [options]
 
 A live test run on your own Maccabi Online account, through the development
 build in a real browser. It signs in from 1Password if the session has ended,
-never orders the medical file, and stops before the ZIP.
+never orders the medical file, and stops before the ZIP. A new sign-in ends
+your other Maccabi Online sessions. The report goes to stdout; sign-in
+messages, prompts and errors go to stderr.
+
+Examples
+  npm run live
+  npm run live -- --shapes
+  npm run live -- --pretend-late
+  npm run live -- --export --keep
 
 Runs
   (no option)          Collect everything except the medical-file order, stop
@@ -67,17 +75,11 @@ Order-step tests (not with --export)
                        '{"order":{...},"agoMinutes":61}', and put the stored one
                        back at the end.
 
-Browser
-  --keep               Leave the browser open at the end.
+Browser and help
+  --keep-browser, --keep
+                       Leave the browser open at the end.
   -h, --help           Show this help, then exit.
-
-Examples
-  npm run live
-  npm run live -- --shapes
-  npm run live -- --pretend-late
-  npm run live -- --export --keep
-
-The report goes to stdout, errors to stderr.
+  --version            Print the version, then exit.
 
 Exit status
   0    The run ended as asked.
@@ -87,7 +89,7 @@ Exit status
 `;
 
 const flags = commandLine(process.argv.slice(2), {
-  keep: { type: 'boolean' }, 'root-files': { type: 'boolean' }, names: { type: 'boolean' }, export: { type: 'boolean' },
+  keep: { type: 'boolean' }, 'keep-browser': { type: 'boolean' }, 'root-files': { type: 'boolean' }, names: { type: 'boolean' }, export: { type: 'boolean' },
   reorder: { type: 'boolean' }, shapes: { type: 'boolean' }, 'pretend-late': { type: 'boolean' }, 'no-send': { type: 'boolean' },
   dates: { type: 'boolean' }, 'last-order': { type: 'string' }, screenshots: { type: 'boolean' },
 }, { help: HELP, command: 'npm run live --' }, (v) => {
@@ -110,7 +112,7 @@ const flags = commandLine(process.argv.slice(2), {
 
 exitOnSignal();
 
-const KEEP = Boolean(flags.v.keep);
+const KEEP = Boolean(flags.v.keep || flags.v['keep-browser']);
 const ROOT_FILES = Boolean(flags.v['root-files']);
 const NAMES = Boolean(flags.v.names);
 const EXPORT = Boolean(flags.v.export);
@@ -201,7 +203,7 @@ async function shoot(page, label) {
     shotCount++;
   } catch (e) {
     shotsFailed = true;
-    console.log('Screenshots stopped: ' + e.message);
+    console.error('Screenshots stopped: ' + e.message);
   }
 }
 
@@ -391,7 +393,7 @@ async function runAndReport(page) {
     const reorder = await ask(page, { type: 'dev:reorder', on: REORDER });
     if (reorder?.on !== REORDER) throw new Error('The extension did not confirm dev:reorder.');
     if (REORDER) console.log("dev:reorder is on: the export orders even if today's medical file is already ready.");
-    console.log('Press Start in the extension\'s popup on the Maccabi tab. This is a real export: it orders the medical '
+    console.error('Press Start in the extension\'s popup on the Maccabi tab. This is a real export: it orders the medical '
       + 'file (Maccabi sends an SMS) and downloads the ZIP. Waiting up to 10 minutes for it to start.');
     const until = Date.now() + 10 * 60_000;
     while (!(await page.dev({ type: 'dev:state' }))?.run) {
@@ -440,7 +442,7 @@ async function runAndReport(page) {
     if (line !== last) console.log(line);
     if (line.split(' ', 2).join(' ') !== last.split(' ', 2).join(' ')) await shoot(page, run.status + '-' + run.nextStep);
     last = line;
-    if (run.status === 'paused_hidden') console.log('Bring the Maccabi tab to the front of the browser window.');
+    if (run.status === 'paused_hidden') console.error('Bring the Maccabi tab to the front of the browser window.');
     // Save now, once the popup offers it: after the wait's first check found the file not ready.
     if (PRETEND_LATE && !pressed && s.saveNowOffered) {
       await shoot(page, 'save-now-offered');
