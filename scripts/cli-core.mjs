@@ -1,6 +1,6 @@
 // The TypeScript sources, bundled for Node into dist-cli/ by Vite: src/cli/index.ts re-exports what the terminal
 // scripts use (npm run export, npm run drift). Shared so both run the same bundle. loadFakeSite bundles the test
-// suite's fake Maccabi beside it, for an export of made-up records (HREM_FAKE_SITE=1 npm run export).
+// suite's fake Maccabi beside it, with a real-sized made-up member (test/demoMember.ts), for an export of made-up records (HREM_FAKE_SITE=1 npm run export).
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
@@ -32,7 +32,7 @@ export function loadCore() {
   return bundle('src/cli/index.ts', 'core.mjs', true);
 }
 
-/** test/fakes.ts: fakeMaccabi, fakeTransport and fakeSession, the made-up member every test runs against. After loadCore, which empties dist-cli/. */
+/** test/demoMember.ts: demoMaccabi (fakeMaccabi, the tests' fake site, with real-sized lists), fakeTransport and fakeSession. After loadCore, which empties dist-cli/. */
 export function loadFakeSite() {
-  return bundle('test/fakes.ts', 'fakes.mjs', false);
+  return bundle('test/demoMember.ts', 'fakes.mjs', false);
 }

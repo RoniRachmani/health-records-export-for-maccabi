@@ -26,8 +26,8 @@
 // files it already has, which is the same thing for an export that takes minutes), and build the ZIP (a
 // folder is what the assistants open anyway; zip it yourself if you want one).
 //
-// HREM_FAKE_SITE=1 runs it against the test suite's fake Maccabi (fakeMaccabi in test/fakes.ts) instead: no
-// sign-in and no network, made-up records written by the real collector, paced as a real run. It is for showing
+// HREM_FAKE_SITE=1 runs it against the test suite's fake Maccabi (fakeMaccabi in test/fakes.ts, with the
+// real-sized lists of test/demoMember.ts) instead: a pretend sign-in and no network, made-up records written by the real collector, paced as a real run. It is for showing
 // the export (docs/cli.md's recording), and for trying a change to this script without signing in.
 //
 // Nothing here prints a credential or a record: what it reports is step names, counts and problem lines,
@@ -246,13 +246,16 @@ async function nodeDriver(core) {
 /** HREM_FAKE_SITE=1: the test suite's made-up member and site, answered in-process. */
 const FAKE_SITE = process.env.HREM_FAKE_SITE === '1';
 
-/** The fake site as the run's driver: signed in from the start, and no page to change. */
+/** The fake site as the run's driver: a pretend sign-in that says so, and no page to change. */
 async function fakeDriver() {
   const fakes = await loadFakeSite();
+  progress('Signing in to the fake Maccabi Online…');
+  await sleep(1000);
   const session = fakes.fakeSession();
+  progress('Signed in as the made-up member.');
   return {
     session,
-    transport: fakes.fakeTransport(fakes.fakeMaccabi().routes),
+    transport: fakes.fakeTransport(fakes.demoMaccabi().routes),
     primeLegacy: async () => {},
     backToPortal: async () => session,
   };
