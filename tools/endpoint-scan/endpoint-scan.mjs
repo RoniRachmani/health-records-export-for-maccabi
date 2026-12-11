@@ -261,6 +261,19 @@ Files
 Browser
   --keep               Leave the browser open at the end.
   -h, --help           Show this help, then exit.
+
+Examples
+  npm run endpoints
+  npm run endpoints -- --save ~/maccabi-scripts
+  npm run endpoints -- --from ~/maccabi-scripts --rea --out scan.json
+
+Exit status
+  0    Every request endpoints.json maps is still in the code.
+  1    The scan failed (the sign-in, the browser or a file).
+  2    The command line was refused. Nothing ran.
+  3    A request endpoints.json maps is no longer in the code, or is made
+       with another method.
+  130  Stopped with Ctrl-C (143 for SIGTERM).
 `;
 
 async function main() {
@@ -272,6 +285,11 @@ async function main() {
     if (v.jobs !== undefined && !/^[1-9]\d*$/.test(String(v.jobs))) throw new UsageError('--jobs takes a whole number of 1 or more, such as --jobs 2.');
     if (v.from && v['legacy-pages']) throw new UsageError('--legacy-pages opens pages in the browser; --from has none.');
     if (v.from && v.save) throw new UsageError('--from reads a folder --save kept; it has nothing to save.');
+    // What an earlier save left would be read as this run's: a file the site has since dropped, or renamed.
+    const save = v.save === undefined ? undefined : resolve(String(v.save));
+    if (save && (save + sep).startsWith(resolve(root) + sep)) throw new UsageError('--save takes a folder outside the repository: the site\'s scripts are not ours to commit.');
+    if (save && existsSync(save) && readdirSync(save).length) throw new UsageError(`--save takes a new or empty folder: ${save} has files in it.`);
+    if (v.from && !existsSync(resolve(String(v.from)))) throw new UsageError(`--from takes the folder a --save kept: ${resolve(String(v.from))} does not exist.`);
     return v;
   });
   exitOnSignal();
@@ -283,9 +301,6 @@ async function main() {
   const SAVE = /** @type {string | undefined} */ (values.save);
   const FROM = /** @type {string | undefined} */ (values.from);
   const JOBS = Number(values.jobs ?? 3);
-  // What an earlier save left would be read as this run's: a file the site has since dropped, or renamed.
-  if (SAVE && (resolve(SAVE) + sep).startsWith(resolve(root) + sep)) throw new Error('--save takes a folder outside the repository: the site\'s scripts are not ours to commit.');
-  if (SAVE && existsSync(resolve(SAVE)) && readdirSync(resolve(SAVE)).length) throw new Error(`--save takes a new or empty folder: ${resolve(SAVE)} has files in it.`);
 
   const map = (name) => JSON.parse(readFileSync(join(root, 'docs/endpoints', name), 'utf8'));
   const known = knownFrom(map('endpoints.json'));
@@ -413,10 +428,13 @@ async function main() {
   }
   if (!FROM && !SAVE) rmSync(dir, { recursive: true, force: true });
   else if (SAVE) console.log(`Kept the scripts in ${dir} (site code, not records; still, keep it out of the repository). Run again on them with --from.`);
-  if (!KEEP) process.exit(0);
+  // The scan's finding that matters to the collector: a request it sends that the site's code has dropped or changed.
+  const changed = mapped['endpoints.json'].filter((r) => (r.status === 'absent' && !r.expected) || r.status === 'method').length;
+  process.exitCode = changed ? 3 : 0;
+  if (!KEEP) process.exit();
 }
 
 main().catch((e) => {
-  console.error(e.message || e);
+  console.error('Error: ' + (e?.message || e));
   process.exit(1);
 });

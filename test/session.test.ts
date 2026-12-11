@@ -11,7 +11,7 @@ import { Collector, newCtx, runStep, type HttpRequest, type HttpResponse } from 
 import * as core from '../src/cli/index';
 import { folderSink } from '../scripts/headless-lib.mjs';
 import { choosePhone, CookieJar, MaccabiSession, SignInError } from '../scripts/maccabi-session.mjs';
-import { redactor, spellings } from '../scripts/redact.mjs';
+import { queryShape, redactor, spellings } from '../scripts/redact.mjs';
 import { fakeMaccabi, htmlParser, MID } from './fakes';
 
 const LOGIN_ORIGIN = core.LOGIN_ORIGIN;
@@ -382,6 +382,12 @@ describe('which phone the SMS goes to', () => {
 });
 
 describe('redaction (scripts/redact.mjs, what discover-login prints through)', () => {
+  it('prints a query\'s names and the kind of each value, never the value', () => {
+    expect(queryShape('?_=1765417800123')).toBe('?_=<number>');
+    expect(queryShape('?id=0-123456789&lang=he&empty=')).toBe('?id=<text>&lang=<text>&empty=');
+    expect(queryShape('')).toBe('');
+  });
+
   it('knows every spelling a secret has on the wire, and none for an empty one', () => {
     expect(spellings('ab"cd\\12 x')).toEqual(expect.arrayContaining(['ab"cd\\12 x', 'ab\\"cd\\\\12 x', 'ab%22cd%5C12%20x', 'ab%22cd%5C12+x']));
     expect(spellings('')).toEqual([]);

@@ -11,8 +11,8 @@ import { execFileSync, spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { delimiter, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { commandLine } from './cli-args.mjs';
-import { whenDue, withoutDue } from './drift-due.mjs';
+import { commandLine, UsageError } from './cli-args.mjs';
+import { parseDue, whenDue, withoutDue } from './drift-due.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const args = process.argv.slice(2);
@@ -26,9 +26,22 @@ npm run drift -- --install --repo DIR --update.
   --notify             Show a macOS notification with the outcome.
   --due DAY@HH:MM      Run only when no check has begun since that time.
   -h, --help           Show this help, then exit.
+
+Exit status
+  The check's own (npm run drift -- --help), and also:
+  0    No check was due, so nothing ran.
+  2    The checkout could not be updated, or the check could not start.
+  64   The command line was refused. Nothing ran.
 `;
 commandLine(args, { notify: { type: 'boolean' }, due: { type: 'string' } },
-  { help: HELP, command: 'node scripts/drift-update.mjs', exit: 64 }, (v) => v);
+  { help: HELP, command: 'node scripts/drift-update.mjs', exit: 64 }, (v) => {
+    try {
+      if (v.due !== undefined) parseDue(String(v.due));
+    } catch (e) {
+      throw new UsageError(/** @type {Error} */ (e).message);
+    }
+    return v;
+  });
 
 // Started at login as well as weekly (drift-due.mjs): nothing to do, and nothing fetched, unless a check is due.
 const due = whenDue(args, root);
@@ -62,7 +75,7 @@ function update() {
 try {
   update();
 } catch (e) {
-  console.error('Could not update the checkout: ' + (e instanceof Error ? e.message : String(e)));
+  console.error('Error: Could not update the checkout: ' + (e instanceof Error ? e.message : String(e)));
   if (args.includes('--notify')) {
     try {
       execFileSync('osascript', ['-e', 'display notification "Could not update its checkout. See .cache/drift/launchd.log" with title "Maccabi drift check"'], { timeout: 10_000 });
@@ -75,7 +88,7 @@ try {
 const check = spawn(process.execPath, [join(root, 'scripts', 'drift-check.mjs'), ...withoutDue(args)], { stdio: 'inherit' });
 for (const signal of /** @type {const} */ (['SIGINT', 'SIGTERM'])) process.on(signal, () => check.kill(signal));
 check.on('error', (e) => {
-  console.error('Could not start the drift check: ' + e.message);
+  console.error('Error: Could not start the drift check: ' + e.message);
   process.exit(2);
 });
 check.on('exit', (code, signal) => process.exit(code ?? (signal === 'SIGTERM' ? 143 : signal === 'SIGINT' ? 130 : 2)));

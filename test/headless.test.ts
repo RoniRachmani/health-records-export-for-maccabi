@@ -13,8 +13,8 @@ import { EXPORT_ERRORS, INSTRUCTION_POINTERS } from '../src/extension/shared/rea
 import { FILE_LAYOUT } from '../src/extension/shared/state';
 import { TAB_FETCH_TIMEOUT_MS } from '../src/extension/background/tab';
 import { folderSink, keepAlive, pageTransport, refreshFolder, sessionOf, SINK_STATE } from '../scripts/headless-lib.mjs';
-import { exportOptions, HELP, phoneLabel, STEP_NAMES } from '../scripts/headless-console.mjs';
-import { closest, distance, readArgs } from '../scripts/cli-args.mjs';
+import { EXPORT_ARGS, exportOptions, HELP, phoneLabel, STEP_NAMES, terminalChecks } from '../scripts/headless-console.mjs';
+import { closest, distance, npmTook, readArgs } from '../scripts/cli-args.mjs';
 import { fakeMaccabi, htmlParser, MID } from './fakes';
 
 /** A page whose evaluate runs the expression as the browser would, with fetch and XMLHttpRequest answered by routes. */
@@ -114,6 +114,65 @@ describe('headless export', () => {
       commandLine(['--nope'], {}, { help: '', command: 'drift --', exit: 64 }, (v) => v);`], { encoding: 'utf8' });
     expect(refused.status).toBe(64);
     expect(refused.stderr).toContain('Unknown option --nope.');
+    const swallowed = spawnSync(process.execPath, ['--input-type=module', '-e', `import { commandLine } from ${JSON.stringify(args)};
+      commandLine([], { all: { type: 'boolean' } }, { help: '', command: 'npm run export --' }, (v) => v);`],
+    { encoding: 'utf8', env: { ...process.env, npm_lifecycle_event: 'export', npm_config_user_agent: 'npm/11.19.0', npm_config_all: 'true' } });
+    expect(swallowed.status).toBe(2);
+    expect(swallowed.stderr).toContain('npm took --all as its own setting');
+    expect(swallowed.stderr).toContain('npm run export -- OPTIONS');
+  });
+
+  it('refuses --sms with no terminal to type the code in, before anything is sent', () => {
+    const sms = exportOptions(['--no-browser', '--sms']);
+    expect(terminalChecks(sms, true)).toBe(sms);
+    expect(() => terminalChecks(sms, false)).toThrow('No code was sent.');
+    expect(terminalChecks(exportOptions(['--no-browser']), false).sms).toBe(false);
+  });
+
+  it('reads 1Password without blocking, says so first, and leaves no op behind when it exits', async () => {
+    const { spawnSync } = await import('node:child_process');
+    const bin = mkdtempSync(join(tmpdir(), 'fake-op-'));
+    // A stand-in op: `read` prints the reference's last part; a reference to "slow" waits, as op does on a locked app.
+    writeFileSync(join(bin, 'op'), `#!/bin/sh\necho $$ > "${bin}/pid"\ncase "$3" in *slow*) sleep 30;; *refused*) echo "[ERROR] 2026/12/11 03:50:00 authorization prompt dismissed, please try again" >&2; exit 1;; esac\nprintf %s "\${3##*/}"\n`, { mode: 0o755 });
+    const browser = new URL('../scripts/maccabi-browser.mjs', import.meta.url).href;
+    const run = (user: string, then: string) => spawnSync(process.execPath, ['--input-type=module', '-e',
+      `import { credentials } from ${JSON.stringify(browser)}; ${then}`], {
+      encoding: 'utf8', timeout: 10_000,
+      env: { ...process.env, PATH: bin + ':' + process.env.PATH, MACCABI_USERNAME: user, MACCABI_PASSWORD: 'op://v/i/secret' },
+    });
+    try {
+      const read = run('op://v/i/someone', 'process.stdout.write(JSON.stringify(await credentials()));');
+      expect(JSON.parse(read.stdout)).toEqual({ username: 'someone', password: 'secret' });
+      expect(read.stderr).toBe('Reading the Maccabi sign-in from 1Password. If 1Password asks, allow it there.\n');
+      // A refusal says op's own reason, without its log prefix.
+      const refused = run('op://v/i/refused', 'await credentials().catch((e) => process.stdout.write(e.message));');
+      expect(refused.stdout).toMatch(/^1Password could not read MACCABI_USERNAME\. 1Password said: authorization prompt dismissed, please try again\. Unlock/);
+      // Exiting while op waits (as a signal handler does) ends op too.
+      const left = run('op://v/i/slow', 'credentials(); setTimeout(() => process.exit(0), 500);');
+      expect(left.status).toBe(0);
+      const pid = Number(readFileSync(join(bin, 'pid'), 'utf8'));
+      await new Promise((done) => setTimeout(done, 200));
+      expect(() => process.kill(pid, 0)).toThrow();
+    } finally {
+      rmSync(bin, { recursive: true, force: true });
+    }
+  });
+
+  it('names the options npm took for itself when they came without --', () => {
+    // As npm 11 sets them (measured): `npm run export --all --no-browser --out /tmp/x --phone=2`.
+    const npm = { npm_lifecycle_event: 'export', npm_config_user_agent: 'npm/11.19.0 node/v24.21.0 darwin arm64' };
+    expect(npmTook(EXPORT_ARGS, { ...npm, npm_config_all: 'true', npm_config_browser: '', npm_config_out: 'true', npm_config_phone: '2' }))
+      .toEqual(['--all', '--out …', '--no-browser', '--phone=2']);
+    // `--no-browser --sms`: npm reads --sms as the browser setting's value.
+    expect(npmTook(EXPORT_ARGS, { ...npm, npm_config_browser: 'true' })).toEqual(['--no-browser']);
+    // `--sms` alone is npm's abbreviation of --message; `--rea` of --read-only.
+    expect(npmTook(EXPORT_ARGS, { ...npm, npm_config_message: '' })).toEqual(['--sms']);
+    expect(npmTook({ rea: { type: 'boolean' } }, { ...npm, npm_config_read_only: 'true' })).toEqual(['--rea']);
+    expect(npmTook(EXPORT_ARGS, { ...npm, npm_config_message: '%s', npm_config_keep: '' })).toEqual([]);
+    // With the --, or not started by npm, there is nothing of the script's in npm's settings.
+    expect(npmTook(EXPORT_ARGS, npm)).toEqual([]);
+    expect(npmTook(EXPORT_ARGS, { npm_config_all: 'true' })).toEqual([]);
+    expect(npmTook(EXPORT_ARGS, { ...npm, npm_config_user_agent: 'yarn/4.0.0', npm_config_all: 'true' })).toEqual([]);
   });
 
   it('knows the collector\'s steps before bundling it, and lists them in its help', () => {

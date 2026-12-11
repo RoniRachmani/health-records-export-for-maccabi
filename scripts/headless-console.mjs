@@ -46,7 +46,8 @@ Browser and sign-in
   --keep-browser, --keep  Leave the browser open after the run.
   --no-browser            Run without a browser. Signs in with the password
                           unless --sms is given.
-  --sms                   Sign in with a six-digit code. Requires --no-browser.
+  --sms                   Sign in with a six-digit code typed in the terminal.
+                          Requires --no-browser and a terminal on stdin.
   --phone N               Use entry N from the phone list, starting at 1.
                           Requires --sms.
 
@@ -131,6 +132,20 @@ export function exportChecks(raw) {
 
 /** The export's options from its command line, or a UsageError. @param {string[]} args */
 export const exportOptions = (args) => exportChecks(readArgs(args, EXPORT_ARGS));
+
+/**
+ * The rule the terminal itself decides: --sms reads the code from the terminal, so with no terminal on stdin (a
+ * pipe, a schedule, </dev/null) it is refused before the sign-in, when no code has been sent yet. The code exists
+ * only once Maccabi sends it, so there is nothing a pipe could have held.
+ * @template {{ sms: boolean }} T @param {T} options @param {boolean} stdinIsTerminal
+ */
+export function terminalChecks(options, stdinIsTerminal) {
+  if (options.sms && !stdinIsTerminal) {
+    throw new UsageError('--sms asks for the code in the terminal, and input is not a terminal. No code was sent. '
+      + 'Run it in a terminal, or sign in with the password.');
+  }
+  return options;
+}
 
 /** @param {string} number */
 export function phoneLabel(number) {

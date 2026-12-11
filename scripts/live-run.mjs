@@ -70,6 +70,20 @@ Order-step tests (not with --export)
 Browser
   --keep               Leave the browser open at the end.
   -h, --help           Show this help, then exit.
+
+Examples
+  npm run live
+  npm run live -- --shapes
+  npm run live -- --pretend-late
+  npm run live -- --export --keep
+
+The report goes to stdout, errors to stderr.
+
+Exit status
+  0    The run ended as asked.
+  1    It did not (a step failed, or LAST_ORDER was not put back).
+  2    The command line was refused. Nothing ran.
+  130  Stopped with Ctrl-C (143 for SIGTERM).
 `;
 
 const flags = commandLine(process.argv.slice(2), {
@@ -194,11 +208,14 @@ async function shoot(page, label) {
 
 async function ensureExtension(page) {
   while (!(await page.dev({ type: 'dev:state' }))) {
-    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    const load = 'In the browser window, open the extensions page, turn on developer mode, choose "Load unpacked" and pick\n  '
+      + EXTENSION + '\n(the profile remembers it)';
+    // With no terminal to press Enter in, waiting would never end: say what to do and stop, for a rerun to pick up.
+    if (!process.stdin.isTTY) throw new Error(`The development build is not loaded in the browser profile. ${load}, then rerun.`);
+    // The prompt goes to stderr with the other messages, so stdout stays the run's report.
+    const rl = createInterface({ input: process.stdin, output: process.stderr });
     try {
-      await rl.question('The development build is not answering on this page. In the browser window, open the '
-        + 'extensions page, turn on developer mode, choose "Load unpacked" and pick\n  ' + EXTENSION
-        + '\n(the profile remembers it), then press Enter here. ');
+      await rl.question(`The development build is not answering on this page. ${load}, then press Enter here. `);
     } catch (e) {
       // The prompt takes Ctrl-C itself (the terminal sends no signal while it reads), and gives it up as an abort.
       if (/** @type {NodeJS.ErrnoException} */ (e).code !== 'ABORT_ERR') throw e;
@@ -508,7 +525,7 @@ async function runAndReport(page) {
 main().then(
   () => process.exit(),
   (e) => {
-    console.error(e.message);
+    console.error('Error: ' + (e?.message || e));
     process.exit(1);
   },
 );

@@ -33,9 +33,10 @@
 import { mkdirSync, readFileSync, writeSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { commandLine } from './cli-args.mjs';
-import { EXIT, EXPORT_ARGS, ExportMessage, exportChecks, HELP, phoneLabel, readSmsCode } from './headless-console.mjs';
+import { EXIT, EXPORT_ARGS, ExportMessage, exportChecks, HELP, phoneLabel, readSmsCode, terminalChecks } from './headless-console.mjs';
 
-const options = commandLine(process.argv.slice(2), EXPORT_ARGS, { help: HELP, command: 'npm run export --' }, exportChecks);
+const options = commandLine(process.argv.slice(2), EXPORT_ARGS, { help: HELP, command: 'npm run export --' },
+  (values) => terminalChecks(exportChecks(values), Boolean(process.stdin.isTTY)));
 
 /** Progress and messages, for the person at the terminal: stderr, so stdout is the folder's path alone. */
 const say = (/** @type {string} */ line) => writeSync(2, line + '\n');
@@ -151,12 +152,12 @@ async function browserDriver(core) {
 async function nodeDriver(core) {
   const m = new MaccabiSession({ core, sleep });
   if (!options.sms) {
-    const creds = credentials();
+    const creds = await credentials();
     await m.beginSignIn(creds.username);
     await m.finishSignInWithPassword(creds.password);
     say('Signed in with the password.');
   } else {
-    const phones = await m.beginSignIn(idNumber());
+    const phones = await m.beginSignIn(await idNumber());
     /** @type {number | null} */
     let index = null;
     try {
@@ -278,8 +279,11 @@ async function main() {
     // Whatever stopped the run (an ended session, a 429, a page that would not open) is a problem of the step
     // it stopped in, so the folder's README and export-errors.json say the step failed, and the files it did
     // collect are kept and described. The steps after it never ran: the README says they were not collected.
-    say('Error: ' + failureMessage(e));
-    debugDetail(e);
+    // A stop asked for with Ctrl-C is no error, and onSignal has already said what happens next.
+    if (!e?.cancelled) {
+      say('Error: ' + failureMessage(e));
+      debugDetail(e);
+    }
     if (current && !ran.includes(current)) ran.push(current);
     sink.setStep(current);
     await c.problem(current || 'run', e?.cancelled ? 'interrupted from the terminal' : e.message);

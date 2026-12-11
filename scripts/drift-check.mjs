@@ -27,7 +27,8 @@ import { join, resolve } from 'node:path';
 import { closest, commandLine, exitOnSignal, UsageError } from './cli-args.mjs';
 import { loadCore } from './cli-core.mjs';
 import { LABEL, countingTransport, driftReport, featureFlags, launchAgent, memorySink, missingFields, pageScripts, problemKey, readScripts, runSteps, safeToWrite, scanFindings, sessionGet, withoutUnsafeLines } from './drift-lib.mjs';
-import { whenDue } from './drift-due.mjs';
+import { parseDue, parseSchedule, whenDue } from './drift-due.mjs';
+import { STEP_NAMES } from './headless-console.mjs';
 import { credentials } from './maccabi-browser.mjs';
 import { MaccabiSession } from './maccabi-session.mjs';
 import { root, sleep } from './stage.mjs';
@@ -59,6 +60,12 @@ Running it on a schedule (launchd)
 
   -h, --help           Show this help, then exit.
 
+Examples
+  npm run drift
+  npm run drift -- --steps visits,referrals --no-scan
+  npm run drift -- --install --day tue --time 03:30
+  npm run drift -- --uninstall
+
 Exit status
   0    Nothing differs.
   1    Something differs.
@@ -81,6 +88,22 @@ const values = commandLine(process.argv.slice(2), {
   }
   if (v.install && (v.day === undefined || v.time === undefined)) {
     throw new UsageError('--install takes a day (or daily) and a time: --install --day tue --time 03:30');
+  }
+  try {
+    if (v.install) parseSchedule(String(v.day), String(v.time));
+    if (v.due !== undefined) parseDue(String(v.due));
+  } catch (e) {
+    throw new UsageError(/** @type {Error} */ (e).message);
+  }
+  if (v.repo !== undefined && !existsSync(join(resolve(String(v.repo)), 'package.json'))) {
+    throw new UsageError('--repo takes a checkout of this repository: ' + resolve(String(v.repo)) + ' has no package.json.');
+  }
+  const steps = v.steps === undefined ? undefined : String(v.steps).split(',').map((s) => s.trim());
+  if (steps?.some((s) => !s)) throw new UsageError('--steps requires comma-separated step names, for example visits,referrals.');
+  for (const s of steps ?? []) {
+    if (STEP_NAMES.includes(s)) continue;
+    const near = closest(s, STEP_NAMES);
+    throw new UsageError(`Unknown step ${JSON.stringify(s)}.` + (near ? ` Did you mean ${near}?` : ' Steps: ' + STEP_NAMES.join(', ') + '.'));
   }
   return v;
 });
@@ -191,7 +214,7 @@ async function check() {
 
   let creds;
   try {
-    creds = credentials();
+    creds = await credentials();
   } catch {
     r.signIn = 'could not read the credentials. If .env holds 1Password references, the app must be unlocked; `npm run env` writes the values into .env instead.';
     return finish();
@@ -303,7 +326,7 @@ if (flag('--install') || flag('--uninstall')) {
   try {
     schedule();
   } catch (e) {
-    console.error(e.message);
+    console.error('Error: ' + e.message);
     process.exit(1);
   }
 } else {
@@ -317,14 +340,14 @@ if (flag('--install') || flag('--uninstall')) {
     if (flag('--notify')) notify('Maccabi drift check', 'Stopped before it finished. See .cache/drift/launchd.log');
   });
   setTimeout(() => {
-    console.error('The drift check took longer than Maccabi\'s hour, and was stopped.');
+    console.error('Error: The drift check took longer than Maccabi\'s hour, and was stopped.');
     if (flag('--notify')) notify('Maccabi drift check', 'Could not check: it ran past the hour. See .cache/drift/launchd.log');
     process.exit(2);
   }, WATCHDOG_MS).unref();
   check().then(
     (code) => process.exit(code),
     (e) => {
-      console.error(e.message);
+      console.error('Error: ' + e.message);
       if (flag('--notify')) notify('Maccabi drift check', 'Could not check. See .cache/drift/launchd.log');
       process.exit(2);
     },

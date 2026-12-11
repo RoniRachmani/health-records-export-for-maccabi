@@ -200,7 +200,8 @@ files collected per folder and the time and requests of each step and part (the 
 
 `npm run live -- --help` lists the same. An option it does not know, a mistyped one included, or one that does not
 go with the others is refused with exit status 2 before the browser opens, so a typo never runs a different mode.
-Ctrl-C or SIGTERM ends it with 130 or 143 and closes the browser it opened, unless `--keep`.
+Ctrl-C or SIGTERM ends it with 130 or 143 and closes the browser it opened, unless `--keep`. The options go after
+`--` (`npm run live -- --shapes`); typed without it, npm keeps them for itself, and the script refuses to run.
 The drift check and the endpoint scan read their options the same way (`scripts/cli-args.mjs`), as the export does.
 
 ### 1Password setup

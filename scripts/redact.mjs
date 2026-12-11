@@ -107,3 +107,15 @@ export function shape(v, depth = 0) {
   if (typeof v === 'string') return 'string' + (v.length > 24 ? '(' + v.length + ')' : v === '' ? '(empty)' : '');
   return typeof v;
 }
+
+/**
+ * A query string with each value replaced by its kind (`?_=<number>&id=<text>`), as the answers' values are: a
+ * cache-buster or an id in it is a value like any other. The names stay, since they are the request's shape.
+ * @param {string} search
+ */
+export function queryShape(search) {
+  const params = [...new URLSearchParams(search)];
+  if (!params.length) return '';
+  const kind = (/** @type {string} */ v) => (v === '' ? '' : /^\d+$/.test(v) ? '<number>' : '<text>');
+  return '?' + params.map(([k, v]) => `${k}=${kind(v)}`).join('&');
+}

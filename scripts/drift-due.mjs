@@ -54,10 +54,9 @@ export const lastRunFile = (root) => join(root, '.cache', 'drift', 'last-run.jso
  * @returns {{ run: true } | { run: false; why: string }}
  */
 export function whenDue(args, root, now = new Date()) {
-  const i = args.indexOf('--due');
-  if (i < 0) return { run: true };
-  const [day, time] = (args[i + 1] || '').split('@');
-  const slot = lastSlot(now, parseSchedule(day || '', time || ''));
+  const due = dueValue(args);
+  if (due === undefined) return { run: true };
+  const slot = lastSlot(now, parseDue(due));
   const file = lastRunFile(root);
   /** @type {Date | null} */
   let began = null;
@@ -71,8 +70,26 @@ export function whenDue(args, root, now = new Date()) {
   return { run: true };
 }
 
+/** `--due`'s value, given as `--due tue@03:30` or `--due=tue@03:30`, or undefined. @param {string[]} args */
+function dueValue(args) {
+  const i = args.findIndex((a) => a === '--due' || a.startsWith('--due='));
+  if (i < 0) return undefined;
+  return args[i] === '--due' ? args[i + 1] ?? '' : args[i].slice('--due='.length);
+}
+
+/** A `--due` value's schedule, `tue@03:30` or `daily@03:30`, or an error that says what it takes. @param {string} value */
+export function parseDue(value) {
+  const [day, time] = value.split('@');
+  try {
+    return parseSchedule(day || '', time || '');
+  } catch {
+    throw new Error('--due takes a day and a time, such as --due tue@03:30 or --due daily@03:30.');
+  }
+}
+
 /** The arguments without `--due` and its value, for the process an entry hands the run to. @param {string[]} args */
 export function withoutDue(args) {
-  const i = args.indexOf('--due');
-  return i < 0 ? args : [...args.slice(0, i), ...args.slice(i + 2)];
+  const i = args.findIndex((a) => a === '--due' || a.startsWith('--due='));
+  if (i < 0) return args;
+  return [...args.slice(0, i), ...args.slice(i + (args[i] === '--due' ? 2 : 1))];
 }

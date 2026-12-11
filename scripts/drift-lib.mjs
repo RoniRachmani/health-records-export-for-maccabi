@@ -475,7 +475,8 @@ export function driftReport(r) {
   }
   out.push('', '## The endpoint scan', '');
   if (scan) {
-    out.push(`Read ${scan.read} script files` + (Object.keys(scan.failed).length ? `; ${Object.entries(scan.failed).map(([w, n]) => `${n} ${w}`).join(', ')} would not load` : '')
+    out.push(`Read ${scan.read} script files` + (Object.keys(scan.failed).length
+      ? `; ${Object.values(scan.failed).reduce((a, n) => a + n, 0)} would not load (${Object.entries(scan.failed).map(([w, n]) => `${n} ${w}`).join(', ')})` : '')
       + (scan.capped ? '; stopped at the limit' : '') + '.');
     out.push(`endpoints.json maps ${scan.mapped} requests: ${scan.found} are in the code, ${scan.absent.length} are newly absent, ${scan.method.length} called another way.`);
     if (scan.newCalls.length) {

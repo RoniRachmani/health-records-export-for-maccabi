@@ -11,7 +11,7 @@ import * as core from '../src/cli/index';
 import {
   countingTransport, driftReport, featureFlags, flagChanges, launchAgent, memorySink, missingFields, ours, pageScripts, problemKey, readScripts, runSteps, safeToWrite, scanFindings, sessionGet, withoutUnsafeLines,
 } from '../scripts/drift-lib.mjs';
-import { lastRunFile, lastSlot, parseSchedule, whenDue, withoutDue } from '../scripts/drift-due.mjs';
+import { lastRunFile, lastSlot, parseDue, parseSchedule, whenDue, withoutDue } from '../scripts/drift-due.mjs';
 import { fakeMaccabi, fakeTransport, makeCollector, MID } from './fakes';
 
 const known = JSON.parse(readFileSync('docs/endpoints/shapes.json', 'utf8'));
@@ -294,6 +294,11 @@ describe('when a check is due', () => {
     expect(whenDue(['--notify'], root, at('2026-11-17T03:31:00')).run).toBe(true); // from the terminal: always
     expect(withoutDue(args)).toEqual(['--notify']);
     expect(() => whenDue(['--due', 'someday@03:30'], root)).toThrow(/day and a time/);
+    // The = form, which the command line also takes, is the same --due.
+    expect(whenDue(['--notify', '--due=tue@03:30'], root, at('2026-11-17T09:00:00')).run).toBe(false);
+    expect(withoutDue(['--due=tue@03:30', '--notify'])).toEqual(['--notify']);
+    expect(parseDue('daily@03:30')).toEqual({ weekday: null, hour: 3, minute: 30 });
+    expect(() => parseDue('tue')).toThrow('--due takes a day and a time');
     rmSync(root, { recursive: true, force: true });
   });
 });

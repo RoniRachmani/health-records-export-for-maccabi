@@ -88,8 +88,42 @@ function usageMessage(error, options) {
 }
 
 /**
+ * Options npm expands into one of its own settings instead of keeping their name (nopt's abbreviations), as
+ * `npm_config_<setting>=<value>`: `--sms` is taken for --message, `--rea` for --read-only.
+ */
+const NPM_EXPANDS = /** @type {Record<string, [string, string]>} */ ({ sms: ['message', ''], rea: ['read_only', 'true'] });
+
+/**
+ * The script's options that npm took as its own, because they were typed after `npm run <script>` without the `--`
+ * that hands them on: npm sets `npm_config_<name>` for each (`true`, the value given with `=`, or empty for a
+ * `--no-<name>`) and passes the script nothing, so `npm run export --all` would quietly run the default export.
+ * Only for a script npm started; a setting the user keeps in an .npmrc reads the same, and is named by its variable.
+ * @param {Options} options
+ * @param {NodeJS.ProcessEnv} env
+ * @returns {string[]} each as it was most likely typed, such as `--all`, `--no-browser` or `--steps=visits`
+ */
+export function npmTook(options, env) {
+  if (!env.npm_lifecycle_event || !env.npm_config_user_agent?.startsWith('npm/')) return [];
+  const took = [];
+  for (const [name, { type }] of Object.entries(options)) {
+    const negated = name.startsWith('no-');
+    const expands = NPM_EXPANDS[name];
+    const key = expands?.[0] ?? (negated ? name.slice(3) : name).replace(/-/g, '_');
+    const value = env['npm_config_' + key];
+    if (value === undefined) continue;
+    // A --no-<name> leaves <name> empty, or, when npm reads the next word as <name>'s value (`--no-browser --sms`),
+    // that word's: any value is the option. An empty <name> is a --no-<name> the script does not have.
+    if (expands ? value !== expands[1] : !negated && value === '') continue;
+    // A string option's value was split off as a stray word (npm takes the option as a switch): shown as `…`.
+    took.push(type === 'string' && !expands ? `--${name}` + (value === 'true' ? ' …' : '=' + value) : `--${name}`);
+  }
+  return took;
+}
+
+/**
  * Reads the command line for a script: prints `help` and exits 0 on -h or --help; otherwise returns what
- * `check` makes of the options, or prints the mistake and where the usage is, and exits 2.
+ * `check` makes of the options, or prints the mistake and where the usage is, and exits 2. Options npm took for
+ * itself (`npmTook`) are a mistake of the same kind, refused before anything else is read.
  * @template T
  * @param {string[]} args
  * @param {Options} options
@@ -104,6 +138,13 @@ export function commandLine(args, options, { help, command, exit = USAGE_EXIT },
     process.exit(0);
   }
   try {
+    const took = npmTook(options, process.env);
+    if (took.length) {
+      const script = process.env.npm_lifecycle_event;
+      // No command to copy: npm may also have eaten the word after an option, so only the user knows the whole line.
+      throw new UsageError(`npm took ${took.join(', ')} as its own setting${took.length > 1 ? 's' : ''}, so the script never saw `
+        + `${took.length > 1 ? 'them' : 'it'}. Put -- before the script's options and run it again: npm run ${script} -- OPTIONS`);
+    }
     return check(readArgs(args, options));
   } catch (error) {
     if (!(error instanceof UsageError)) throw error;

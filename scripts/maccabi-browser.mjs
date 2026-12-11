@@ -7,7 +7,7 @@
 // MACCABI_OP_ITEM names (default "Maccabi"), read only when a page asks for them and submitted once.
 //
 // Nothing here prints a credential: what the sign-in logs is which page it answered.
-import { execFileSync, spawn } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -38,41 +38,98 @@ const CHECK_OP = 'Unlock 1Password and check Settings > Developer > Integrate wi
 /** The message contains only setup instructions and field names. */
 export class MaccabiBrowserError extends Error {}
 
+const OP_SLOW = `1Password did not answer within ${OP_TIMEOUT_MS / 60_000} minutes. ${CHECK_OP}`;
+
+/** The op processes running now, ended if this one exits first (on a signal, say), so none is left asking. */
+const opRunning = new Set();
+process.on('exit', () => {
+  for (const child of opRunning) child.kill();
+});
+let opAnnounced = false;
+
+/**
+ * What op prints for `args`. Not execFileSync: op can wait minutes on 1Password (locked, or asking to let the CLI
+ * in), and a process blocked in a synchronous call takes no signal, so Ctrl-C and SIGTERM would wait with it. It
+ * says so on stderr before the first call, since that wait is on an app outside the terminal. Rejects with
+ * `code` ENOENT (no op), ETIMEDOUT, or op's exit status.
+ * @param {string[]} args
+ * @returns {Promise<string>}
+ */
+function op(args) {
+  if (!opAnnounced) {
+    opAnnounced = true;
+    process.stderr.write('Reading the Maccabi sign-in from 1Password. If 1Password asks, allow it there.\n');
+  }
+  return new Promise((resolve, reject) => {
+    const child = spawn('op', args, { stdio: ['inherit', 'pipe', 'pipe'] });
+    opRunning.add(child);
+    let out = '';
+    let err = '';
+    child.stdout.setEncoding('utf8').on('data', (d) => { out += d; });
+    child.stderr.setEncoding('utf8').on('data', (d) => { err += d; });
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(Object.assign(new Error('op timed out'), { code: 'ETIMEDOUT' }));
+    }, OP_TIMEOUT_MS);
+    const end = () => {
+      clearTimeout(timer);
+      opRunning.delete(child);
+    };
+    child.on('error', (e) => {
+      end();
+      reject(e);
+    });
+    child.on('close', (status) => {
+      end();
+      if (status === 0) resolve(out);
+      // op's own reason, its last line without the log prefix: names no secret, and says what 1Password wants.
+      else reject(Object.assign(new Error('op failed'), { code: status, said: opReason(err) }));
+    });
+  });
+}
+
+/** The last line op wrote to stderr, without its `[ERROR] 2026/12/11 03:50:00` prefix, or '' when it wrote none. @param {string} text */
+export function opReason(text) {
+  const last = text.trim().split('\n').pop()?.trim() ?? '';
+  return last.replace(/^\[ERROR\]\s*(\d{4}\/\d\d\/\d\d \d\d:\d\d:\d\d\s*)?/, '').slice(0, 200);
+}
+
+/** What op said, as a sentence to add to a message, or '' when it said nothing. @param {any} e */
+const opSaid = (e) => (e.said ? ` 1Password said: ${e.said.replace(/\.?$/, '.')}` : '');
+
 /** A secret reference's value; anything else is taken as the value itself (as `op run` passes it). */
-function resolve(name) {
+async function resolve(name) {
   const value = /** @type {string} */ (process.env[name]);
   if (!value.startsWith('op://')) return value;
   try {
-    return execFileSync('op', ['read', '--no-newline', value], { encoding: 'utf8', stdio: ['inherit', 'pipe', 'pipe'], timeout: OP_TIMEOUT_MS });
+    return await op(['read', '--no-newline', value]);
   } catch (e) {
     if (e.code === 'ENOENT') throw new MaccabiBrowserError(NO_OP);
-    throw new MaccabiBrowserError(`1Password could not read ${name}. ${CHECK_OP} Check the reference in .env.`);
+    if (e.code === 'ETIMEDOUT') throw new MaccabiBrowserError(OP_SLOW);
+    throw new MaccabiBrowserError(`1Password could not read ${name}.${opSaid(e)} ${CHECK_OP} Check the reference in .env.`);
   }
 }
 
 /** The 1Password item's fields (username, password), read with op. */
-function opItem() {
+async function opItem() {
   let out;
   try {
-    out = execFileSync('op', ['item', 'get', ITEM, '--format', 'json', '--reveal'], {
-      encoding: 'utf8',
-      stdio: ['inherit', 'pipe', 'pipe'],
-      timeout: OP_TIMEOUT_MS,
-    });
+    out = await op(['item', 'get', ITEM, '--format', 'json', '--reveal']);
   } catch (e) {
     if (e.code === 'ENOENT') throw new MaccabiBrowserError(NO_OP);
-    throw new MaccabiBrowserError(`1Password could not read the Maccabi item. ${CHECK_OP} Check MACCABI_OP_ITEM.`);
+    if (e.code === 'ETIMEDOUT') throw new MaccabiBrowserError(OP_SLOW);
+    throw new MaccabiBrowserError(`1Password could not read the Maccabi item.${opSaid(e)} ${CHECK_OP} Check MACCABI_OP_ITEM.`);
   }
   const fields = JSON.parse(out).fields || [];
   return { username: fields.find((f) => f.purpose === 'USERNAME')?.value, password: fields.find((f) => f.purpose === 'PASSWORD')?.value };
 }
 
 /** Username and password, from the references in .env or the 1Password item, read only when the page asks for them. */
-export function credentials() {
+export async function credentials() {
   if (process.env.MACCABI_USERNAME && process.env.MACCABI_PASSWORD) {
-    return { username: resolve('MACCABI_USERNAME'), password: resolve('MACCABI_PASSWORD') };
+    return { username: await resolve('MACCABI_USERNAME'), password: await resolve('MACCABI_PASSWORD') };
   }
-  const { username, password } = opItem();
+  const { username, password } = await opItem();
   if (!username) throw new MaccabiBrowserError('Add the Maccabi ID to the 1Password item or set MACCABI_USERNAME.');
   if (!password) throw new MaccabiBrowserError('Add a password to the 1Password item or set MACCABI_PASSWORD. For SMS, run npm run export -- --no-browser --sms.');
   return { username, password };
@@ -83,9 +140,9 @@ export function credentials() {
  * (headless-export --no-browser --sms): MACCABI_USERNAME when set, else the 1Password item's username.
  * The password is not read, whether or not there is one.
  */
-export function idNumber() {
+export async function idNumber() {
   if (process.env.MACCABI_USERNAME) return resolve('MACCABI_USERNAME');
-  const { username } = opItem();
+  const { username } = await opItem();
   if (!username) throw new MaccabiBrowserError('Add the Maccabi ID to the 1Password item or set MACCABI_USERNAME.');
   return username;
 }
@@ -226,7 +283,7 @@ export async function signIn(page, { diagnostics = true } = {}) {
     const stage = await page.probe(STAGE, 'other');
     if (stage === 'signedIn') return;
     if (stage !== 'other' && !done.has(stage)) {
-      creds ||= credentials();
+      creds ||= await credentials();
       if (stage === 'id') {
         if (!(await page.probe(FOCUS_ID, false))) throw new MaccabiBrowserError('Could not use the ID field. Check the Maccabi sign-in page in the browser.');
         await page.insertText(creds.username);

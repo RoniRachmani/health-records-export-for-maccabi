@@ -18,7 +18,7 @@
 // SMS step. Run it once; it signs in once, like any run, and ends the member's other sessions.
 import { commandLine, exitOnSignal } from './cli-args.mjs';
 import { credentials, openBrowser, signIn, START } from './maccabi-browser.mjs';
-import { redactor, shape } from './redact.mjs';
+import { queryShape, redactor, shape } from './redact.mjs';
 import { sleep } from './stage.mjs';
 
 /** The sign-in chain's hosts and paths, and the portal's token bootstrap: what maccabi-session.mjs replays. */
@@ -34,12 +34,18 @@ replaced: methods, paths, header names, bodies with secrets replaced, statuses,
 and the keys and types of the answers. It takes no options.
 
   -h, --help           Show this help, then exit.
+
+Exit status
+  0    Recorded.
+  1    It could not sign in or read the chain.
+  2    The command line was refused. Nothing ran.
+  130  Stopped with Ctrl-C (143 for SIGTERM).
 `;
 commandLine(process.argv.slice(2), {}, { help: HELP, command: 'node scripts/discover-login.mjs' }, (v) => v);
 exitOnSignal();
 
 async function main() {
-  const creds = credentials();
+  const creds = await credentials();
   const redact = redactor(creds);
   const page = await openBrowser({ startUrl: START, keep: false });
   const { send, sessionId } = page;
@@ -69,7 +75,7 @@ async function main() {
       if (!HEADERS_OF_INTEREST.includes(key)) continue;
       headers[key] = key === 'authorization' ? v.replace(/^(\w+)\s+.*$/, '$1 <token>') : redact(v);
     }
-    const rec = { url: redact(ev.request.url.split('?')[0]), query: redact(new URL(ev.request.url).search), method: ev.request.method, headers, body: redact(ev.request.postData) };
+    const rec = { url: redact(ev.request.url.split('?')[0]), query: queryShape(new URL(ev.request.url).search), method: ev.request.method, headers, body: redact(ev.request.postData) };
     requests.set(ev.requestId, rec);
     order.push(rec);
     // A body the event left out (a large form post) is asked for now, before a redirect replaces the request.
@@ -110,7 +116,7 @@ async function main() {
 main().then(
   () => process.exit(),
   (e) => {
-    console.error(e.message);
+    console.error('Error: ' + (e?.message || e));
     process.exit(1);
   },
 );

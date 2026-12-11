@@ -43,7 +43,9 @@ Choose one of `--all` and `--steps` when changing the default section selection.
 
 Use Node.js 22.12 or newer. The exporter uses the Maccabi ID and password from the 1Password references in
 `.env`, or from the item named by `MACCABI_OP_ITEM` (default `Maccabi`). A new sign-in ends your other Maccabi
-sessions. [1Password setup](../CONTRIBUTING.md#1password-setup)
+sessions. Before it reads 1Password it says so, since 1Password may ask you to allow the CLI in its own window;
+it waits up to two minutes for that, and a refusal is reported with 1Password's own reason. Ctrl-C works while it
+waits. [1Password setup](../CONTRIBUTING.md#1password-setup)
 
 ### With a browser
 
@@ -62,7 +64,9 @@ npm run export -- --no-browser --sms --phone 2
 
 With `--no-browser`, the sign-in and all requests run in Node. The default is password sign-in with the same
 credentials as the browser mode. With `--sms`, the exporter uses only the Maccabi ID (`MACCABI_USERNAME` or
-the 1Password item's username). Maccabi texts a code and the terminal prompts for it with input hidden.
+the 1Password item's username). Maccabi texts a code and the terminal prompts for it with input hidden. So `--sms`
+needs a terminal on stdin: from a pipe, a schedule or `</dev/null` it is refused (status 2) before the sign-in, when
+no code has been sent.
 If several numbers can receive the code, use `--phone N` with the number shown in the terminal's list.
 [Maccabi's SMS messages](sms.md)
 
@@ -120,11 +124,20 @@ can use it: `open "$(npm run -s export)"`.
 | 3 | Complete, with collection problems listed in `export-errors.json`. |
 | 130 | Interrupted with Ctrl-C (143 for SIGTERM). Files collected so far are kept. |
 
+The options go after `--`, as `npm run export -- --all`: without it npm takes them as its own settings and passes
+the script nothing, so `npm run export --all` would run the default export. Every script spots that (npm leaves
+each such option in an `npm_config_<name>` variable) and refuses the command line instead, with the same status as
+any other refused one.
+
 The other terminal scripts (`npm run live`, `npm run drift`, `npm run endpoints`, `scripts/discover-login.mjs`) read their options the same
-way: each has `--help`, and an option it does not know is refused with exit status 2 before it signs in (64 for the
-drift check, whose 2 already means it could not check). Ctrl-C or SIGTERM stops them at once with 130 or 143, and
-closes the browser they opened unless `--keep` asked to leave it, and the `rea` processes the endpoint scan started.
-The scheduled drift check's updater passes a signal on to the check it runs.
+way: each has `--help` with its exit statuses, and an option it does not know or a value it cannot use (a step,
+a schedule, a folder) is refused with exit status 2 before it signs in (64 for the drift check, whose 2 already means
+it could not check). Errors go to stderr and start with `Error:`. The endpoint scan exits 3 when a request
+`endpoints.json` maps is no longer in the site's code, or is made with another method. Ctrl-C or SIGTERM stops them
+at once with 130 or 143, and closes the browser they opened unless `--keep` asked to leave it, and the `rea`
+processes the endpoint scan started. The scheduled drift check's updater passes a signal on to the check it runs.
+A prompt that needs someone at the terminal (live's "press Enter" when the development build is not loaded) stops
+with what to do instead of waiting, when there is no terminal.
 
 ## How it works
 
