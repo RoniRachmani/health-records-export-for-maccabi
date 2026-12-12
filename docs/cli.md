@@ -1,5 +1,6 @@
-# Terminal scripts
+# Maccabi Online from the command line (CLI)
 
+A command-line export of your Maccabi Online medical records (`npm run export`), and the other terminal scripts.
 These scripts research Maccabi Online and check the collector on your own account. They are internal: they never
 ship in the extension, a release or the website. [Contributor ground rules](../CONTRIBUTING.md#ground-rules)
 

@@ -7,7 +7,7 @@ documents is for.
 [Pull requests](#pull-requests) · [Setup](#setup) · [How a run works](#how-a-run-works) · [The look](#the-look) ·
 [Driving a run from the console](#driving-a-run-from-the-console) ·
 [A live run from the terminal](#a-live-run-from-the-terminal) ·
-[Terminal export guide](docs/cli.md) ·
+[Command-line (CLI) export guide](docs/cli.md) ·
 [A weekly drift check](#a-weekly-drift-check) ·
 [Finding what the export could add](#finding-what-the-export-could-add) · [Releasing](#releasing) ·
 [Ground rules](#ground-rules)

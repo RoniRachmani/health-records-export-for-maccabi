@@ -324,7 +324,7 @@ the Maccabi Online tab, where the site requires them to originate.
 | `public/` | Icons, and the privacy policy, terms and third-party notices that ship in the extension |
 | `site/` | The landing page, for the web only: published by the Pages workflow, never shipped in the extension |
 | `store/` | Chrome Web Store images in `assets/`, and the pages they're rendered from in `src/` |
-| `scripts/` | Build scripts (icons, store images and video, the release ZIP), the live run, the export from the terminal, and the check of the landing page's motion (`npm run site-check`) |
+| `scripts/` | Build scripts (icons, store images and video, the release ZIP), the live run, the command-line (CLI) export from the terminal ([docs/cli.md](docs/cli.md)), and the check of the landing page's motion (`npm run site-check`) |
 | `tools/` | Tools for working on the extension that are no part of it: `endpoint-scan/`, which lists what the site's own code can call that the endpoint maps lack (`npm run endpoints`) |
 | `.github/` | The CI workflow that runs the gate, the workflows that publish a release, publish the website and check that the store images and video still render (they are rendered on a Mac), the issue forms, the security policy, and Dependabot, whose pull requests CI merges once they pass |
 
