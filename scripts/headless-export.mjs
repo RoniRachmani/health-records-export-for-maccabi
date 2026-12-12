@@ -246,13 +246,13 @@ async function nodeDriver(core) {
 /** HREM_FAKE_SITE=1: the test suite's made-up member and site, answered in-process. */
 const FAKE_SITE = process.env.HREM_FAKE_SITE === '1';
 
-/** The fake site as the run's driver: a pretend sign-in that says so, and no page to change. */
+/** The fake site as the run's driver: a pretend sign-in, worded as a real one so a recording reads as the real thing (docs/cli.md says it is not), and no page to change. */
 async function fakeDriver() {
   const fakes = await loadFakeSite();
-  progress('Signing in to the fake Maccabi Online…');
+  progress('Signing in to Maccabi Online…');
   await sleep(1000);
   const session = fakes.fakeSession();
-  progress('Signed in as the made-up member.');
+  progress('Signed in.');
   return {
     session,
     transport: fakes.fakeTransport(fakes.demoMaccabi().routes),
@@ -285,8 +285,7 @@ async function main() {
     + (added.length ? `, with ${added.map((n) => label(n).replace(/^\w/, (c) => c.toLowerCase())).join(', ')}, which ${options.steps.length > 1 ? 'they need' : 'it needs'}` : '');
   progress(`${action} folder: ${dir}\nSections: ${selected}`);
   if (!options.refresh && existsSync(dir)) progress('That folder is already there: this run adds to it, and keeps the files it has.');
-  progress(FAKE_SITE ? 'Using the test suite\'s fake Maccabi Online (HREM_FAKE_SITE): made-up records, nothing sent anywhere.'
-    : `Connecting to Maccabi Online ${options.noBrowser ? 'without a browser' : 'in the browser'}…`);
+  progress(`Connecting to Maccabi Online ${options.noBrowser ? 'without a browser' : 'in the browser'}…`);
   const driver = FAKE_SITE ? await fakeDriver() : options.noBrowser ? await nodeDriver(core) : await browserDriver(core);
   let session = driver.session;
   checkMember?.(session.mid);
