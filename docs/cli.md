@@ -34,7 +34,7 @@ files a popup ZIP would hold, with three differences from the extension: it neve
 never triggers the medical-file SMS; it writes a folder rather than a ZIP; and with a browser, it keeps going
 when the window is hidden, where the extension pauses.
 
-![A full export in the terminal: the help, a mistyped step refused, a sign-in and every section collected, the folder listed, then a refresh reported as JSON](images/cli-export.gif)
+![A full export in the terminal: stopped with Ctrl-C partway through, resumed with the command it prints, the test-result PDFs listed, then a refresh's outcome read as JSON with jq](images/cli-export.gif)
 
 The recording above is a real run against the test suite's fake Maccabi Online, so every record in it is made
 up. With `HREM_FAKE_SITE=1` set, the export only pretends to sign in and sends nothing over the network: the
