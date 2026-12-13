@@ -274,8 +274,9 @@ export function alignToPlan(run: { next: number; nextStep?: PlanStep }): boolean
  * 5: a test's procedures are also read from procedures[]; a referral is titled by its specialist; a
  * visit linked from an inquiry by its speciality, as listed visits are; prescriptions are one PDF per visit.
  * 6: an inquiry is titled by the subjects the list gives it, which were looked for in its details.
+ * 7: an inquiry's forms are paired with its files in document_id order, so a form is named by its own kind.
  */
-export const FILE_LAYOUT = 6;
+export const FILE_LAYOUT = 7;
 
 /**
  * False when a stored run was started by a version that named files differently and still has

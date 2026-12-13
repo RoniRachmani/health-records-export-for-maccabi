@@ -476,6 +476,36 @@ describe('full run against the fake site', () => {
     });
   });
 
+  it("pairs an inquiry's forms with its files in document_id order, not the details' own", async () => {
+    const site = fakeMaccabi();
+    // As seen live: the approval comes first in the details, but its file comes after the referral's.
+    const details: Route = (_req, url) => {
+      if (url.pathname.endsWith('/inquiries')) {
+        return jsonResp({ inquiries: [{ request_id: 'Q3', creation_date: '2026-04-06T09:00:00', service_provider_name: 'ד"ר ישראלי',
+          medical_forms_documents: ['a', 'b', 'c'].map((n) => ({ result_file: 'f/' + n + '.pdf', timestamp: 't', hash: 'h' })) }] });
+      }
+      return url.pathname.endsWith('/inquiries/Q3/details')
+        ? jsonResp({ medical_forms_details: [
+          { document_id: 568, document_description: 'אישור', link_pdf: 'l' },
+          { document_id: 567, document_description: 'הפניה', link_pdf: 'l' },
+          { document_id: 569, document_description: 'הוראות לתרופות', link_pdf: 'l' },
+        ] })
+        : undefined;
+    };
+    const { c, sink } = makeCollector(fakeTransport([details, ...site.routes]));
+    await runAll(c, newCtx(), ['doctorCommunications']);
+    const mem = sink as MemorySink;
+    expect([...mem.files.keys()].filter((k) => k.includes('_Q3')).sort()).toEqual([
+      // The record keeps its name: the kinds in the details' order.
+      'communication-with-doctor/details/2026-04-06_Q3_אישור-הפניה-הוראות-לתרופות.json',
+      'communication-with-doctor/files/2026-04-06_Q3-1_הפניה.pdf',
+      'communication-with-doctor/files/2026-04-06_Q3-2_אישור.pdf',
+      'communication-with-doctor/files/2026-04-06_Q3-3_הוראות-לתרופות.pdf',
+    ]);
+    expect(mem.json('communication-with-doctor/details/2026-04-06_Q3_אישור-הפניה-הוראות-לתרופות.json').files.map((f: { description: string }) => f.description))
+      .toEqual(['הפניה', 'אישור', 'הוראות לתרופות']);
+  });
+
   // The site gives some tests a negative request_id; the file name keeps the id as the list has it.
   it('names a test with a negative request_id by that id, sign and all', async () => {
     const site = fakeMaccabi();

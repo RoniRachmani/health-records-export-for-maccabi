@@ -73,9 +73,15 @@ function inquiryTitle(listed: Json, details: Json): string {
  * medical_forms_details, but the file is the list's medical_forms_documents, and the two share no key.
  * The details' forms with a PDF have always matched the list's documents in number (14 inquiries,
  * 2026-09-27), so they are paired by position; when the counts differ, the forms keep the doctor's name.
+ * The position is the forms' order by document_id, not the details' own: an approval listed before
+ * the referrals it came with was named as one of them (two inquiries, seen 2026-12-14), and the list's
+ * files followed document_id in all five inquiries with several forms.
  */
 function formNames(docs: Json[], details: Json, fallback: string): { title: string; description?: string }[] {
-  const forms: Json[] = ((details && details.medical_forms_details) || []).filter((f: Json) => f && f.link_pdf);
+  const listed: Json[] = ((details && details.medical_forms_details) || []).filter((f: Json) => f && f.link_pdf);
+  const forms = listed.every((f) => Number.isFinite(Number(f.document_id)) && f.document_id !== null && f.document_id !== '')
+    ? [...listed].sort((a, b) => Number(a.document_id) - Number(b.document_id))
+    : listed;
   return docs.map((_, j) => {
     const description = forms.length === docs.length ? forms[j].document_description : undefined;
     const t = title(description);
