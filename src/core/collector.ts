@@ -12,14 +12,17 @@ const RATE_LIMIT_MAX_MS = 120_000;
 
 /**
  * api() and fetchBin() send a request up to TRIES times when no response comes or the server answers
- * 500/503, RETRY_WAIT_MS apart.
+ * 500, 502, 503 or 504, RETRY_WAIT_MS apart. The medical-file order is sent outside them, once.
  */
 const TRIES = 4;
 const RETRY_WAIT_MS = 2500;
 
-/** The answers that say the server is struggling for a moment, not that the request is wrong. */
+/**
+ * The answers that say the server is struggling for a moment, not that the request is wrong. A 502 or
+ * 504 is the gateway failing to reach it: one cost a refresh its appointments list (2026-12-14).
+ */
 function isBusy(status: number): boolean {
-  return status === 500 || status === 503;
+  return status === 500 || status === 502 || status === 503 || status === 504;
 }
 
 export class SessionEndedError extends Error {
@@ -375,7 +378,7 @@ export class Collector {
    * A 429 is Maccabi asking the extension to slow down: wait exactly as long as it says and try once
    * more, and stop the whole run rather than keep knocking if it asks again or asks for a long wait.
    */
-  /** One more try when any are left: after the wait a dropped request or a 500/503 gets. */
+  /** One more try when any are left: after the wait a dropped request or a busy answer gets. */
   private async again(tries: number): Promise<boolean> {
     if (tries <= 1) return false;
     await this.sleep(RETRY_WAIT_MS);
@@ -389,7 +392,7 @@ export class Collector {
   }
 
   /**
-   * A file download. Retried like api() when no response comes or the server answers 500/503, so one
+   * A file download. Retried like api() when no response comes or the server is busy (isBusy), so one
    * dropped PDF does not end the step it is in; a 429 is waited out once. A 401 ends the session only
    * when the request carried the token: links signed with their own hash are sent without one.
    */

@@ -60,6 +60,19 @@ describe('api()', () => {
     expect((await c.api('GET', 'X/v1')).status).toBe(503);
   });
 
+  it('retries the gateway 502 and 504 the same way, and not a 404', async () => {
+    for (const status of [502, 504]) {
+      let n = 0;
+      const { c, clock } = makeCollector(fakeTransport([() => (++n < 2 ? jsonResp({}, status) : jsonResp({ ok: 1 }))]));
+      expect(await c.api('GET', 'X/v1')).toEqual({ status: 200, data: { ok: 1 } });
+      expect(clock.sleeps).toEqual([2500, 300]);
+    }
+    let n = 0;
+    const { c } = makeCollector(fakeTransport([() => (++n, jsonResp({}, 404))]));
+    expect((await c.api('GET', 'X/v1')).status).toBe(404);
+    expect(n).toBe(1);
+  });
+
   it('builds /sonline/ URLs and sends the Bearer token', async () => {
     const seen: string[] = [];
     const { c } = makeCollector(fakeTransport([(req) => { seen.push(req.url + ' ' + req.headers?.Authorization?.slice(0, 7) + ' ' + req.redirect); return jsonResp('x'); }]));
