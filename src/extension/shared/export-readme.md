@@ -118,8 +118,8 @@ Every value in `group_values[]`, `current_result`, `other_results[]` and
 ## Dates, text and ids
 
 - Dates are ISO 8601 in Israel local time, usually without an offset (`2026-02-25T11:09:00`);
-  `fetched_at` is UTC. `T00:00:00` means no time of day. A few are not ISO: `DD/MM/YY`
-  (`item_date`, `next_month_date`), `DD/MM/YYYY` (`DocumentDate`), `YYYYMMDD` and `YYYYMM`
+  `fetched_at` is UTC; `היום`, `אתמול` and days left count from it. `T00:00:00`
+  means no time of day. A few are not ISO: `DD/MM/YY` (`item_date`, `next_month_date`), `DD/MM/YYYY` (`DocumentDate`), `YYYYMMDD` and `YYYYMM`
   (insurance dates), `DD-MM-YYYY` (`purchased-history.html`).
 - **Some dates are placeholders:** `0001-01-01T00:00:00` means never set, `1900-01-01T00:00:00` in
   a validity range means there is none. The one real `1900-01-01`, the medical file's

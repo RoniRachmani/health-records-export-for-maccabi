@@ -163,6 +163,16 @@ describe('canon', () => {
     expect(canon(answer('a', '2030-01-01T08:00:01', 22, '2::medication::8'))).not.toBe(morning);
   });
 
+  it("ignores what is counted from today, but a letter's item_date when it is its only date", () => {
+    const letter = (item_date: string, original?: string) => ({ letters: [{ item_date, ...(original && { original_item_date: original }) }] });
+    expect(canon(letter('היום', '2030-01-01T00:00:00'))).toBe(canon(letter('אתמול', '2030-01-01T00:00:00')));
+    expect(canon(letter('היום', '2030-01-01T00:00:00'))).not.toBe(canon(letter('היום', '2030-01-02T00:00:00')));
+    expect(canon(letter('01/01/30'))).not.toBe(canon(letter('02/01/30')));
+    const rx = (days: number, to_date: string) => ({ results: [{ days_for_prescription_purchase: days, to_date }] });
+    expect(canon(rx(5, '2030-01-10'))).toBe(canon(rx(4, '2030-01-10')));
+    expect(canon(rx(5, '2030-01-10'))).not.toBe(canon(rx(5, '2030-01-11')));
+  });
+
   it('ignores what counts from today, and keeps the dates it counts from', () => {
     const letter = (label: string, date: string | null) => ({ item_date: label, original_item_date: date });
     expect(canon([letter('היום', '2030-03-04T00:00:00')])).toBe(canon([letter('אתמול', '2030-03-04T00:00:00')]));

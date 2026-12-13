@@ -29,7 +29,8 @@ export async function doctorCommunications(c: Collector, ctx: Ctx): Promise<void
     const rel = 'communication-with-doctor/details/' + stem(date, safe(x.request_id), inquiryTitle(x, details) || byDoctor) + '.json';
 
     const docs: Json[] = x.medical_forms_documents || [];
-    const names = formNames(docs, details, byDoctor);
+    const { names, unordered } = formNames(docs, details, byDoctor);
+    if (unordered) await c.problem(rel, 'forms without a numeric document_id: named in the details\' order, which may not be the files\'', 'shape');
     const files: Json[] = [];
     for (let j = 0; j < docs.length; j++) {
       const f = docs[j];
@@ -75,18 +76,21 @@ function inquiryTitle(listed: Json, details: Json): string {
  * 2026-09-27), so they are paired by position; when the counts differ, the forms keep the doctor's name.
  * The position is the forms' order by document_id, not the details' own: an approval listed before
  * the referrals it came with was named as one of them (two inquiries, seen 2026-12-14), and the list's
- * files followed document_id in all five inquiries with several forms.
+ * files followed document_id in all five inquiries with several forms. Without a numeric document_id on
+ * every form, several are paired in the details' order and a shape problem says so.
  */
-function formNames(docs: Json[], details: Json, fallback: string): { title: string; description?: string }[] {
+function formNames(docs: Json[], details: Json, fallback: string): { names: { title: string; description?: string }[]; unordered: boolean } {
   const listed: Json[] = ((details && details.medical_forms_details) || []).filter((f: Json) => f && f.link_pdf);
-  const forms = listed.every((f) => Number.isFinite(Number(f.document_id)) && f.document_id !== null && f.document_id !== '')
-    ? [...listed].sort((a, b) => Number(a.document_id) - Number(b.document_id))
-    : listed;
-  return docs.map((_, j) => {
-    const description = forms.length === docs.length ? forms[j].document_description : undefined;
+  const sortable = listed.every((f) => Number.isFinite(Number(f.document_id)) && f.document_id !== null && f.document_id !== '');
+  const forms = sortable ? [...listed].sort((a, b) => Number(a.document_id) - Number(b.document_id)) : listed;
+  const paired = forms.length === docs.length;
+  const names = docs.map((_, j) => {
+    const description = paired ? forms[j].document_description : undefined;
     const t = title(description);
     return t ? { title: t, description } : { title: fallback };
   });
+  // Several forms paired in the details' own order may be named after each other's files.
+  return { names, unordered: paired && docs.length > 1 && !sortable };
 }
 
 /**

@@ -12,7 +12,8 @@ const RATE_LIMIT_MAX_MS = 120_000;
 
 /**
  * api() and fetchBin() send a request up to TRIES times when no response comes or the server answers
- * 500, 502, 503 or 504, RETRY_WAIT_MS apart. The medical-file order is sent outside them, once.
+ * 500, 502, 503 or 504, RETRY_WAIT_MS apart; a 504 only once, since the gateway gave up on a request the
+ * server may still be working through. The medical-file order is sent outside them, once.
  */
 const TRIES = 4;
 const RETRY_WAIT_MS = 2500;
@@ -292,6 +293,7 @@ export class Collector {
       throw new SessionEndedError('no session token on this page -- run API steps from a /sonline/ page');
     }
     let r: HttpResponse;
+    let timedOut = false;
     for (let tries = TRIES; ; tries--) {
       this.checkStop();
       try {
@@ -315,7 +317,10 @@ export class Collector {
         await this.rateLimitPause(r, tries);
         continue;
       }
-      if (isBusy(r.status) && (await this.again(tries))) continue;
+      if (isBusy(r.status) && !(r.status === 504 && timedOut) && (await this.again(tries))) {
+        timedOut ||= r.status === 504;
+        continue;
+      }
       break;
     }
     const text = new TextDecoder().decode(r.bytes);
@@ -399,6 +404,7 @@ export class Collector {
   async fetchBin(url: string, headers?: Record<string, string>): Promise<BinResult> {
     const req = { url, method: 'GET', headers: headers || { Authorization: 'Bearer ' + this.session.jwt } };
     let waited = false;
+    let timedOut = false;
     for (let tries = TRIES; ; tries--) {
       this.checkStop();
       let r: HttpResponse;
@@ -422,7 +428,10 @@ export class Collector {
         waited = true;
         continue;
       }
-      if (isBusy(r.status) && (await this.again(tries))) continue;
+      if (isBusy(r.status) && !(r.status === 504 && timedOut) && (await this.again(tries))) {
+        timedOut ||= r.status === 504;
+        continue;
+      }
       await this.sleep(PACE_MS);
       return { status: r.status, type: mimeType(r.contentType), bytes: r.bytes };
     }

@@ -67,6 +67,10 @@ describe('api()', () => {
       expect(await c.api('GET', 'X/v1')).toEqual({ status: 200, data: { ok: 1 } });
       expect(clock.sleeps).toEqual([2500, 300]);
     }
+    let timeouts = 0;
+    const slow = makeCollector(fakeTransport([() => (++timeouts, jsonResp({}, 504))]));
+    expect((await slow.c.api('GET', 'X/v1')).status).toBe(504);
+    expect(timeouts).toBe(2);
     let n = 0;
     const { c } = makeCollector(fakeTransport([() => (++n, jsonResp({}, 404))]));
     expect((await c.api('GET', 'X/v1')).status).toBe(404);
@@ -504,6 +508,27 @@ describe('full run against the fake site', () => {
     ]);
     expect(mem.json('communication-with-doctor/details/2026-04-06_Q3_אישור-הפניה-הוראות-לתרופות.json').files.map((f: { description: string }) => f.description))
       .toEqual(['הפניה', 'אישור', 'הוראות לתרופות']);
+    expect(mem.problems).toEqual([]);
+  });
+
+  it("files a shape problem when an inquiry's several forms cannot be put in document_id order", async () => {
+    const site = fakeMaccabi();
+    const details: Route = (_req, url) => {
+      if (url.pathname.endsWith('/inquiries')) {
+        return jsonResp({ inquiries: [{ request_id: 'Q4', creation_date: '2026-04-07T09:00:00', service_provider_name: 'ד"ר ישראלי',
+          medical_forms_documents: ['a', 'b'].map((n) => ({ result_file: 'f/' + n + '.pdf', timestamp: 't', hash: 'h' })) }] });
+      }
+      return url.pathname.endsWith('/inquiries/Q4/details')
+        ? jsonResp({ medical_forms_details: [
+          { document_id: 568, document_description: 'אישור', link_pdf: 'l' },
+          { document_description: 'הפניה', link_pdf: 'l' },
+        ] })
+        : undefined;
+    };
+    const { c, sink } = makeCollector(fakeTransport([details, ...site.routes]));
+    await runAll(c, newCtx(), ['doctorCommunications']);
+    const problems = (sink as MemorySink).problems;
+    expect(problems.map((p) => [p.where, p.kind])).toEqual([['communication-with-doctor/details/2026-04-07_Q4_אישור-הפניה.json', 'shape']]);
   });
 
   // The site gives some tests a negative request_id; the file name keeps the id as the list has it.
