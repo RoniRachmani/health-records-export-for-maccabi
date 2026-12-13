@@ -137,8 +137,10 @@ If a run stops mid-collection, for example after a session ends, it keeps the fi
 writes the root files with the stop recorded under the affected step in `export-errors.json`, and prints the
 command that picks up from there: a `--refresh` of that folder with the same sections and sign-in.
 The terminal summary reports new, updated and unchanged record and document files, and names the folders of the
-updated ones. A rerun minutes later still updates a few files in `profile/` and `my-doctor/`: their answers carry
-fields that move with every sign-in (the last visit, the doctor list's ids, the next assignment date). It also
+updated ones. A file counts as updated only when its content changed: fields that move with every sign-in (signed
+links and hashes, the last visit, the doctors' encrypted ids, the next assignment date's time of day) and those
+counted from today (a letter's "today" or "yesterday", a prescription's days left to buy it) are not compared,
+so a rerun minutes later reports every file unchanged unless Maccabi added or changed a record. It also
 reports problems from this run separately from problems kept from earlier runs.
 
 While a section works through a long list (73 lab histories, say), the progress prints its count every five

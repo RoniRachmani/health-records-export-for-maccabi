@@ -1,24 +1,41 @@
 import type { Json } from './types';
 
 /* Two responses are "the same record" when they match after dropping
-   per-session signature fields and ignoring list order. */
+   per-session signature fields and ignoring list order. Nothing here reads a clock: a value
+   counted from today is dropped, not recomputed, so it does not matter which zone Maccabi
+   counts in (Israel time, as seen live: a letter turned "yesterday" at midnight in Israel). */
 
 // Values that are re-signed or re-stamped on every fetch. Keys, at any depth.
+// last_visit is the member's last visit to the site: the sign-in that fetched it.
+// days_for_prescription_purchase counts down to a prescription's to_date from today.
 const VOLATILE_KEYS = new Set([
   'fetched_at', 'hash', 'timestamp', 'time_stamp', 't', 'corona_hash', 'corona_t',
-  'url', 'searchQueryId', 'token', 'link_pdf', 'file_name_title',
+  'url', 'searchQueryId', 'token', 'link_pdf', 'file_name_title', 'last_visit',
+  'days_for_prescription_purchase',
 ]);
 
 // Every *link field seen so far (link, pdf_link, file_link, ...) is a per-session signed path.
-function isVolatile(key: string): boolean {
-  return VOLATILE_KEYS.has(key) || key.endsWith('link');
+// A provider_id string (visit history, the doctor list) is encrypted anew for every session;
+// the appointments' numeric provider_id is a real id. So is a doc_id anywhere but the doctor
+// list's order_visit_details, where it is the same kind of ciphertext. A letter's item_date is
+// a label relative to today (היום, אתמול) whenever original_item_date beside it holds the date.
+function isVolatile(key: string, obj: Record<string, Json>, parent: string): boolean {
+  return VOLATILE_KEYS.has(key) || key.endsWith('link') ||
+    (key === 'provider_id' && typeof obj[key] === 'string') ||
+    (key === 'doc_id' && parent === 'order_visit_details') ||
+    (key === 'item_date' && obj.original_item_date != null);
 }
 
-function stripVolatile(o: Json): Json {
-  if (Array.isArray(o)) return o.map(stripVolatile);
+// The doctor-change date carries the fetch's time of day; only its date is content.
+function contentOf(key: string, value: Json): Json {
+  return key === 'next_possible_assign_date' && typeof value === 'string' ? value.slice(0, 10) : value;
+}
+
+function stripVolatile(o: Json, parent = ''): Json {
+  if (Array.isArray(o)) return o.map((v) => stripVolatile(v, parent));
   if (o && typeof o === 'object') {
     const out: Record<string, Json> = {};
-    for (const k of Object.keys(o)) if (!isVolatile(k)) out[k] = stripVolatile(o[k]);
+    for (const k of Object.keys(o)) if (!isVolatile(k, o, parent)) out[k] = stripVolatile(contentOf(k, o[k]), k);
     return out;
   }
   return o;

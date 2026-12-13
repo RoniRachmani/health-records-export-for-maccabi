@@ -146,6 +146,33 @@ describe('canon', () => {
     expect(canon(a)).toBe(canon(b));
     expect(canon(a)).not.toBe(canon({ ...b, data: { ...b.data, nested: { v: 2 } } }));
   });
+
+  it('ignores what moves with every sign-in, and keeps the real ids that share those keys', () => {
+    const answer = (session: string, assign: string, appointmentProvider = 22, medication = '2::medication::9') => ({
+      last_visit: session + 'T08:00:00',
+      next_possible_assign_date: assign,
+      results: [{ provider_id: 'cipher-' + session, doc_id: '2::visit::1' }, { provider_id: null, doc_id: '2::visit::2' }],
+      providers: { provider: [{ provider_id: 'cipher-' + session, order_visit_details: { doc_id: 'cipher-' + session, object_id: 7 } }] },
+      appointments: [{ provider_id: appointmentProvider }],
+      medications: [{ doc_id: medication }],
+    });
+    const morning = canon(answer('a', '2030-01-01T08:00:01'));
+    expect(canon(answer('b', '2030-01-01T21:30:05'))).toBe(morning);
+    expect(canon(answer('b', '2030-02-01T21:30:05'))).not.toBe(morning);
+    expect(canon(answer('a', '2030-01-01T08:00:01', 23))).not.toBe(morning);
+    expect(canon(answer('a', '2030-01-01T08:00:01', 22, '2::medication::8'))).not.toBe(morning);
+  });
+
+  it('ignores what counts from today, and keeps the dates it counts from', () => {
+    const letter = (label: string, date: string | null) => ({ item_date: label, original_item_date: date });
+    expect(canon([letter('היום', '2030-03-04T00:00:00')])).toBe(canon([letter('אתמול', '2030-03-04T00:00:00')]));
+    expect(canon([letter('אתמול', '2030-03-04T00:00:00')])).not.toBe(canon([letter('אתמול', '2030-03-03T00:00:00')]));
+    // With no original_item_date beside it, item_date is the only date there is.
+    expect(canon([letter('01/05/30', null)])).not.toBe(canon([letter('02/05/30', null)]));
+    const rx = (days: number, to: string) => ({ to_date: to, days_for_prescription_purchase: days, day_remain: '5' });
+    expect(canon(rx(14, '2030-03-18'))).toBe(canon(rx(13, '2030-03-18')));
+    expect(canon(rx(13, '2030-03-18'))).not.toBe(canon(rx(13, '2030-03-19')));
+  });
 });
 
 describe('retryAfterMs', () => {
