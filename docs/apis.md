@@ -110,3 +110,21 @@ curl -s -X POST -H "Authorization: Bearer $G" -H "Content-Type: application/json
 ```
 
 Other dimensions: `date`, `sessionSource`, `pageTitle`; metrics: `sessions`, `eventCount`.
+
+## ElevenLabs: store video narration
+
+The key is the "ElevenLabs API" item in 1Password (`ELEVENLABS_API_KEY` in `.env.tpl`, `op://Private/nxf7kdnp6vh5g2ixgmj3wamseu/credential`), used by `store-video` for narration, word-timed captions and `--eleven` sound. Read-only account check:
+
+```sh
+op run --env-file=.env.tpl -- sh -c 'curl -s -H "xi-api-key: $ELEVENLABS_API_KEY" https://api.elevenlabs.io/v1/user'
+```
+
+## Google Developer Knowledge API
+
+API key `developer-knowledge-claude` in GCP project `full-stack-react-493e2` (restricted to `developerknowledge.googleapis.com`), stored in 1Password as "Google Developer Knowledge API key" (`op://Private/zt4ln75wipcffpynpduvbmmz2u/credential`). Read-only check:
+
+```sh
+DEV_KNOWLEDGE_KEY='op://Private/zt4ln75wipcffpynpduvbmmz2u/credential' \
+  op run -- sh -c 'curl -s -H "x-goog-api-key: $DEV_KNOWLEDGE_KEY" \
+    "https://developerknowledge.googleapis.com/v1alpha/documents:searchDocumentChunks?query=chrome+extensions&pageSize=1"'
+```
