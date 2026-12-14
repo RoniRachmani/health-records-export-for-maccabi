@@ -277,16 +277,18 @@ site. Without it, this export reaches back only as far as the data below.`;
 as of ${file.slice(0, 10)}. **Start there**: it reaches far further back than the JSON. In order:
 
 - The printout, each page headed \`דף N\`, its page in the PDF. Page 1 has known problems (diagnoses,
-  with the date each began) and sensitivities; then visits back to the earliest on record, in groups,
-  each in date order.
+  with the date each began) and sensitivities; then visits back to the earliest on record, grouped by
+  kind (family doctor, each specialist, nurse, tests, vaccinations), each group in date order: merge
+  them for a timeline. A visit holds its diagnoses, prescriptions and vital signs (\`לחץ דם\`, \`משקל\`);
+  after the visits, a medication history gives each drug's status (\`תרופה פעילה\`, \`תרופה מופסקת\`).
 - A few documents in no order, then copies of older ones headed \`העתק\` and their copy date
   (mid-2021): the document's own date is inside it.
-- The documents filed since, in date order.
+- The documents filed since, in date order, each dated in its header; \`העתק טופס\` dates this copy.
 
 Its heading still calls it partial (חלקי), and if the fresh order this run makes failed, this is an
-older file covering less (its range is in \`letters/\`). Extracted, its Hebrew often comes out
-scrambled — a letter per line, or words reversed: then read the pages as images. Even clean, a table's
-value can sit under the wrong date: check it on the page.`;
+older file covering less (its range is in \`letters/\`). Extracted, its Hebrew lines come out
+reversed and their numbers can swap (\`120 / 80\` printed, \`80 / 120\` extracted): **read numbers and
+quotes off the page image**, a table's value under its own date.`;
 }
 
 /**
