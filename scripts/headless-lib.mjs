@@ -265,7 +265,9 @@ export function folderSink(core, dir, version, refresh = false) {
       write(core.EXPORT_ERRORS, Buffer.from(JSON.stringify(errors, null, 2) + '\n'));
       const made = { version: version + ' (headless-export)', layout: core.FILE_LAYOUT, startedAt, dev: false };
       const quality = core.measureQuality(rels, docs);
-      const readme = core.exportReadme(core.israelToday(Date.now()), counts, medicalFile, errors, made, core.notCollected(ran), quality);
+      const pdf = medicalFile ? read(medicalFile) : undefined;
+      const pages = pdf ? core.pdfPageCount(pdf) : null;
+      const readme = core.exportReadme(core.israelToday(Date.now()), counts, medicalFile, errors, made, core.notCollected(ran), quality, pages);
       write('README.md', Buffer.from(readme));
       for (const [name, text] of Object.entries(core.INSTRUCTION_POINTERS)) write(name, Buffer.from(text));
       const recordFolders = new Set(core.notCollected([]));

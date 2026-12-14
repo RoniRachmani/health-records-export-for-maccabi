@@ -14,6 +14,7 @@ import {
   clearProblemsOfStep, clearStaging, getFile, listMeta, listProblems, putTextDirect, setCurrentPart, setCurrentStep, stagedTotals, stagingKey, stagingSink,
 } from '../shared/staging';
 import { measureQuality, readForQuality } from '../shared/quality';
+import { pdfPageCount } from '../shared/pdfPages';
 import { EXPORT_ERRORS, exportErrors, exportReadme, INSTRUCTION_POINTERS, type ExportError } from '../shared/readme';
 import { callOffscreen, closeOffscreen, offscreenHtml, revokeBlob } from './offscreenClient';
 import { capturingTransport, rawDumpOn } from './rawDump';
@@ -708,7 +709,9 @@ async function writeReadme(root: string, run: RunState): Promise<{ readme: strin
   await putTextDirect(EXPORT_ERRORS, JSON.stringify(errors, null, 2) + '\n');
   const made = { version: chrome.runtime.getManifest().version, layout: FILE_LAYOUT, startedAt: run.startedAt, dev: __DEV_BRIDGE__ };
   const quality = measureQuality(metas.map((m) => m.rel), docs);
-  const readme = exportReadme(root.replace(/^maccabi-export-/, ''), files, medicalFile, errors, made, [], quality);
+  const pdf = medicalFile ? await getFile(medicalFile) : undefined;
+  const pages = pdf ? pdfPageCount(pdf) : null;
+  const readme = exportReadme(root.replace(/^maccabi-export-/, ''), files, medicalFile, errors, made, [], quality, pages);
   await putTextDirect('README.md', readme);
   for (const [name, text] of Object.entries(INSTRUCTION_POINTERS)) await putTextDirect(name, text);
   return { readme, errors };

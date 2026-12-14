@@ -264,7 +264,7 @@ function failedSection(errors: ExportError[]): string {
   return lines.join('\n') + '\n\n`' + EXPORT_ERRORS + '` lists each, with where it happened and the error it gave.';
 }
 
-function medicalFileSection(file: string | null, asked: boolean): string {
+function medicalFileSection(file: string | null, asked: boolean, pages: number | null): string {
   if (!file && !asked) {
     return `**This export has no full medical file.** This run did not order one, and took none from the
 site. Without it, this export reaches back only as far as the data below.`;
@@ -273,11 +273,14 @@ site. Without it, this export reaches back only as far as the data below.`;
     return `**This export has no full medical file.** Ordering or downloading it failed, and
 \`${EXPORT_ERRORS}\` says why. Without it, this export reaches back only as far as the data below.`;
   }
+  const length = pages ? ', ' + countOf(pages, 'page', 'pages') + ' long' : '';
   return `\`${file}\`, beside this file, is Maccabi Healthcare Services's own printout of the member's record
-as of ${file.slice(0, 10)}. **Start there**: it reaches far further back than the JSON. In order:
+as of ${file.slice(0, 10)}${length}. **Start there**: it reaches far further back than the JSON. Read
+every page, in ranges. In order:
 
-- The printout, each page headed \`דף N\`, its page in the PDF. Page 1 has known problems (diagnoses,
-  with the date each began) and sensitivities; then visits back to the earliest on record, grouped by
+- The printout, each page headed \`דף N\`, its page in the PDF (later documents
+  restart at \`דף 1\`: cite PDF pages). Page 1 has known problems (diagnoses,
+  with the date each began) and sensitivities; then visits back to the earliest, grouped by
   kind (family doctor, each specialist, nurse, tests, vaccinations), each group in date order: merge
   them for a timeline. A visit holds its diagnoses, prescriptions and vital signs (\`לחץ דם\`, \`משקל\`);
   after the visits, a medication history gives each drug's status (\`תרופה פעילה\`, \`תרופה מופסקת\`).
@@ -285,7 +288,7 @@ as of ${file.slice(0, 10)}. **Start there**: it reaches far further back than th
   (mid-2021): the document's own date is inside it.
 - The documents filed since, in date order, each dated in its header; \`העתק טופס\` dates this copy.
 
-Its heading still calls it partial (חלקי), and if the fresh order this run makes failed, this is an
+Its heading still calls it partial (חלקי), and if this run's fresh order failed, this is an
 older file covering less (its range is in \`letters/\`). Extracted, its Hebrew lines come out
 reversed and their numbers can swap (\`120 / 80\` printed, \`80 / 120\` extracted): **read numbers and
 quotes off the page image**, a table's value under its own date.`;
@@ -317,11 +320,12 @@ const AI_PAGE = SITE_OPEN;
  * medical file PDF at the root, or null when the export has none; errors is what the run failed to
  * collect (export-errors.json), and made names the extension and file layout that made it. skipped
  * is what this run did not ask for (notCollected), for a run that takes only some of the steps,
- * and quality is what measureQuality counted in the records.
+ * and quality is what measureQuality counted in the records. medicalPages is the medical file's length
+ * (pdfPageCount), or null when it could not be read.
  */
 export function exportReadme(
   exportedOn: string, present: Record<string, number>, medicalFile: string | null, errors: ExportError[], made: MadeBy,
-  skipped: readonly string[] = [], quality: Quality = NO_QUALITY,
+  skipped: readonly string[] = [], quality: Quality = NO_QUALITY, medicalPages: number | null = null,
 ): string {
   const here = FOLDERS.filter((f) => present[f.name]);
   // A step writes its folder whenever the site answers, and files a problem when it does not: a
@@ -351,7 +355,7 @@ export function exportReadme(
     exported: exportedOn + (started !== exportedOn ? ' (collected from ' + started + ')' : ''),
     product: PRODUCT_NAME,
     version,
-    medicalFile: medicalFileSection(medicalFile, failedIn.has(MEDICAL_FILE) || !skipped.includes(MEDICAL_FILE)),
+    medicalFile: medicalFileSection(medicalFile, failedIn.has(MEDICAL_FILE) || !skipped.includes(MEDICAL_FILE), medicalPages),
     absent,
     folders,
     failed: failedSection(errors),

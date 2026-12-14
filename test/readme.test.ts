@@ -143,9 +143,20 @@ describe('exportReadme', () => {
     expect(md).toContain('`2026-09-18_medical-file.pdf`, beside this file');
     expect(md).toContain('as of 2026-09-18');
     // Its parts, in the order three members' files had them, so an assistant can go to the right pages.
-    expect(md).toContain('each page headed `דף N`, its page in the PDF');
+    expect(md).toContain('each page headed `דף N`, its page in the PDF (later documents');
     expect(md).toContain('headed `העתק` and their copy date');
     expect(md.indexOf('full medical file')).toBeLessThan(md.indexOf('What this export does not contain'));
+  });
+
+  it('says how long the medical file is, and to read every page', () => {
+    const md = exportReadme('2026-09-18', PRESENT, FILE, [], MADE, [], undefined, 215).replace(/\s+/g, ' ');
+    expect(md).toContain('as of 2026-09-18, 215 pages long.');
+    expect(md).toContain('Read every page, in ranges.');
+    expect(md).toContain('(later documents restart at `דף 1`: cite PDF pages)');
+    // A length that could not be read is left out, and the rest still says to read every page.
+    const unknown = readme().replace(/\s+/g, ' ');
+    expect(unknown).toContain('as of 2026-09-18. **Start there**');
+    expect(unknown).toContain('Read every page, in ranges.');
   });
 
   it('says so when there is no medical file', () => {
