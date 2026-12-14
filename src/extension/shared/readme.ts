@@ -276,7 +276,7 @@ site. Without it, this export reaches back only as far as the data below.`;
   const length = pages ? ', ' + countOf(pages, 'page', 'pages') + ' long' : '';
   return `\`${file}\`, beside this file, is Maccabi Healthcare Services's own printout of the member's record
 as of ${file.slice(0, 10)}${length}. **Start there**: it reaches far further back than the JSON. Read
-every page, in ranges. In order:
+every page, in ranges: read whole, a PDF can stop near page 100 without saying so. In order:
 
 - The printout, each page headed \`דף N\`, its page in the PDF (later documents
   restart at \`דף 1\`: cite PDF pages). Page 1 has known problems (diagnoses,

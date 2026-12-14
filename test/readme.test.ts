@@ -151,12 +151,12 @@ describe('exportReadme', () => {
   it('says how long the medical file is, and to read every page', () => {
     const md = exportReadme('2026-09-18', PRESENT, FILE, [], MADE, [], undefined, 215).replace(/\s+/g, ' ');
     expect(md).toContain('as of 2026-09-18, 215 pages long.');
-    expect(md).toContain('Read every page, in ranges.');
+    expect(md).toContain('Read every page, in ranges: read whole, a PDF can stop near page 100 without saying so.');
     expect(md).toContain('(later documents restart at `דף 1`: cite PDF pages)');
     // A length that could not be read is left out, and the rest still says to read every page.
     const unknown = readme().replace(/\s+/g, ' ');
     expect(unknown).toContain('as of 2026-09-18. **Start there**');
-    expect(unknown).toContain('Read every page, in ranges.');
+    expect(unknown).toContain('Read every page, in ranges: read whole');
   });
 
   it('says so when there is no medical file', () => {
@@ -225,7 +225,7 @@ describe('exportReadme', () => {
 
   // It shares an AI reader's context with the records themselves, so its length is part of its job.
   it('stays short enough to read beside the records', () => {
-    expect(readme().length).toBeLessThan(15300);
+    expect(readme().length).toBeLessThan(15400);
   });
 });
 
