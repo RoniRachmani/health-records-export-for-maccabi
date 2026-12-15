@@ -204,6 +204,9 @@ in `files/` instead — those say so in their own `omitted` field.
 
 - **Imaging studies (DICOM).** The site only opens them in its viewer. Export them by hand from there.
 - **Visits older than 12 months.** The site doesn't show them, except the ones a doctor answered an inquiry of yours in.
+  Visit summaries also omit diagnoses (those are in `<date>_medical-file.pdf`), and sensitive visits (such as mental
+  health) may require a one-time code login to appear in lists.
+- **Referrals, approvals and info pages older than 3 years.** The site only lists the last 3 years of them.
 - **Older purchase reports.** The purchase report PDF covers the last 2 years. The purchase history covers everything.
 - **Someone else's records.** The export saves the logged-in member's own records. If you switch to a family member or
   to an account you manage on the site, switch back to yourself before you start.

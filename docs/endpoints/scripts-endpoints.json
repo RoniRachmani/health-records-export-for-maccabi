@@ -3,7 +3,7 @@
   "conventions": {
     "pacing": "One at a time, core.PACE_MS (300 ms) after the previous one came back, redirect hops included: the one queue in MaccabiSession.request.",
     "auth": "The login origin's /infosec calls carry Authorization: Bearer <jwt>, each with the token the previous answer handed out (originJWT from the login page, then auth -> detailsV2 -> generateV2 -> validate, or detailsV2 -> auth on the password road -> response). The portal's requests carry its session cookies; the bootstrap also Authorization: Bearer null, as the portal's own page sends it.",
-    "ended_session": "A redirect from the portal to the login origin, /my.logout.php3 or /my.policy is an ended session (core.signedOutUrl, the collector's own list); a 401 or 403 from the portal is not, it is a bot challenge, passed through to the collector as a status.",
+    "ended_session": "A redirect from the portal to the login origin, /my.logout.php3 or /my.policy is an ended session (core.signedOutUrl, the collector's own list); Maccabi's own WebViews likewise treat /my.logout.php3?errorcode=20 and https://mac.maccabi4u.co.il/f5/login as F5 APM expiry markers. A 401 or 403 from the portal is not an ended session, it is a bot challenge, passed through to the collector as a status.",
     "attempts": "One password or one code per sign-in: a refused one ends the sign-in and is never resubmitted, because repeated attempts are what lock an account. A code that is not six digits, or an empty password, is refused before anything is sent and leaves the sign-in open."
   },
 
@@ -26,7 +26,7 @@
       "method": "GET",
       "url": "https://mac.maccabi4u.co.il/infosec/otp/detailsV2?_=<ms>",
       "sends": "Authorization: Bearer <auth jwt>; no-cache headers",
-      "returns": "200 JSON {jwt, details: {allowedAge: boolean, digitalUser: boolean, phones: [{number: string (masked by the site), mobile: boolean, kosher: boolean}]}}",
+      "returns": "200 JSON {jwt, details: {allowedAge: boolean, digitalUser: boolean, email?: string, phones: [{number: string (masked by the site), mobile: boolean, kosher: boolean}]}}",
       "notes": "The member's sign-in options. Nothing is sent to the member. The jwt is the bearer for the next step on either road."
     },
     {
@@ -34,7 +34,7 @@
       "url": "https://mac.maccabi4u.co.il/infosec/otp/generateV2?target=sms&phone=<index>&_=<ms>",
       "sends": "Authorization: Bearer <detailsV2 jwt>",
       "returns": "200 JSON {jwt}",
-      "notes": "The SMS road (--sms): Maccabi texts the six-digit code to that phone. Sent once per sign-in. The jwt is the bearer for /infosec/otp/validate."
+      "notes": "The SMS road (--sms): Maccabi texts the six-digit code to that phone. Sent once per sign-in. Omitting the mobile app's MAC-OS: Android header makes the server send a WebOTP trailer instead of the Android SMS Retriever hash (docs/sms.md). The jwt is the bearer for /infosec/otp/validate."
     },
     {
       "method": "GET",

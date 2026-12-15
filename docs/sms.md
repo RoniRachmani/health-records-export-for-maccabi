@@ -16,14 +16,17 @@ never land among the appointment, pharmacy and medical-file texts that `Maccabi`
 ## The sign-in code
 
 The login page on `mac.maccabi4u.co.il` asks for the ID number, then offers a code by SMS, a code by voice call, or
-*sign in with password*. Only the SMS road sends a text. The request chain is in
+*sign in with password*. Only the SMS road sends a text. One-time-code sign-in is available from age 16 (`allowedAge`
+in `detailsV2`; members under 16 sign in with a password or through `*3555`). The request chain is in
 [endpoints/scripts-endpoints.json](endpoints/scripts-endpoints.json); in short:
 
-- `/infosec/otp/detailsV2` lists the member's phones, with the number masked by the site (`052-*****28`). A phone
-  takes an SMS when it is `mobile` and not `kosher` (a kosher phone can't receive texts); the same number can be listed
-  twice, which is not a choice (`choosePhone` in `scripts/maccabi-session.mjs`). Nothing is sent yet.
-- `/infosec/otp/generateV2?target=sms&phone=<index>` sends one six-digit code to that phone. Each sign-in sends one;
-  a second sign-in sends another, which is why the thread holds bursts of two to four codes minutes apart.
+- `/infosec/otp/detailsV2` lists the member's phones, with the number masked by the site (`052-*****28`), and may also
+  carry an email address. A phone takes an SMS when it is `mobile` and not `kosher` (a kosher phone can't receive texts
+  and uses a password or voice call instead); the same number can be listed twice, which is not a choice (`choosePhone`
+  in `scripts/maccabi-session.mjs`). Nothing is sent yet.
+- `/infosec/otp/generateV2?target=sms&phone=<index>` sends one six-digit code to that phone (`target` also supports
+  `call` and `email`, though the web login page offers SMS and voice call). Each sign-in sends one; a second sign-in
+  sends another, which is why the thread holds bursts of two to four codes minutes apart.
 - `/infosec/otp/validate?otp=<code>` takes one attempt. A wrong code (`303`) or an expired one (`302`) ends that
   sign-in, and the next one sends a new text. Trying another code against the same text is what locks an account, so
   the script never does; a reply that isn't six digits is refused before it is sent and does not spend the code.
@@ -40,17 +43,18 @@ of two machine-readable trailers:
 @mac.maccabi4u.co.il #123456
 ```
 
-- `(ISq1c6mq31R)` is an 11-character app hash in the format of Android's SMS Retriever API: it lets Maccabi's Android
-  app read the code off the phone by itself. The hash is the app's, the same for every member.
+- `(ISq1c6mq31R)` is an 11-character app hash in the format of Android's SMS Retriever API (derived by Google Play
+  Services from the Maccabi Android app's package `com.ideomobile.maccabi` and signing key): it lets the app read the
+  code off the phone by itself. The hash is the app's, the same for every member.
 - `@mac.maccabi4u.co.il #<code>` is the [origin-bound one-time code](https://wicg.github.io/sms-one-time-codes/)
   format that WebOTP reads: a browser on that phone can offer the code to the login page on `mac.maccabi4u.co.il`,
   and to no other site.
 
-Every text from January to 11 September 2026 had the app hash. The WebOTP line first came on 14 September, the hash
-again on 16 and 20 September, and every text since 26 September has had the WebOTP line. That fits the format
-following which client asked for the code (the app or the website) rather than a date, but nothing here has tested
-that. The `--sms` sign-in reads the code typed in the terminal and drops spaces, so type the six digits: the whole
-second line pasted in is not six digits, and is asked for again without spending the code.
+Which trailer Maccabi sends depends on the client: Maccabi's Android app sends header `MAC-OS: Android` on
+`GET /infosec/otp/generateV2` (and `PATCH /infosec/otp/phoneV2`), which produces the `(ISq1c6mq31R)` app-hash trailer;
+web requests omit that header and receive the WebOTP line. The `--sms` sign-in reads the code typed in the terminal and
+drops spaces, so type the six digits: the whole second line pasted in is not six digits, and is asked for again without
+spending the code.
 
 ## The medical file is ready
 
@@ -62,7 +66,8 @@ nothing was ordered: on 2026-10-15 one was followed by its text 21 minutes later
 not texted again for it. The timings behind this are in [sections.md](sections.md), under line 16.
 
 The text comes from `Maccabi` and reads the same every time, with the member's first name and a short `macb.li` link
-to Maccabi Online:
+to Maccabi Online (`https://macb.li` is also registered as an Android App Link for the Maccabi app, so tapping it on
+Android opens the app directly when installed):
 
 ```text
 <first name> שלום,

@@ -17,6 +17,11 @@
     "POST /online/Ajax/DebitsAndCredits/WcDebitsAndCreditsManager.asmx/GetLTCReport",
     "POST /online/Ajax/DebitsAndCredits/WcDebitsAndCreditsManager.asmx/GetDocFromArchive",
     "GET /online/Pages/Popups/DebitsAndCredits/DebitsAndCreditsPdfReport.aspx",
-    "GET /online/medicalfile/mailingsfromhospitals/"
+    "GET /online/medicalfile/mailingsfromhospitals/",
+    "POST /online/Ajax/DrugsManager/WsExpiredPrescriptionsManager.asmx/GetAllExpiredPrescriptions",
+    "POST /online/Ajax/DrugsManager/WsDrugsForPurchaseManager.asmx/GetAllDrugsForPurchase",
+    "GET /online/directorship/DrugsApproval/Directorship_DrugsApprovalHistory",
+    "GET /online/Pages/Popups/PHR/PhrSelectivePatientDataPDF.aspx",
+    "POST /online/webapi/MailingsFromHospitals/IsGetPdfDoc/"
   ]
 }

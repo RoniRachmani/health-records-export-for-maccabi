@@ -1,7 +1,7 @@
 {
   "_note": "Requests used by another Maccabi client, orenyomtov/maccabi-health (https://github.com/orenyomtov/maccabi-health, packages/core/src), plus additional read-only /sonline/ routes checked from the portal's own scripts (medical_file_other, 2026-12-15), that docs/endpoints/endpoints.json does not list. Each was sent live against one adult member's account, one at a time, 300 ms apart. Nothing here is requested by this extension; it is a map of what else the site answers, so a future change can start from facts. No medical data: response shapes are field names and types, never values. Paths are relative to /sonline/<Service>/webapi/mac/ unless they start with /. {mid} = member id; the member id code is 0, as in endpoints.json.",
   "conventions": {
-    "checked": "What the request returned on 2026-09-27. 'not checked' means the account had no row to build the request from, or the request was deliberately not sent (see the entry).",
+    "checked": "What the request returned on 2026-09-27 unless an entry gives another date. 'not checked' means the account had no row to build the request from, or the request was deliberately not sent (see the entry).",
     "auth": "Bearer = Authorization: Bearer <token> from the sign-in bootstrap below, as for every /sonline/ API call in endpoints.json. PDF routes answer without it, as in endpoints.json. Legacy /online/ routes use cookies only.",
     "pdf_size": "That repo caps every PDF at 2 MiB (PDF_BYTE_LIMIT) and rejects anything larger as INVALID_RESPONSE. The ordered medical file (letter_type 2 in endpoints.json) was 7.9 MB, so that client cannot download it."
   },
@@ -138,7 +138,7 @@
       "method": "GET",
       "url": "RequestsAndApprovalsAPI/v1/members/0/{mid}/service_requests_document?doc_uri=<document.uri>&timestamp&hash",
       "checked": "not checked",
-      "notes": "A request's attachment. Some attachments come inline as base64 in the detail instead."
+      "notes": "A request's attachment. Some attachments come inline as base64 in the detail instead. The GET route comes from orenyomtov/maccabi-health; the current portal scripts only issue DELETE on this path."
     }
   ],
 
@@ -173,15 +173,77 @@
     },
     {
       "method": "GET",
-      "url": "MedicalFileAPI/v1/members/0/{mid}/child_development/diagnosis_summary",
-      "checked": "200 JSON array[0] on 2026-12-15 (adult account)",
-      "notes": "Child development diagnosis summary (behind /sonline/medicalfile/ChildDevelopment/Lobby)."
-    },
-    {
-      "method": "GET",
       "url": "HomePageAPI/v1/members/0/{mid}/<YYYY-MM-DD>/<age>/get_notification_and_updates",
       "checked": "200 JSON {notification_and_updates: array[0]} on 2026-12-15",
       "notes": "Home page notifications and updates feed."
+    },
+    {
+      "method": "GET",
+      "url": "MedicalFileAPI/v1/members/0/{mid}/visits",
+      "checked": "not checked",
+      "notes": "GET visits route referenced in the portal's AppointmentOrder module; candidate to check whether its window differs from POST AppointmentOrderAPI/v1/members/0/{mid}/visits/history."
+    },
+    {
+      "method": "GET",
+      "url": "CommunicationWithDoctorAPI/v1/members/0/{mid}/drugs",
+      "checked": "not checked",
+      "notes": "Active/chronic medication list used by the doctor-inquiry flow (v2/members/0/{mid}/drugs is also referenced)."
+    },
+    {
+      "method": "GET",
+      "url": "DirectorshipAPI/v1/members/0/{mid}/insurance/seniority/pdf?hash&timestamp&isAttachment",
+      "checked": "not checked",
+      "notes": "PDF version of profile/insurance-seniority.json."
+    },
+    {
+      "method": "GET",
+      "url": "MedicalFileAPI/v1/members/0/{mid}/vaccinations/pdf?vaccine_group_code&birth_date&hash&timestamp&is_attachment",
+      "checked": "not checked",
+      "notes": "Per-vaccine-group PDF (distinct from the full vaccination booklet)."
+    },
+    {
+      "method": "POST",
+      "url": "AppointmentOrderAPI/v1/members/0/{mid}/appointments/documents/indication",
+      "request_body": {"appointment_id": ["<appointment_id>"]},
+      "checked": "not checked",
+      "notes": "Checks which appointments have uploaded files attached."
+    },
+    {
+      "method": "POST",
+      "url": "MainAppAPI/v1/members/0/{mid}/messages",
+      "request_body": {"members": [{"member_id_code": "0", "member_id": "{mid}"}]},
+      "checked": "not checked",
+      "notes": "Member messages list."
+    },
+    {
+      "method": "GET",
+      "url": "MainAppAPI/v3/members/0/{mid}?checksum&filters",
+      "checked": "not checked",
+      "notes": "v3 member profile route (endpoints.json uses v1)."
+    },
+    {
+      "method": "POST",
+      "url": "DirectorshipAPI/eligibilities/0/{mid}/member_service_history",
+      "checked": "not checked",
+      "notes": "Member service utilization history (beside DirectorshipAPI/eligibilities/0/{mid}/member_service_rights)."
+    },
+    {
+      "method": "GET",
+      "url": "DirectorshipAPI/oncogenetic/0/{mid}/oncogenetic/eligibility",
+      "checked": "not checked",
+      "notes": "Oncogenetic screening eligibility."
+    },
+    {
+      "method": "POST",
+      "url": "TestResultsAPI/v1/members/0/{mid}/results/lab/latest/url",
+      "checked": "not checked",
+      "notes": "Alternate lab-result URL route in the TestsResults bundle (beside GET TestsResultsApi/v1/members/0/{mid}/tests/getresultsbyid?test_id)."
+    },
+    {
+      "method": "POST",
+      "url": "MedicalFileAPI/v1/members/0/{mid}/child_development/form_url_params",
+      "checked": "not checked",
+      "notes": "Child development form link parameters."
     }
   ],
 
@@ -224,8 +286,105 @@
       "url": "/online/medicalfile/mailingsfromhospitals/?relative=-1&sr_id=<session>",
       "checked": "200 text/html",
       "notes": "The page behind hospital-stays in endpoints.json. It holds one #mailingsFromHospitalsController and a script with var pageSettings = {..., \"YearsBack\": \"<1-99>\"} (7 in the account). That repo sends GetMailingsFromHospitals {isDateSelected: false, fromDate: <DDMMYYYY number> - YearsBack, toDate: <DDMMYYYY number>}, subtracting the years from the day digits exactly as the site's controller does. That is the site's default window, the last YearsBack years, and it misses older stays: on 2026-09-27 it returned {ReportHospitalizations: [], ResultMessage: {Code: 0}} for an account whose 4 stays are all from 2001, which endpoints.json's explicit {isDateSelected: true, fromDate: '01011900', toDate: '31122099'} returned the day before. Ask for the full range."
+    },
+    {
+      "method": "POST",
+      "url": "/online/Ajax/DrugsManager/WsExpiredPrescriptionsManager.asmx/GetAllExpiredPrescriptions",
+      "checked": "not checked",
+      "notes": "Legacy expired-prescriptions archive (with GetExpiredPrescriptionsDetails), distinct from the active REST prescriptions list."
+    },
+    {
+      "method": "POST",
+      "url": "/online/Ajax/DrugsManager/WsDrugsForPurchaseManager.asmx/GetAllDrugsForPurchase",
+      "checked": "not checked",
+      "notes": "Legacy prescriptions currently available for purchase (with GetDrugsForPurchaseDetails and /online/Pages/Popups/PaperlessPrescriptionMergedPDF.aspx?ComesFrom=DrugsForPurchase)."
+    },
+    {
+      "method": "GET",
+      "url": "/online/directorship/DrugsApproval/Directorship_DrugsApprovalHistory",
+      "checked": "not checked",
+      "notes": "Legacy drug-approval history page."
+    },
+    {
+      "method": "GET",
+      "url": "/online/Pages/Popups/PHR/PhrSelectivePatientDataPDF.aspx",
+      "checked": "not checked",
+      "notes": "Legacy selective patient data PDF."
+    },
+    {
+      "method": "POST",
+      "url": "/online/webapi/MailingsFromHospitals/IsGetPdfDoc/",
+      "checked": "not checked",
+      "notes": "Checks whether a hospital discharge PDF exists before downloading."
     }
   ],
+
+  "mobile_app_reference": {
+    "_note": "Read-only clinical routes on Maccabi's mobile API gateway (https://m.mhealth.co.il, using F5 session cookies and a MATHKEN header from infosec/token rather than /sonline/ Bearer tokens). Separate host and auth from online.maccabi4u.co.il and not callable from the extension; recorded for reference.",
+    "requests": [
+      {
+        "method": "GET",
+        "url": "https://m.mhealth.co.il/esbapi/mac/v1/members/0/{mid}/generic_archive/documents?channel_code&doc_number&arc_doc_type&doc_output_type",
+        "checked": "not checked",
+        "notes": "Generic document archive fetch."
+      },
+      {
+        "method": "GET",
+        "url": "https://m.mhealth.co.il/webapi/mac/v1/members/0/{mid}/<app_code>/selpatdata",
+        "checked": "not checked",
+        "notes": "Selective patient data summary."
+      },
+      {
+        "method": "POST",
+        "url": "https://m.mhealth.co.il/webapi/mac/v2/members/0/{mid}/summary",
+        "request_body": {"members": [{"member_id_code": "0", "member_id": "{mid}"}]},
+        "checked": "not checked",
+        "notes": "v2 medical summary feed."
+      },
+      {
+        "method": "GET",
+        "url": "https://m.mhealth.co.il/webapi/mac/v2/members/0/{mid}/results/labs/irregular?date_from&date_to",
+        "checked": "not checked",
+        "notes": "Out-of-range lab results (beside GET webapi/mac/v2/members/0/{mid}/results/labs?request_id|test_id)."
+      },
+      {
+        "method": "GET",
+        "url": "https://m.mhealth.co.il/webapi/mac/v2/members/0/{mid}/inquiries/<request_id>/details",
+        "checked": "not checked",
+        "notes": "v2 doctor-inquiry detail (supports ?dl=true)."
+      },
+      {
+        "method": "GET",
+        "url": "https://m.mhealth.co.il/esbapi/mac/v2/members/0/{mid}/visits?visit_id&encoded_system_id&open_medical_record_number",
+        "checked": "not checked",
+        "notes": "v2 visit detail."
+      },
+      {
+        "method": "GET",
+        "url": "https://m.mhealth.co.il/esbapi/mac/v1/members/0/{mid}/prescriptions/info?date_from&date_to",
+        "checked": "not checked",
+        "notes": "Date-ranged prescriptions info (beside GET esbapi/v2/members/0/{mid}/prescriptions)."
+      },
+      {
+        "method": "GET",
+        "url": "https://m.mhealth.co.il/esbapi/mac/v1/members/0/{mid}/proms/registration",
+        "checked": "not checked",
+        "notes": "Patient-reported outcome measures (PROMs) registration."
+      },
+      {
+        "method": "GET",
+        "url": "https://m.mhealth.co.il/crmapi/mac/v1/members/0/{mid}/cases/<caseId>/obligation/documents/1?billingData",
+        "checked": "not checked",
+        "notes": "Obligation (Form 17) PDF document."
+      },
+      {
+        "method": "GET",
+        "url": "https://m.mhealth.co.il/webapi/mac/v1/members/child_development/eligibility",
+        "checked": "not checked",
+        "notes": "Child development eligibility (beside /v1/mental-health/eligibilities/ and esbapi/v1/search-engine/personal/data)."
+      }
+    ]
+  },
 
   "public_directory": {
     "_note": "serguide.maccabi4u.co.il, Maccabi's public provider directory. No account, no cookies, no Authorization. Answered normally from a real browser tab; that repo says its Node client gets a bot-challenge page instead. JSON POSTs with Content-Type application/json.",

@@ -20,7 +20,7 @@
       "url": "https://online.maccabi4u.co.il/sonline/TestResultsAPI/webapi/mac/pdf/members/0/{mid}/meddream/token/<StudyInstanceUID>?checksum=<current_customer_info.checksum_id>",
       "request_headers": "Referer: https://online.maccabi4u.co.il/sonline/testsResults/TestsResults/lobby/",
       "returns": "302, Location https://mac.maccabi4u.co.il/imaging/login?<JWE>",
-      "notes": "The same request as endpoints.json manual_not_fetched. StudyInstanceUID comes from an imaging_study row of TestResultsAPI/v1/members/0/{mid}/tests; checksum_id from TokenServerAPI/v4/members/token/full (other-endpoints.json), which this extension must not call. The URL carries the member id and checksum, so it is a credential in itself. A redirect to the login host is also what an ended portal session looks like; that repo exempts this one destination (/imaging/login) from its logged-out check."
+      "notes": "The same request as endpoints.json manual_not_fetched. StudyInstanceUID comes from an imaging_study row of TestResultsAPI/v1/members/0/{mid}/tests; checksum_id from TokenServerAPI/v4/members/token/full (other-endpoints.json), which this extension must not call. The URL carries the member id and checksum, so it is a credential in itself. A redirect to the login host is also what an ended portal session looks like; that repo exempts this one destination (/imaging/login) from its logged-out check. Maccabi's mobile app reaches the same https://mac.maccabi4u.co.il/imaging/login?token=<token> handoff via GET https://m.mhealth.co.il/ExternalToken/ImagingResults/{member_id_code}/{member_id} (with header requestid)."
     },
     {
       "hop": 2,

@@ -31,8 +31,9 @@ members. A caregiver signed in as the person they care for is a member here.
 1. **Curiosity starts it; stakes come later.** Stressful moments (a result out of range, a new diagnosis, a
    specialist visit) bring them back, but they rarely bring them in.
 2. **They can already see their records; they can't use them.** Maccabi Online shows each section and each PDF on its
-   own, and only within limits. The site's form orders the medical file from July 2020 at the earliest, and hospital
-   summaries go back 3 years. The export's medical file goes back much further: a real one began in infancy.
+   own, and only within limits. The site's form orders the medical file from July 2020 at the earliest, referrals,
+   approvals and information pages go back 3 years, and hospital summaries go back 3 years. The export's medical file
+   goes back much further: a real one began in infancy.
 3. **The Maccabi app already covers simple admin**, such as open referrals, approvals and renewals. Our edge is
    connecting years, not listing what's open.
 4. **The past can bite back.** An old diagnosis, an allergy or an operation matters again years later, when the site no
@@ -166,7 +167,7 @@ artifact.
 | **Uploading files to a chat** | A chat takes a few dozen files at most, and an export has hundreds. The assistant needs the whole folder. |
 | **Ordering the medical file by hand** | On the site's form: only from July 2020, one PDF, and nothing else from the rest of the site. |
 | **Phoning Maccabi for the file** | A commenter got a file older than the site's form allows this way. Maccabi's own terms for it are a request form, an ID check at a medical centre, a call back within 14 days to pay, and the file by registered post: 10 NIS for the last five years, 142 NIS from 2011, and up to 525 NIS with the older years. It leaves the rest of the site's records behind. The export gets the whole file, older years included, with one button. The export doesn't reach visits at Maccabi's subsidiaries (Maccabident, Maccabi Tivei, Assuta), which the same page says aren't online (checked 23 November 2026). |
-| **The summary sheet in the app and on the site** | A summary from birth, with visits, calls and messages by day, as one PDF. It is the summary and not the whole document, and Maccabi's PDFs are hard for an assistant to read. The export has the full medical file, the history the site doesn't show by default, a text format that is easy for Claude to read, and the links between records: visit, referral, test, result, prescription. |
+| **The summary sheet in the app and on the site** | A summary from birth, with visits, calls and messages by day, as one PDF (and Maccabi also offers an English medical report for travel abroad, `דו"ח רפואי לנוסעים לחו"ל`, as a travel summary). It is the summary and not the whole document, and Maccabi's PDFs are hard for an assistant to read. The export has the full medical file, the history the site doesn't show by default, a text format that is easy for Claude to read, and the links between records: visit, referral, test, result, prescription. |
 | **Giving an assistant live access** ([maccabi-health](https://github.com/orenyomtov/maccabi-health): a command-line tool and connector) | The assistant reads your account live and fetches records as it needs them. It takes a terminal or a coding agent to set up. You log in with your ID number and an SMS code, in the terminal or a browser page; the assistant can also log in for you, and then both pass through the conversation. Maccabi ends each login after an hour, so every sitting starts with a new code. It reads what it asks for, not the whole history, and it doesn't order the medical file. It downloads a PDF when asked, but leaves no folder to keep. It reads two things the export doesn't: imaging studies and billing reports. |
 
 The last row is the closest alternative, and it serves a different person: someone at home in a terminal who wants today's
@@ -175,7 +176,8 @@ records on demand. Ours is for a member who installs an extension, presses one b
 
 Aia is the one to watch. Maccabi's own page on her, updated on 1 September 2026, says she has no way to answer personal
 questions from the medical file or to act for the member, and that she will soon help with navigating the app and with
-more processes. When the new app was announced, on 16 March 2026, Maccabi said she would later offer "personal and
+more processes; in the app itself she is introduced as a service finder and navigation guide rather than a reader of
+personal records. When the new app was announced, on 16 March 2026, Maccabi said she would later offer "personal and
 advanced" capabilities and information, and gave no date. An Aia that answers from a member's records would take the
 curious first question. It would still read what the app's screens show, and leave the member nothing to keep.
 

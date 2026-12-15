@@ -60,18 +60,19 @@ now, so ask.
 **Something missing here is not evidence that it never happened.** The export holds what the member
 site returns, which is less than Maccabi Healthcare Services holds, which is less than the member's medical history.
 
-- Visits over 12 months old, except those that answered an inquiry to a doctor, and tests older
-  than the site's list — as data. `history/` goes
-  further back, but only for measurements taken in at least one listed test.
-- Prescriptions beyond the recent ones the site lists, and purchases over 2 years old in
-  `purchased-report.pdf`. `purchased-history.html` still covers every purchase.
-- Images: no DICOM, ever — the site opens studies only in its own viewer.
-- Values for anything but lab tests: imaging, cardiology and external findings are only in a PDF,
-  and blood pressure, weight and BMI only in the medical file.
-- Care outside Maccabi Healthcare Services, its own companies included (Maccabident, Maccabi Tivei, Assuta), except
-  what was filed with it: external results, documents copied into the medical file, the member's own uploads.
-- Sections the site had nothing for. A folder exists only when the site returned something, so a
-  missing folder that did not fail means "nothing on record", not "this was not checked".{{absent}}
+- Visits over 12 months old (unless answering a doctor inquiry), diagnoses in `visit-summaries/` (read them in
+  the medical file), sensitive visits hidden without OTP login, and older tests (`history/` goes further back
+  only for listed tests).
+- Referrals, approvals and info pages over 3 years old; online approvals are unsigned, instant sick notes
+  (`אישור מחלה מיידי`) omit diagnosis/signature, and `vaccinations/` may hold member-added entries.
+- Older prescriptions (narcotics and Form 29C are clinic-only) and purchases over 2 years old in
+  `purchased-report.pdf` (`purchased-history.html` covers all).
+- Images: no DICOM — studies open only in the site's viewer.
+- Non-lab values: imaging, cardiology and external findings are PDF-only, and blood pressure, weight and BMI
+  only in the medical file.
+- Care outside Maccabi (Maccabident, Maccabi Tivei, Assuta included) unless filed with it.
+- Empty sections: a folder exists only when the site returned data, so an absent folder without an error means
+  "nothing on record", not "this was not checked".{{absent}}
 
 ## What is in this export
 

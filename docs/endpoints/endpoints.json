@@ -443,7 +443,7 @@
     },
     "personal_recommendations": {
       "request": "GET /online/medicalfile/personalrecommendations/",
-      "reason": "Server-rendered page, no data behind it; held no recommendations in the account checked."
+      "reason": "Server-rendered page, no data behind it; held no recommendations in the account checked. The portal also exposes GET MedicalFileAPI/v1/members/0/{mid}/personal_recommendations (other-endpoints.json medical_file_other), which returned {recommendations: null} on 2026-12-15."
     },
     "medical_file_v1_route": {
       "request": "GET MainAppAPI/v1/members/0/{mid}/pdf?file_path=<letter.link>&timestamp=<letter.timestamp>&hash=<letter.hash>",
@@ -479,7 +479,7 @@
     },
     "child_development": {
       "request": "GET MedicalFileAPI/v1/members/0/{mid}/child_development/diagnosis_summary and MedicalFileAPI/v1/members/0/{mid}/child_development/forms",
-      "reason": "A child's development records. Checked live 2026-11-23: the menu offers no such page for the adult account checked; look again with a child's account."
+      "reason": "A child's development records. Checked live 2026-11-23: the menu offers no such page for the adult account checked; diagnosis_summary returned 200 JSON array[0] on 2026-12-15 (adult account). Look again with a child's account."
     },
     "delegation_permissions": {
       "request": "GET /online/webapi/PersonalRemindersESB/GetReminders/",
