@@ -169,7 +169,7 @@
       "method": "GET",
       "url": "MedicalFileAPI/v1/members/0/{mid}/applications",
       "checked": "200 JSON {no_results, error, results: [{form_id, clinic_name, clinic_object_id, create_date, archive_form_id, member_name, birth_date, member_phone_number, timestamp, hash}]} on 2026-12-15",
-      "notes": "Mental Health clinic applications (behind /sonline/medicalFile/MentalHealth/Lobby). Each row carries archive_form_id, timestamp and hash."
+      "notes": "Mental Health clinic applications (behind /sonline/medicalFile/MentalHealth/Lobby). Each row carries archive_form_id, timestamp and hash. Per the mobile app's mental-health terms (checked 2026-12-15), mental-health treatment records are stored in the medical file by law as sensitive information; Femi triage chats/calls are held in Femi's databases for 1 month before transfer to Maccabi and deletion from Femi, and are not available in real time to Maccabi clinicians."
     },
     {
       "method": "GET",

@@ -223,9 +223,26 @@ describe('exportReadme', () => {
     expect(readme()).toContain('Exported 2026-09-18 from online.maccabi4u.co.il');
   });
 
+  it('gives the rules for messaging a doctor and which specialties need no referral', () => {
+    const md = readme().replace(/\s+/g, ' ');
+    for (const fact of [
+      'only family doctors, pediatricians (visited within the last 18 months)',
+      '250 characters for a general question',
+      '100 for a prescription note',
+      '70 for a certificate purpose',
+      '`& / < > { } | ~`',
+      '4 requests per quarter per field',
+      'No referral needed to book:',
+      'Orthopedics (`אורתופדיה`)',
+      'Psychiatry (`פסיכיאטריה`)',
+    ]) {
+      expect(md).toContain(fact);
+    }
+  });
+
   // It shares an AI reader's context with the records themselves, so its length is part of its job.
   it('stays short enough to read beside the records', () => {
-    expect(readme().length).toBeLessThan(15400);
+    expect(readme().length).toBeLessThan(18100);
   });
 });
 

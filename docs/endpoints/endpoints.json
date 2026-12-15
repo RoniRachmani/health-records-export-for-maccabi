@@ -138,7 +138,7 @@
         "method": "GET",
         "url": "AppointmentOrderAPI/v1/members/0/{mid}/visits/<appointment_id>",
         "output": "visit-summaries/details/<appointment_date>_<appointment_id>_<title>.json",
-        "notes": "204 when the visit has no summary (saved with data null)."
+        "notes": "204 when the visit has no summary (saved with data null; Maccabi shows a visit summary only for visits where documents were produced)."
       },
       {
         "method": "GET",
@@ -192,14 +192,15 @@
         "method": "GET",
         "url": "MedicalFileAPI/v1/members/0/{mid}/prescriptions/purchased/report",
         "output": "medications-and-prescriptions/purchased-report.json + medications-and-prescriptions/files/purchased-report.pdf",
-        "notes": "{type:'pdf', base64}; last 2 years only. The base64 is decoded to the PDF and removed from the saved JSON. Refreshed when missing or when the purchase table changed."
+        "notes": "{type:'pdf', base64}; last 2 years only (the mobile app's purchased-drugs view shows the last 12 months, while purchased-history.html covers everything from 2000-01-01). The base64 is decoded to the PDF and removed from the saved JSON. Refreshed when missing or when the purchase table changed."
       }
     ],
     "referrals": [
       {
         "method": "GET",
         "url": "MedicalFileAPI/v1/members/0/{mid}/referrals?from_date=1900-01-01&to_date=2099-12-31",
-        "output": "referrals/list.json"
+        "output": "referrals/list.json",
+        "notes": "Portal and mobile app list the last 3 years only."
       },
       {
         "method": "GET",
@@ -212,7 +213,8 @@
       {
         "method": "GET",
         "url": "MedicalFileAPI/v1/members/0/{mid}/approvals?from_date=1900-01-01&to_date=2099-12-31",
-        "output": "approvals/list.json"
+        "output": "approvals/list.json",
+        "notes": "Portal and mobile app list the last 3 years only."
       },
       {
         "method": "GET",
@@ -225,7 +227,8 @@
       {
         "method": "GET",
         "url": "MedicalFileAPI/v1/members/0/{mid}/tutorials?from_date=1900-01-01&to_date=2099-12-31",
-        "output": "info-pages/list.json"
+        "output": "info-pages/list.json",
+        "notes": "Portal and mobile app list the last 3 years only."
       },
       {
         "method": "GET",
@@ -291,7 +294,8 @@
       {
         "method": "GET",
         "url": "CommunicationWithDoctorAPI/v1/members/0/{mid}/inquiries",
-        "output": "communication-with-doctor/list.json"
+        "output": "communication-with-doctor/list.json",
+        "notes": "Online doctor requests and replies are documented and saved verbatim in the medical record."
       },
       {
         "method": "GET",
@@ -467,7 +471,7 @@
     },
     "request_upload_files": {
       "request": "GET AppointmentOrderAPI/v1/members/0/{mid}/files/uploaded",
-      "reason": "Read in the site's code, not live (2026-11-23): part of attaching files to a request, beside that flow's convert/pdf POST and service_requests_document DELETE, so the flow was not opened. uploads/ holds what the legacy uploads page lists; whether these are the same files was not checked."
+      "reason": "Read in the site's code, not live (2026-11-23): part of attaching files to a request or appointment, beside that flow's convert/pdf POST and service_requests_document DELETE, so the flow was not opened. Distinct from uploads/: the mobile app's terms (checked 2026-12-15) state that files attached to remote appointments are shown only during the call, deleted if the visit does not take place, unavailable to the member after the call, and if saved by the doctor, visible to doctors and nurses only."
     },
     "corona_certificate": {
       "request": "GET MedicalFileAPI/v2/members/0/{mid}/coronaCertificate",

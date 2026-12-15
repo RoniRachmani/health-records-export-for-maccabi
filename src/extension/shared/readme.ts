@@ -54,7 +54,7 @@ other type has its finding only in the PDF** in \`files/\`.
     detail: `\`details/\` holds the doctor's own words (\`visit_recommendations\`, \`online_requests\`)
 and what the visit produced (\`referrals[]\`, \`drugs[]\`, \`approvals\`, \`tutorials\`).
 **\`diagnosis[]\` often holds only null fields** — the diagnosis is then in the PDF and the medical file only.
-A visit with no summary is \`status\` 204 with \`data\` null; \`has_summery_file\` (sic) says which, and what it
+A visit with no summary (only visits that issued documents get one) is \`status\` 204 with \`data\` null; \`has_summery_file\` (sic) says which, and what it
 held (a vaccination, blood pressure, weight) is in the medical file under its date. A visit is not always a
 meeting: a doctor answering an online request opens one (\`online_requests\` \`הטפסים הופקו לבקשתך\`, the
 forms issued at the member's request), often only a prescription renewal, with the member not seen.
@@ -72,7 +72,7 @@ of monthly prescriptions, often all dispensed on one day, the last starting afte
   },
   {
     name: 'referrals',
-    summary: 'referrals, with their diagnoses and ordered tests, and their PDFs',
+    summary: 'referrals (last 3 years), with their diagnoses and ordered tests, and their PDFs',
     detail: `The reason is \`diagnoses[]\` (\`diagnosis_name\`, in English) — one of the few places the
 JSON names a diagnosis, though some are a purpose, not a condition (\`CHRONIC MEDICATION REFILL\`,
 \`TEST LABORATORY\`, \`PERIODIC COMPREHENSIVE HEALTH ASSESSMENT\`), or a risk (\`FAMILY HISTORY OF COLON CANCER\`); what was ordered is \`lab_tests[]\`, or \`actions[]\`, or when both are empty only
@@ -84,13 +84,13 @@ JSON names a diagnosis, though some are a purpose, not a condition (\`CHRONIC ME
   },
   {
     name: 'approvals',
-    summary: "medical certificates, approvals and specialists' answers (\`תשובת יועץ\`), and their PDFs",
+    summary: "medical certificates, approvals and specialists' answers (\`תשובת יועץ\`, last 3 years), and their PDFs",
     detail: `\`approval_date_from\` and \`approval_date_to\` of \`1900-01-01\` mean no validity period.
 Approvals have no id, so their file names carry a hash of the record's fields.`,
   },
   {
     name: 'info-pages',
-    summary: 'pages a practitioner gave the member, with their PDFs',
+    summary: 'pages a practitioner gave the member (last 3 years), with their PDFs',
     detail: 'They are general health information, **not about the member** — only being given them is.',
   },
   {

@@ -89,7 +89,7 @@ The ZIP's README is the assistant's instructions. Besides naming its sources, it
 WHAT YOU GET
 One folder for each part of the site, each record as the site's own data (JSON) with its PDF beside it. The full medical file is at the top of the ZIP, and a README explains the rest.
 
-Not included: imaging studies (DICOM), which the site only opens in its own viewer, and visits older than 12 months, which the site doesn't show. If an item fails to download, the export carries on, and the popup lists it at the end.
+Not included: imaging studies (DICOM), which the site only opens in its own viewer, visits older than 12 months, and referrals, approvals and info pages older than 3 years, which the site doesn't show. If an item fails to download, the export carries on, and the popup lists it at the end.
 
 PRIVACY
 The extension connects only to online.maccabi4u.co.il, uses the session you're already logged in with, and has no servers, analytics or tracking. It deletes its own copy of your files once the ZIP is saved, and you choose which AI assistant, if any, reads them. It's open source and not minified: https://github.com/RoniRachmani/health-records-export-for-maccabi
