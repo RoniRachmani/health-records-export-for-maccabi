@@ -123,6 +123,16 @@ describe('readCalls', () => {
     expect(readCalls(text).map((c) => `${c.method} ${c.path} ${locator(text).at(c.offset)}`)).toEqual(['GET v1/members/now 5:26']);
   });
 
+  it('follows rest.constructUrl(base, path) and compiled default-export axios config calls', () => {
+    const text = 'let i=I()("v1/members/{0}/{1}/notifications",s,t),n=eY.constructUrl("/sonline/HomePageAPI/webapi/mac/",i);X.A.get(n);'
+      + 'let p=I()("v1/members/{0}/{1}/externalToken",s,t),r="/sonline/MedicalFileAPI/webapi/mac/",a=T.A.rest.constructUrl(r,p);(0,cV.A)({method:"get",url:a});'
+      + '(0,x.A)({url:"/sonline/HomePage/"})';
+    expect(methods(text)).toEqual([
+      'GET /sonline/HomePageAPI/webapi/mac/v1/members/{0}/{1}/notifications',
+      'GET /sonline/MedicalFileAPI/webapi/mac/v1/members/{0}/{1}/externalToken',
+    ]);
+  });
+
   it('leaves out what is not a request', () => {
     expect(methods('window.open("/online/Pages/P.aspx");fs.open(p,"r");a.get(url);refetch("x")')).toEqual([]);
   });

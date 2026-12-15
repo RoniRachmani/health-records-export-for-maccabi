@@ -249,21 +249,21 @@ function field(objectSrc, key) {
 /** How far back a local variable's value is looked for; a constant of the file is looked for all the way up. */
 const LOCAL_REACH = 4000;
 
-/** The first argument of the last call in `src` (`fmt("v1/…/{0}", id)`, `n()("v1/…/{0}", id)`), or undefined. */
-function firstArgOfCall(src) {
-  if (!src.endsWith(')')) return undefined;
+/** The top-level arguments of the last call in `src` (`fmt("v1/…/{0}", id)`, `rest.constructUrl(base, path)`), or null. */
+function callArgs(src) {
+  if (!src.endsWith(')')) return null;
   for (let i = 0; i < src.length; i++) {
     const c = src[i];
     if (c === '"' || c === "'" || c === '`') i = skipQuoted(src, i, src.length) - 1;
     else if (c === '[' || c === '{') i = skipGroup(src, i, src.length) - 1;
     else if (c === '(') {
       const end = skipGroup(src, i, src.length);
-      if (end === src.length) return (splitTop(src.slice(i + 1, -1), ',') || [])[0];
+      if (end === src.length) return splitTop(src.slice(i + 1, -1), ',');
       i = end - 1;
     }
-    if (i < 0) return undefined;
+    if (i < 0) return null;
   }
-  return undefined;
+  return null;
 }
 
 /** `src` as [test, then, else] when it is a conditional at its top level, or null. */
@@ -310,7 +310,7 @@ function valuesAt(text, src, offset, depth = 0) {
     }
     return [direct];
   }
-  if (depth > 2) return [];
+  if (depth > 4) return [];
   if (/^[\w$]+$/.test(src) || WRITTEN_NAME.test(src)) {
     // Minified code writes s=…; the legacy site's own scripts, var url = …
     const name = new RegExp('(?<![\\w$.])' + src.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&') + '\\s*=(?!=)\\s*', 'g');
@@ -334,8 +334,19 @@ function valuesAt(text, src, offset, depth = 0) {
     }
     return valuesAt(text, text.slice(at, end).trim(), at, depth + 1);
   }
-  const inner = firstArgOfCall(src);
-  return inner === undefined ? [] : valuesAt(text, inner, offset, depth + 1);
+  const args = callArgs(src);
+  if (!args?.length) return [];
+  const firsts = valuesAt(text, args[0], offset, depth + 1);
+  // rest.constructUrl(base, path): the service base comes first and the formatted path second.
+  if (args.length > 1 && firsts.some((v) => BASE.test(v))) {
+    const out = [];
+    for (const first of firsts) {
+      if (BASE.test(first)) for (const rest of valuesAt(text, args[1], offset, depth + 1)) out.push(first + rest.replace(/^\//, ''));
+      else out.push(first);
+    }
+    return out;
+  }
+  return firsts;
 }
 
 /** A name too long for a minifier to have made, or a property of one: ajaxUrl, PHR.AjaxUrl. */
@@ -345,7 +356,7 @@ const WRITTEN_NAME = /^(?=[\w$.]{5,}$)[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)?$/;
 const BASE = /(?:[A-Za-z]API|webapi)\/(?:[\w/]*\/)?$/i;
 
 const VERB = /^(get|post|put|patch|delete|head)$/i;
-const CALL = /(?<![\w$.])(fetch|axios|\$http)\s*\(|\.(get|post|put|patch|delete|remove|head|request|ajax|open)\s*\(|(?<![\w$.])webApi\.(Call)\s*\(/g;
+const CALL = /(?<![\w$.])(fetch|axios|\$http)\s*\(|\.(get|post|put|patch|delete|remove|head|request|ajax|open)\s*\(|(?<![\w$.])webApi\.(Call)\s*\(|\(\s*0\s*,\s*[\w$.]+\s*\)\s*\((?=\s*\{)/g;
 
 /**
  * The requests a script writes out: fetch, an HTTP client's get/post/put/patch/delete/head/request (axios and
@@ -363,9 +374,10 @@ export function readCalls(source) {
   const text = withoutComments(source);
   const calls = [];
   for (const m of text.matchAll(CALL)) {
-    const name = (m[1] || m[2] || m[3]).toLowerCase();
+    const name = (m[1] || m[2] || m[3] || '').toLowerCase();
     const args = argsAt(text, m.index + m[0].length - 1);
     if (!args || !args.length) continue;
+    if (!name && !field(args[0], 'method') && !field(args[0], 'type')) continue;
     if (name === 'remove') {
       const push = (path) => calls.push({ path, method: 'DELETE', offset: m.index + 1, via: name });
       for (const first of valuesAt(text, args[0], m.index)) {

@@ -158,6 +158,33 @@
     }
   ],
 
+  "medical_file_other": [
+    {
+      "method": "GET",
+      "url": "MedicalFileAPI/v1/members/0/{mid}/personal_recommendations",
+      "checked": "200 JSON {recommendations: null} on 2026-12-15",
+      "notes": "REST JSON endpoint behind the portal's personal recommendations view (replacing the legacy /online/medicalfile/personalrecommendations/ page listed in endpoints.json read_not_collected)."
+    },
+    {
+      "method": "GET",
+      "url": "MedicalFileAPI/v1/members/0/{mid}/applications",
+      "checked": "200 JSON {no_results, error, results: [{form_id, clinic_name, clinic_object_id, create_date, archive_form_id, member_name, birth_date, member_phone_number, timestamp, hash}]} on 2026-12-15",
+      "notes": "Mental Health clinic applications (behind /sonline/medicalFile/MentalHealth/Lobby). Each row carries archive_form_id, timestamp and hash."
+    },
+    {
+      "method": "GET",
+      "url": "MedicalFileAPI/v1/members/0/{mid}/child_development/diagnosis_summary",
+      "checked": "200 JSON array[0] on 2026-12-15 (adult account)",
+      "notes": "Child development diagnosis summary (behind /sonline/medicalfile/ChildDevelopment/Lobby)."
+    },
+    {
+      "method": "GET",
+      "url": "HomePageAPI/v1/members/0/{mid}/<YYYY-MM-DD>/<age>/get_notification_and_updates",
+      "checked": "200 JSON {notification_and_updates: array[0]} on 2026-12-15",
+      "notes": "Home page notifications and updates feed."
+    }
+  ],
+
   "legacy": [
     {
       "method": "GET",
