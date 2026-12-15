@@ -235,6 +235,8 @@ export type Request =
 
 export interface StateReply {
   run: RunState | null;
+  /** The first name of the member the active run belongs to (from session memory only, never persisted to disk). */
+  memberName?: string;
   /** The first-use notice (what an export does, with the Terms of Use and Privacy Policy) was accepted, in its current version. */
   noticeAccepted: boolean;
   tab: TabInfo;
@@ -360,7 +362,7 @@ export const OFFLINE_MESSAGE =
   'This computer seems to be offline, so the export paused. Once it is back online, click the extension’s icon on the Maccabi Online tab and press Resume. Files collected so far are kept.';
 
 export const SESSION_ENDED_MESSAGE =
-  'Your Maccabi Online session ended. Log in again, then click the extension’s icon on the Maccabi Online tab and press Resume. Files collected so far are kept.';
+  'Maccabi Online signed you out for privacy after inactivity. Log in again, click the extension’s icon on the Maccabi Online tab and press Resume. Files collected so far are kept.';
 
 export const BLOCKED_MESSAGE =
   'Maccabi Online is refusing this network for now, so the export stopped instead of asking again. Files collected so far are kept: check the site in a normal tab later, and try again once it opens.';

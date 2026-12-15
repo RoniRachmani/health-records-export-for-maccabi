@@ -22,6 +22,7 @@ let announced: Announced | null = null;
 
 /** Nodes that progress updates write to in place. */
 let live: {
+  panel?: HTMLElement;
   status?: HTMLElement;
   bar?: HTMLElement;
   fill?: HTMLElement;
@@ -120,9 +121,19 @@ function status(text: string, kind: '' | 'ok' | 'warn' | 'err' = ''): HTMLElemen
   return h('p', { class: 'status' + (kind ? ' ' + kind : '') }, text);
 }
 
-/** A remark in a soft panel, set apart from the flow; info, warn and err tint it and give it a border. */
+/** 16×16 solid-circle status glyphs with knocked-out marks (info, warning, error). */
+const NOTE_ICONS: Record<'info' | 'warn' | 'err', string> = {
+  info: '<svg class="note-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 3.25a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8ZM7.15 7.2h1.7v4.55h-1.7V7.2Z"/></svg>',
+  warn: '<svg class="note-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm-.85 3.2h1.7v4.6h-1.7V4.2Zm.85 5.85a.95.95 0 1 1 0 1.9.95.95 0 0 1 0-1.9Z"/></svg>',
+  err: '<svg class="note-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1ZM5.7 4.64 8 6.94l2.3-2.3 1.06 1.06L9.06 8l2.3 2.3-1.06 1.06L8 9.06l-2.3 2.3-1.06-1.06L6.94 8l-2.3-2.3L5.7 4.64Z"/></svg>',
+};
+
+/** A remark in a soft panel, set apart from the flow; info, warn and err tint it and give it a border and status glyph. */
 function note(kind: '' | 'info' | 'warn' | 'err', ...children: Child[]): HTMLElement {
-  return h('div', { class: 'note' + (kind ? ' ' + kind : '') }, ...children);
+  if (!kind) return h('div', { class: 'note' }, ...children);
+  const el = h('div', { class: 'note ' + kind }, h('div', { class: 'note-body' }, ...children));
+  el.insertAdjacentHTML('afterbegin', NOTE_ICONS[kind]);
+  return el;
 }
 
 function askConfirm(kind: Confirm): void {
@@ -193,7 +204,7 @@ function noticeView(): Child[] {
       h('li', {}, 'It reads your medical records and profile from Maccabi Online into one ZIP on this computer,' +
         ' and sends them nowhere else.'),
       h('li', {}, 'It keeps you logged in to Maccabi while it runs.')),
-    note('warn', h('strong', {}, 'The new copy replaces the medical file now on the site.')),
+    note('warn', h('strong', {}, 'The new download replaces your previous medical-file PDF on the site'), ' (your actual records aren’t changed).'),
     // What is asked of the member.
     h('ul', { class: 'points' },
       h('li', {}, 'Use it only for records you may legally access.')),
@@ -206,18 +217,22 @@ function noticeView(): Child[] {
   ];
 }
 
-const INCLUDED = [
-  'Test results', 'Lab histories', 'Visit summaries', 'Prescriptions', 'Medication purchases', 'Referrals',
-  'Approvals', 'Information pages', 'Vaccinations', 'Letters', 'Full medical file', 'Messages with your doctor', 'Your uploads',
-  'Hospital stays', 'Allergies and sensitivities', 'Upcoming appointments', 'Your requests to Maccabi',
+const INCLUDED_GROUPS: { title: string; items: string[] }[] = [
+  { title: 'Clinical', items: ['Full medical file', 'Visit summaries', 'Hospital stays', 'Vaccinations', 'Allergies and sensitivities', 'Information pages'] },
+  { title: 'Labs & medications', items: ['Test results', 'Lab histories', 'Prescriptions', 'Medication purchases'] },
+  { title: 'Requests & documents', items: ['Referrals', 'Approvals', 'Letters', 'Messages with your doctor', 'Your uploads', 'Upcoming appointments', 'Your requests to Maccabi'] },
 ];
+
+function memberOf(st: StateReply): string | undefined {
+  return st.memberName || st.tab.name;
+}
 
 function accountRow(st: StateReply): HTMLElement {
   const on = st.tab.onMaccabi && st.tab.loggedIn;
   // With someone else on screen, "Logged in as <name>" and a green dot would read as ready, and as that person's
-  // name: the line says who is on screen instead, and the dot stays grey.
+  // name: the line says who is on screen instead, and the dot turns amber.
   const other = on && st.tab.otherMember ? OTHER_MEMBER[st.tab.otherMember] : undefined;
-  return h('p', { class: 'account' + (on && !other ? ' on' : '') },
+  return h('p', { class: 'account' + (other ? ' other' : on ? ' on' : '') },
     h('span', { class: 'dot', 'aria-hidden': 'true' }),
     // One flex item, so the gap does not split the sentence; <bdi> for Hebrew names inside it.
     other
@@ -231,11 +246,13 @@ function includedDetails(): HTMLElement {
   return h('details', { class: 'more' },
     h('summary', {}, 'What’s included and what isn’t'),
     h('div', { class: 'more-body' },
-      h('ul', { class: 'included' }, ...INCLUDED.map((x) => h('li', {}, x))),
+      ...INCLUDED_GROUPS.map((g) => h('div', { class: 'included-group' },
+        h('h3', {}, g.title),
+        h('ul', { class: 'included' }, ...g.items.map((x) => h('li', {}, x))))),
       h('ul', { class: 'limits' },
         h('li', {}, 'Only the logged-in member’s records.'),
-        h('li', {}, 'No imaging studies (DICOM).'),
-        h('li', {}, 'Visits from the last 12 months, as on the site. The purchase report PDF covers 2 years; the purchase table, everything.'),
+        h('li', {}, 'No imaging studies (DICOM) or care outside Maccabi Online (Maccabident, Assuta, Maccabi Tivei).'),
+        h('li', {}, 'Visits from the last 12 months, and referrals, approvals and info pages from the last 3 years, as on the site. The purchase report PDF covers 2 years; the purchase table, everything.'),
         h('li', {}, 'While it works, your Maccabi Online tab moves to the medical-file page and back, and your session is kept from timing out.'))));
 }
 
@@ -259,6 +276,7 @@ function idleView(st: StateReply): Child[] {
             : 'Open Maccabi Online and log in (or finish logging in).'),
         // Chrome keeps a new extension's icon under the puzzle piece until it is pinned.
         h('li', {}, 'On that tab, click this extension’s icon again. Not in the toolbar? It’s under the puzzle-piece button.')),
+      h('p', { class: 'small muted login-tip' }, 'Tip: sign in with a one-time SMS code if you want sensitive visits included.'),
       !st.tab.onMaccabi && !st.tab.onLogin && actions(actionButton('Open Maccabi Online', { type: 'openMaccabi' }, 'primary block')),
     ];
   }
@@ -270,9 +288,9 @@ function idleView(st: StateReply): Child[] {
       accountRow(st),
       devBanner(st),
       h('h2', {}, 'Switch back to yourself first'),
-      note('info', h('strong', {}, 'The export saves only your own records.'), ' Exporting ' + OTHER_MEMBER[st.tab.otherMember].records + ' isn’t supported yet.'),
+      note('warn', h('strong', {}, 'To keep accounts from mixing, this export saves only your own records.'), ' Exporting ' + OTHER_MEMBER[st.tab.otherMember].records + ' isn’t supported yet.'),
       h('ol', { class: 'numbered' },
-        h('li', {}, 'On Maccabi Online, switch back to yourself from the menu you switched with.'),
+        h('li', {}, 'On Maccabi Online, open the account switcher (', h('bdi', { dir: 'rtl', lang: 'he' }, 'החלפת חשבון'), ') and switch back to your own name.'),
         h('li', {}, 'Click this extension’s icon again.')),
       includedDetails(),
     ];
@@ -286,7 +304,7 @@ function idleView(st: StateReply): Child[] {
     actions(actionButton('Start export', { type: 'start' }, 'primary block', 'Checking your login…')),
     // What the click does, as the button's caption, so it is read with it. The notice said it in full before the
     // first export; this is the reminder.
-    h('p', { class: 'caption' }, 'Orders a fresh copy of your medical file. Maccabi will text you.'),
+    h('p', { class: 'caption' }, 'Orders a fresh copy of your medical file — Maccabi sends its normal “file ready” SMS.'),
     includedDetails(),
   ];
 }
@@ -297,8 +315,9 @@ function idleView(st: StateReply): Child[] {
  * the files it collected, in a column headed once. Cancel is a quiet button at the end: it is nobody's next step, and it
  * asks first.
  */
-function progressView(run: RunState): Child[] {
+function progressView(run: RunState, st: StateReply): Child[] {
   const pill = status('');
+  const name = memberOf(st);
   const { bar, fill, band } = progressBar(run.percent, true, true, progressTexts(run).valueText);
   const activity = h('span', { class: 'what' });
   const count = h('span', { class: 'count' });
@@ -308,16 +327,17 @@ function progressView(run: RunState): Child[] {
   const stages = STAGES.map((s) => h('li', {}, h('span', { class: 'name' }, s.label), h('span', { class: 'count' })));
   const reminder = h('p', { class: 'reminder' }, h('span', {}, hint, ask));
   reminder.insertAdjacentHTML('afterbegin', TAB_ICON + ASK_ICON);
-  live = { status: pill, bar, fill, band, activity, count, stats, stages, hint, reminder, ask };
+  const panel = h('div', { class: 'panel' },
+    h('div', { class: 'panel-head' }, pill, name && h('span', { class: 'for-member' }, 'for ', h('bdi', {}, name))),
+    h('p', { class: 'activity' }, activity, count),
+    bar,
+    stats,
+    reminder);
+  live = { panel, status: pill, bar, fill, band, activity, count, stats, stages, hint, reminder, ask };
   return [
     // Focus lands here on entering the running view; a re-render of it keeps focus where it was.
     h('h2', { class: 'visually-hidden', tabindex: '-1', ...(enteringView && !ui.confirm && !ui.busy ? { 'data-autofocus': '' } : {}) }, 'Export in progress'),
-    h('div', { class: 'panel' },
-      pill,
-      h('p', { class: 'activity' }, activity, count),
-      bar,
-      stats,
-      reminder),
+    panel,
     // The list is hidden while Cancel is being confirmed, so the question fits without scrolling.
     ui.confirm === 'cancel' && cancelConfirm(),
     // The column's head, said once over the counts; screen readers hear "files" with each count instead.
@@ -325,7 +345,8 @@ function progressView(run: RunState): Child[] {
     ui.confirm !== 'cancel' && h('ol', { class: 'stages', 'aria-label': 'Sections' }, ...stages),
     // Save now shares Cancel's row: the running view has no room for another.
     run.status === 'running' && ui.confirm !== 'cancel' && h('p', { class: 'dismiss' },
-      canSaveNow(run) && actionButton('Save now, without the new file', { type: 'saveNow' }, 'quiet', 'Saving…'),
+      canSaveNow(run) && actionButton('Save now, without the new file', { type: 'saveNow' }, 'quiet save-now', 'Saving…'),
+      canSaveNow(run) && h('span', { class: 'sep', 'aria-hidden': 'true' }, '·'),
       cancelButton('quiet')),
   ];
 }
@@ -339,11 +360,16 @@ function pausedView(run: RunState, st: StateReply): Child[] {
   const stage = STAGES[stageStates(run).indexOf('current')]?.label;
   const next = nextAction(run, st.tab.onMaccabi);
   const primary = actionButton(next.label, next.req, 'primary block', next.busyLabel);
-  const done = run.percent + '% done';
+  const name = memberOf(st);
+  const saved = (run.fileCount ?? 0) > 0 ? countOf(run.fileCount!, 'file', 'files') + ' saved' : '';
+  const detailParts: Child[] = [];
+  if (name) detailParts.push('for ', h('bdi', {}, name), ' · ');
+  if (saved) detailParts.push(saved, ' · ');
+  detailParts.push(stage ? stage + ' (' + run.percent + '%)' : run.percent + '% done');
   return [
     devBanner(st),
     h('h2', {}, hidden ? 'Waiting for the Maccabi Online tab' : 'Export paused'),
-    h('p', { class: 'detail' }, stage ? 'Section: ' + stage + ' · ' + done : done),
+    h('p', { class: 'detail' }, ...detailParts),
     progressBar(run.percent, false, false, pausedProgressText(run)).bar,
     note('warn', run.message || (hidden ? 'Bring the Maccabi Online tab back to the front to continue.' : 'The export is paused.')),
     ...(ui.confirm === 'cancel' ? [cancelConfirm()] : [actions(primary), h('p', { class: 'dismiss' }, cancelButton('quiet'))]),
@@ -354,12 +380,12 @@ function runView(run: RunState, st: StateReply): Child[] {
   switch (run.status) {
     case 'running':
     case 'saving':
-      return progressView(run);
+      return progressView(run, st);
     case 'paused_hidden':
     case 'paused_session':
       return pausedView(run, st);
     case 'done':
-      return doneView(run);
+      return doneView(run, st);
     case 'error':
       return errorView(run, st);
   }
@@ -385,11 +411,12 @@ function askLink(): HTMLElement {
   return a;
 }
 
-function doneView(run: RunState): Child[] {
+function doneView(run: RunState, st: StateReply): Child[] {
   // The late medical file is said once, in its own note, not again among the items.
   const shown = withoutLateFile(run.problems || [], run);
   const count = problemCount(run) - ((run.problems || []).length - shown.length);
   const late = lateFileText(run);
+  const name = memberOf(st);
   const icon = h('span', { class: 'file-icon', 'aria-hidden': 'true' });
   icon.innerHTML = ZIP_ICON;
   const caution = h('p', { class: 'caution' }, h('span', {}, 'The ZIP contains sensitive health information. Store and share it with care.'));
@@ -398,8 +425,8 @@ function doneView(run: RunState): Child[] {
   // face that the ZIP is not touched.
   const clear = h('p', { class: 'dismiss' }, actionButton(late ? 'Clear this to export again (the ZIP stays)' : 'Clear this summary (the ZIP stays)', { type: 'dismiss' }, 'quiet'));
   // It opens a page on the website, not an AI: the mark after its name says it leaves the popup, and a screen reader
-  // hears where to. Its name is the notification's too, so the mark is said, not the name lengthened.
-  const ai = button('Open it in an AI', () => void chrome.tabs.create({ url: SITE_OPEN }), 'opens');
+  // hears where to. Its name is the notification's too.
+  const ai = button('How to open in AI', () => void chrome.tabs.create({ url: SITE_OPEN }), 'opens');
   ai.insertAdjacentHTML('beforeend', OPENS_ICON);
   ai.append(h('span', { class: 'visually-hidden' }, ' (opens in a new tab)'));
   return [
@@ -408,17 +435,18 @@ function doneView(run: RunState): Child[] {
       icon,
       h('div', {},
         h('strong', { class: 'filename' }, run.zipName || 'The ZIP'),
-        h('div', { class: 'small muted' }, doneSummary(run)))),
+        h('div', { class: 'small muted' }, ...(name ? ['for ', h('bdi', {}, name), ' · '] : []), doneSummary(run)))),
     late && note('warn', h('div', {}, late.what), h('div', {}, late.next)),
     count > 0 && h('details', { class: 'problems' },
       h('summary', {}, countOf(count, 'item', 'items') + ' could not be exported'),
-      h('p', { class: 'small' }, 'Everything else was saved. A new export tries these again; this list is shown until it starts.'),
+      h('p', { class: 'small' }, 'Everything else was saved, and missing items are noted inside the ZIP so your AI won’t assume they don’t exist. A new export tries them again.'),
       h('div', { class: 'problem-list' },
         ...groupProblems(shown).map((g) => h('section', {},
           h('h3', {}, g.label),
-          h('ul', {}, ...g.items.map((p) => h('li', {}, problemText(p.what), p.where.includes('/') && h('span', { class: 'path' }, p.where))))))),
+          h('ul', {}, ...g.items.map((p) => h('li', {}, problemText(p.what), p.where.includes('/') && h('bdi', { class: 'path', dir: 'ltr' }, p.where))))))),
       count > shown.length && h('p', { class: 'small' }, 'Showing the first ' + shown.length + '.')),
-    // The two next steps, as the pair: finding the file, then asking an AI about it, which is what the ZIP is for.
+    h('p', { class: 'small muted unzip-cue' }, 'Unzip the file first, then open the folder in Claude or ChatGPT.'),
+    // The two next steps, as the pair: finding the file, then how to open it in an AI, which is what the ZIP is for.
     actions(actionButton('Show in folder', { type: 'showFile' }, 'primary'), ai),
     clear,
     caution,
@@ -433,11 +461,14 @@ function errorView(run: RunState, st: StateReply): Child[] {
   const next = nextAction(run, st.tab.onMaccabi);
   const atSave = next.req.type === 'retrySave';
   const retry = actionButton(next.label, next.req, 'primary block', next.busyLabel);
+  const name = memberOf(st);
+  const saved = (run.fileCount ?? 0) > 0;
   // What went wrong in the code's own words: no use to the member, and what a report needs.
   const detail = run.errorDetail ? h('span', {}, run.errorDetail) : null;
   const report = h('a', { href: REPORT, target: '_blank', rel: 'noreferrer' }, 'Report the problem');
   return [
     h('h2', {}, atSave ? 'The ZIP was not saved' : 'Export stopped'),
+    saved && h('p', { class: 'detail' }, ...(name ? ['for ', h('bdi', {}, name), ' · '] : []), countOf(run.fileCount!, 'file', 'files') + ' already saved · ' + run.percent + '% done'),
     note('err',
       h('div', {}, run.message || 'The export stopped unexpectedly.'),
       !atSave && h('div', { class: 'small' }, st.tab.onMaccabi
@@ -511,6 +542,7 @@ function updateLive(run: RunState): void {
   setText(live.hint, hintText(run));
   // The wait for the medical file is the one stretch with nothing to watch: the reminder offers what to ask meanwhile.
   const waiting = waitingForFile(run);
+  if (live.panel) live.panel.classList.toggle('waiting', waiting);
   if (live.reminder && live.ask && live.reminder.classList.contains('waiting') !== waiting) {
     live.reminder.classList.toggle('waiting', waiting);
     live.ask.replaceChildren(...(waiting ? [' ', askLink()] : []));

@@ -27,7 +27,7 @@ describe('notify', () => {
     await notify('ready', 'Export ready', 'maccabi-export-2026-09-29.zip: 812 files.');
     await notify('attention', 'Export paused', 'Log in again.');
     expect(created.map((c) => noticeKind(c.id))).toEqual(['ready', 'attention']);
-    expect(created[0].options.buttons).toEqual([{ title: 'Open it in an AI' }]);
+    expect(created[0].options.buttons).toEqual([{ title: 'How to open in AI' }]);
     expect(READY_BUTTONS[0].url).toBe('https://maccabi.ronirachmani.com/#where');
     expect(created[1].options.buttons).toBeUndefined();
   });

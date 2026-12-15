@@ -212,10 +212,10 @@ describe('statsText and stepText', () => {
     expect(stepText({ ...base, detail: 'Test results: lab histories' })).toEqual({ title: 'Lab histories', detail: 'Saving each lab value’s history' });
     expect(stepText({ ...base, next: PLAN.indexOf('referrals'), detail: 'Referrals: referrals' }))
       .toEqual({ title: 'Referrals', detail: 'Downloading each referral as a PDF' });
-    expect(stepText({ ...base, next: PLAN.indexOf('approvals'), detail: 'Approvals: approvals' }).detail).toBe('Downloading each approval as a PDF');
-    expect(stepText({ ...base, next: PLAN.indexOf('infoPages'), detail: 'Information pages: information pages' }).detail).toBe('Downloading each page as a PDF');
+    expect(stepText({ ...base, next: PLAN.indexOf('approvals'), detail: 'Approvals: approvals' }).detail).toBe('Downloading certificates, sick notes & replies');
+    expect(stepText({ ...base, next: PLAN.indexOf('infoPages'), detail: 'Information pages: information pages' }).detail).toBe('Downloading doctor-shared health guides');
     const waiting = { ...base, next: PLAN.indexOf('waitMedicalFile') };
-    expect(stepText({ ...waiting, detail: 'Collecting your medical file: medical file status 2' }).detail).toBe('Maccabi is preparing it: up to 30 min');
+    expect(stepText({ ...waiting, detail: 'Collecting your medical file: medical file status 2' }).detail).toBe('All else ready · usually 2–5 min (up to 30)');
     expect(stepText({ ...base, next: PLAN.length })).toEqual({ title: '', detail: '' });
   });
 
@@ -304,9 +304,9 @@ describe('devFlagsText', () => {
 
 describe('problemText', () => {
   it('says what a status code means, and keeps the code for a report', () => {
-    expect(problemText('HTTP 500')).toBe('Maccabi Online failed to send this file (HTTP 500)');
+    expect(problemText('HTTP 500')).toBe('Maccabi Online had a temporary error sending this file (HTTP 500)');
     expect(problemText('HTTP 404')).toBe('Maccabi Online no longer has this file (HTTP 404)');
-    expect(problemText('HTTP 403')).toBe('Maccabi Online would not release this file (HTTP 403)');
+    expect(problemText('HTTP 403')).toBe('Maccabi Online restricted access to this file (HTTP 403)');
     expect(problemText('HTTP 429')).toBe('Maccabi Online did not send this file (HTTP 429)');
   });
 

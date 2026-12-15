@@ -194,11 +194,11 @@ export const DESCRIPTIONS: Record<PlanStep, Record<string, string>> = {
   visits: { '': 'Reading your visit history', visits: 'Downloading visit summaries' },
   medications: { '': 'Reading your prescriptions', prescriptions: 'Downloading prescription PDFs' },
   referrals: { '': 'Reading your referrals', referrals: 'Downloading each referral as a PDF' },
-  approvals: { '': 'Reading your approvals', approvals: 'Downloading each approval as a PDF' },
-  infoPages: { '': 'Reading your information pages', 'information pages': 'Downloading each page as a PDF' },
+  approvals: { '': 'Reading your approvals', approvals: 'Downloading certificates, sick notes & replies' },
+  infoPages: { '': 'Reading your information pages', 'information pages': 'Downloading doctor-shared health guides' },
   vaccinations: { '': 'Reading your vaccinations', vaccinations: 'Reading vaccines and the vaccine booklet' },
   letters: { '': 'Reading your letters', letters: 'Downloading your letters as PDFs' },
-  doctorCommunications: { '': 'Reading your messages with your doctor', 'doctor inquiries': 'Downloading messages and forms' },
+  doctorCommunications: { '': 'Reading your messages with your doctor', 'doctor inquiries': 'Downloading doctor requests, replies & forms' },
   emptySections: {
     '': 'Checking for allergies and sensitivities',
     allergies: 'Checking for allergies and sensitivities',
@@ -218,7 +218,7 @@ export const DESCRIPTIONS: Record<PlanStep, Record<string, string>> = {
   waitMedicalFile: {
     '': 'Checking whether your file is ready',
     'waiting for the medical file to appear': 'Waiting for the new file to be listed',
-    'medical file status': 'Maccabi is preparing it: up to 30 min',
+    'medical file status': 'All else ready · usually 2–5 min (up to 30)',
     letters: 'Downloading your medical file',
   },
   save: { '': 'Packing all files into one ZIP' },
@@ -287,8 +287,8 @@ export function problemText(what: string): string {
   const code = /^HTTP (\d{3})\b/.exec(what)?.[1];
   if (!code) return what;
   if (code === '404' || code === '410') return 'Maccabi Online no longer has this file (' + what + ')';
-  if (code === '401' || code === '403') return 'Maccabi Online would not release this file (' + what + ')';
-  if (code[0] === '5') return 'Maccabi Online failed to send this file (' + what + ')';
+  if (code === '401' || code === '403') return 'Maccabi Online restricted access to this file (' + what + ')';
+  if (code[0] === '5') return 'Maccabi Online had a temporary error sending this file (' + what + ')';
   return 'Maccabi Online did not send this file (' + what + ')';
 }
 

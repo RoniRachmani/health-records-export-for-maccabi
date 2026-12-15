@@ -6,14 +6,14 @@
 
 :root {
   --glow: linear-gradient(135deg, #e6f0ff 0%, #f3f0fb 50%, #fde9ef 100%);
-  --good: #0e7c5a;
-  --watch: #a35c08;
-  --watch-bg: #fdf1e1;
-  --good-bg: #e7f6f0;
+  --good: var(--ok);
+  --watch: var(--warn);
+  --watch-bg: var(--warn-bg);
+  --good-bg: var(--ok-bg);
   --ctx: #9aa6bd;
   --q2: #a9c4f7;
-  --late: #b42318;
-  --late-mark: #d92d20;
+  --late: var(--err);
+  --late-mark: var(--err-rule);
 }
 body {
   overflow-x: hidden;
@@ -3715,27 +3715,18 @@ h2 {
 .hos-range.out i {
   background: var(--watch);
 }
-/* The measurement picker, drawn only: the picture has one trend. */
+/* The measurement shown in the trend chart, as a static badge (the picture has one trend). */
 .hos-select {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
   margin-left: 4px;
   padding: 1px 9px;
   border: 1px solid var(--line-soft);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--fg);
+  border-radius: var(--r-pill);
+  background: var(--tint);
+  color: var(--heading);
+  font-weight: 500;
   white-space: nowrap;
-}
-.hos-select svg {
-  width: 10px;
-  height: 10px;
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 .hos-chart {
   display: block;

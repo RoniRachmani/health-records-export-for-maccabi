@@ -2,7 +2,7 @@ import { errMessage } from '../../core';
 import { routeMessage } from '../shared/gate';
 import { MACCABI_ORIGIN, TERMS_EFFECTIVE, type Request, type StateReply } from '../shared/state';
 import { handleDev } from './dev';
-import { cancel, dismiss, EXPIRY, focusRunTab, loadRun, onDownloadChanged, recover, resume, retrySave, saveNow, showFile, start, UserError } from './runner';
+import { cancel, dismiss, EXPIRY, focusRunTab, loadRun, midHash, onDownloadChanged, recover, resume, retrySave, saveNow, showFile, start, UserError } from './runner';
 import { tabInfo } from './tab';
 import { noticeKind, READY_BUTTONS } from './ui';
 
@@ -38,9 +38,14 @@ async function handle(msg: Request & { tabId?: number }): Promise<unknown> {
     case 'getState': {
       const run = await loadRun();
       const accepted = await noticeAccepted();
-      // Nothing is read from the tab until the notice is accepted. The name is shown only on the idle view.
+      // Nothing is read from the tab until the notice is accepted. During a run, read only the session-cached name.
       const tab = run || accepted ? await tabInfo(await activeTab(msg.tabId), !run) : { onMaccabi: false, loggedIn: false };
-      const reply: StateReply = { run, noticeAccepted: accepted, tab };
+      let memberName: string | undefined;
+      if (run) {
+        const cached = (await chrome.storage.session.get('member')).member as { mid: string; name: string } | undefined;
+        if (cached && (!run.memberHash || (await midHash(cached.mid)) === run.memberHash)) memberName = cached.name;
+      }
+      const reply: StateReply = { run, ...(memberName ? { memberName } : {}), noticeAccepted: accepted, tab };
       if (__DEV_BRIDGE__) {
         const flags = await activeDevFlags();
         if (flags.length) reply.devFlags = flags;

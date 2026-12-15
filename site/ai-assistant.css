@@ -11,9 +11,8 @@
   --chip: #eef1f6;
   --ok: #0e7c5a;
   --ok-bg: #e7f6f0;
-  --warn: #8a5a0b;
-  --r-card: 20px;
-  --r-pill: 999px;
+  --navy-ground: #0e2e5e;
+  --mark-pink: #f1c1cd;
   --shadow: 0 6px 11px rgb(8 63 146 / 0.04);
   --shadow-lift: 0 14px 32px rgb(8 63 146 / 0.1);
   --accent-tint: #fbeef5;
@@ -373,6 +372,11 @@ code {
   background: var(--primary);
   color: var(--on-primary);
   font-size: 16px;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+.first-msg:hover {
+  background: var(--primary-hover);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
 }
 .first-why {
   margin: 0;

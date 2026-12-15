@@ -62,12 +62,13 @@ export const FOLDERS: [string, string, string][] = [
   ['test-results', 'Tests, lab histories and result PDFs', 'JSON · PDF'],
   ['visit-summaries', 'Visits of the last 12 months', 'JSON · PDF'],
   ['medications-and-prescriptions', 'Prescriptions, purchases and purchase report', 'JSON · PDF'],
+  ['hospital-stays', 'Hospital stays and discharge letters', 'JSON · PDF'],
   ['referrals', 'Referrals and their PDFs', 'JSON · PDF'],
-  ['approvals', 'Approvals and their PDFs', 'JSON · PDF'],
+  ['approvals', 'Sick notes, certificates and specialist replies', 'JSON · PDF'],
   ['info-pages', 'Information pages from your visits', 'JSON · PDF'],
   ['vaccinations', 'Vaccinations and vaccination booklet', 'JSON · PDF'],
   ['letters', 'Letters and their PDFs', 'JSON · PDF'],
-  ['communication-with-doctor', 'Inquiries to doctors and attached forms', 'JSON · PDF'],
+  ['communication-with-doctor', 'Doctor requests, messages and attached forms', 'JSON · PDF'],
   ['uploads', 'Documents you uploaded', 'JSON · files'],
 ];
 

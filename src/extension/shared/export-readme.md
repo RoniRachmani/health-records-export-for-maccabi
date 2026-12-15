@@ -70,7 +70,9 @@ site returns, which is less than Maccabi Healthcare Services holds, which is les
 - Images: no DICOM — studies open only in the site's viewer.
 - Non-lab values: imaging, cardiology and external findings are PDF-only, and blood pressure, weight and BMI
   only in the medical file.
-- Care outside Maccabi (Maccabident, Maccabi Tivei, Assuta included) unless filed with it.
+- Remote-care ephemera: appointment-attached files (unavailable after the call; clinician-only if kept),
+  Tyto vitals/video (unretained unless noted by the doctor), and Femi mental-health triage (1-month transfer lag).
+- Care outside Maccabi (Maccabident, Maccabi Tivei, Assuta — not stored in Maccabi even when shown in the app) unless filed with it.
 - Empty sections: a folder exists only when the site returned data, so an absent folder without an error means
   "nothing on record", not "this was not checked".{{absent}}
 
@@ -132,6 +134,11 @@ Every value in `group_values[]`, `current_result`, `other_results[]` and
 - Match people by id, never by name: names run either way round and titles are spelled several ways
   (`ד"ר`, `דר'`, `ד'ר`). An id can be a number in one file and a zero-padded string in another
   (`12345678`, `"012345678"`) — compare ids as numbers.
+- **Maccabi Hebrew terms:** `התחייבות` / `טופס 17` is a financial commitment (guarantee for hospital or external
+  care), not a clinical referral (`הפניה`); `אישור מקדים לתרופה` is a drug prior authorization (not a prescription
+  `מרשם`); `החזר כספי` is a reimbursement; `אישור` in `approvals/` is a certificate, sick note (`אישור מחלה`) or
+  specialist reply (`תשובת יועץ`). Common shorthand: `א.ס` ultrasound, `א.ק.ג` ECG, `מיון` ER, `אשפוז יום` / `אשפוז ביתי`
+  day / home hospitalization, `טיפת חלב` well-baby clinic, `ביקור ללא כרטיס` administrative no-card visit.
 - **Fields that say nothing about the record**, re-signed or re-stamped on every request: `hash`,
   `timestamp`, `time_stamp`, `t`, `corona_hash`, `corona_t`, `token`, `searchQueryId`,
   `file_name_title`, `url`, and every field whose name ends in `link` (expiring signed paths, not
@@ -165,6 +172,31 @@ File names are `<date>_<id>_<title>.<ext>`. `<date>` is the record's own date or
 none, plus `-1`, `-2` when a record has several documents; `<title>` is a display string,
 Hebrew kept (with its abbreviation marks, ״ and ׳) and other punctuation turned into `-`, left out
 when there is none. `_` appears nowhere else, and `test-results/history/` and `vaccinations/details/` name files by what they hold, with no date.
+
+## Messaging a doctor and booking visits
+
+When drafting a digital doctor request (`בקשות מהרופא/ה`) or advising on a visit:
+
+- **Who can be messaged:** only family doctors, pediatricians (visited within the last 18 months)
+  and the last community-clinic gynecologist (visited within the last 12 months) who joined the
+  digital service — not other specialists.
+- **Character limits:** 250 characters for a general question, specialist referral or test
+  referral; 100 for a prescription note; 70 for a certificate purpose or sick-leave reason. Never
+  use `& / < > { } | ~` (blocked by the form). Keep it focused: the request and reply are saved
+  verbatim in the medical record.
+- **Quotas and timing:** up to 4 requests per quarter per field (5 from age 70+; unlimited in
+  primary care for serious illness, home-care unit, hearing disability and somatic children), one
+  open request per field at a time, editable until handling begins. Expected reply is up to 5
+  business days; not for urgent matters or diagnosing symptoms, and offline over weekends and
+  holidays until 7:00 AM. Instant sick notes (`אישור מחלה מיידי`, up to 4 consecutive days, 4
+  times/year, 10 days/year, cannot be canceled) do not count toward the quota.
+- **Not through a family doctor:** Form 17 (`התחייבות`) and drug pre-authorization use Maccabi's
+  own request forms (1,000-character limit); prescriptions from outside Maccabi can be filled
+  directly; CT/MRI/PET-CT recommended by an external oncologist, orthopedist, neurosurgeon or
+  neurologist go to `DimutRequest@mac.org.il`.
+- **No referral needed to book:** Orthopedics (`אורתופדיה`), Gynecology (`נשים`), Ophthalmology
+  (`עיניים`), Dermatology (`עור`), ENT (`א.א.ג.`), Surgery (`כירורגיה`), Urology (`אורולוגיה`)
+  and Psychiatry (`פסיכיאטריה`).
 
 ## Before sharing this export
 

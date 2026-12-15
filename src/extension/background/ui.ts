@@ -56,7 +56,7 @@ export function noticeKind(notificationId: string): NoticeKind | null {
  * the website's section on opening it, as the popup's "Open it in an AI" opens it. On macOS, Chrome puts the buttons under
  * "Options".
  */
-export const READY_BUTTONS = [{ title: 'Open it in an AI', url: SITE_OPEN }];
+export const READY_BUTTONS = [{ title: 'How to open in AI', url: SITE_OPEN }];
 
 export async function notify(kind: NoticeKind, title: string, message: string): Promise<void> {
   try {

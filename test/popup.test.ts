@@ -74,7 +74,7 @@ describe('popup', () => {
     expect(main[0].firstElementChild?.textContent).toBe(
       'Each export orders a fresh copy of your full medical file, for your whole history: a wider range than the site’s own form offers.' +
       ' Maccabi texts you about it. A copy ordered today, or a recent one not yet exported, is reused.');
-    expect(main[1].textContent).toBe('The new copy replaces the medical file now on the site.');
+    expect(main[1].textContent).toBe('The new download replaces your previous medical-file PDF on the site (your actual records aren’t changed).');
     expect(main[2].textContent).toContain('Use it only for records you may legally access.');
     const links = [...document.querySelectorAll('.consent a')].map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('target')]);
     expect(links).toEqual([['Terms of Use', '/terms.html', '_blank'], ['Privacy Policy', '/privacy.html', '_blank']]);
@@ -126,9 +126,9 @@ describe('popup', () => {
     // Cancel is a quiet line after the list, nobody's next step.
     expect(cancel.className).toBe('quiet');
     expect(cancel.parentElement?.previousElementSibling?.className).toBe('stages');
-    // The panel, in reading order: status, what is happening and its count, the bar, the totals, what to do meanwhile.
+    // The panel, in reading order: head (status + member), what is happening and its count, the bar, the totals, what to do meanwhile.
     const panel = document.querySelector('.panel') as HTMLElement;
-    expect([...panel.children].map((e) => e.className)).toEqual(['status', 'activity', 'bar active', 'stats', 'reminder']);
+    expect([...panel.children].map((e) => e.className)).toEqual(['panel-head', 'activity', 'bar active', 'stats', 'reminder']);
     expect(document.querySelector('.status')?.textContent).toBe('Exporting · 12%');
     expect(panel.querySelector('.activity .what')?.textContent).toBe('Saving each lab value’s history');
     expect(panel.querySelector('.activity .count')?.textContent).toBe('38 of 61');
@@ -145,7 +145,7 @@ describe('popup', () => {
     }));
     expect(buttonNamed('Cancel export')).toBe(cancel);
     expect(document.querySelector('.status')?.textContent).toBe('Exporting · 48%');
-    expect(panel.querySelector('.activity .what')?.textContent).toBe('Downloading each approval as a PDF');
+    expect(panel.querySelector('.activity .what')?.textContent).toBe('Downloading certificates, sick notes & replies');
     // No count reported: no right side.
     expect(panel.querySelector('.activity .count')?.textContent).toBe('');
     expect(document.querySelector('.stats')?.textContent).toBe('212 files · 15 MB · 6 min elapsed');
@@ -225,7 +225,7 @@ describe('popup', () => {
     await openPopup({ run: null, tab });
     const caption = buttonNamed('Start export').parentElement?.nextElementSibling;
     expect(caption?.className).toBe('caption');
-    expect(caption?.textContent).toBe('Orders a fresh copy of your medical file. Maccabi will text you.');
+    expect(caption?.textContent).toBe('Orders a fresh copy of your medical file — Maccabi sends its normal “file ready” SMS.');
     expect(document.querySelector('.note')).toBeNull();
     // The account line's dot says it is ready: the heading follows it with no pill between.
     expect(document.querySelector('.status')).toBeNull();
@@ -243,15 +243,16 @@ describe('popup', () => {
     const account = document.querySelector('.account') as HTMLElement;
     expect(account.textContent).toBe('Viewing a family member, not Noa');
     expect(account.classList.contains('on')).toBe(false);
+    expect(account.classList.contains('other')).toBe(true);
     expect(document.querySelector('h2')?.textContent).toBe('Switch back to yourself first');
     // Said once, as the screen's one callout, between the heading and the steps.
-    const callout = document.querySelector('.note.info') as HTMLElement;
-    expect(callout.textContent).toBe('The export saves only your own records. Exporting a family member’s records isn’t supported yet.');
+    const callout = document.querySelector('.note.warn') as HTMLElement;
+    expect(callout.textContent).toBe('To keep accounts from mixing, this export saves only your own records. Exporting a family member’s records isn’t supported yet.');
     expect(callout.previousElementSibling?.tagName).toBe('H2');
     expect(callout.nextElementSibling?.tagName).toBe('OL');
     expect(document.querySelector('.lead')).toBeNull();
     expect([...document.querySelectorAll('.numbered li')].map((li) => li.textContent)).toEqual([
-      'On Maccabi Online, switch back to yourself from the menu you switched with.', 'Click this extension’s icon again.']);
+      'On Maccabi Online, open the account switcher (החלפת חשבון) and switch back to your own name.', 'Click this extension’s icon again.']);
     expect(document.querySelectorAll('button')).toHaveLength(0);
     expect(document.querySelector('details.more')).not.toBeNull();
   });
@@ -259,14 +260,14 @@ describe('popup', () => {
   it('names an account the member manages, or anyone else, as what it is', async () => {
     const said = async (otherMember: 'managed' | 'other', name?: string) => {
       await openPopup({ run: null, tab: { ...tab, ...(name ? { name } : {}), otherMember } });
-      return [document.querySelector('.account')?.textContent, document.querySelector('.note.info')?.textContent];
+      return [document.querySelector('.account')?.textContent, document.querySelector('.note.warn')?.textContent];
     };
     expect(await said('managed', 'Noa')).toEqual([
       'Viewing an account you manage, not Noa',
-      'The export saves only your own records. Exporting the records of an account you manage isn’t supported yet.']);
+      'To keep accounts from mixing, this export saves only your own records. Exporting the records of an account you manage isn’t supported yet.']);
     expect(await said('other')).toEqual([
       'Viewing someone else',
-      'The export saves only your own records. Exporting someone else’s records isn’t supported yet.']);
+      'To keep accounts from mixing, this export saves only your own records. Exporting someone else’s records isn’t supported yet.']);
   });
 
   it('offers Save now beside Cancel while the file is prepared, and sends it', async () => {
@@ -317,8 +318,10 @@ describe('popup', () => {
     const failed = running({ status: 'error', message: 'Something unexpected stopped the export during “Referrals”.', errorDetail: 'x is not iterable' });
     await openPopup({ run: failed, tab });
     const note = document.querySelector('.note.err') as HTMLElement;
+    const body = note.querySelector('.note-body') as HTMLElement;
     // What happened, that nothing is lost, then the report with what it needs.
-    expect([...note.children].map((e) => e.textContent)).toEqual([
+    expect(note.querySelector('.note-icon')?.getAttribute('aria-hidden')).toBe('true');
+    expect([...body.children].map((e) => e.textContent)).toEqual([
       'Something unexpected stopped the export during “Referrals”.',
       'Files collected so far are kept. Try again continues from where it stopped.',
       'Still stopping here? Report the problem with this detail: x is not iterable',
@@ -342,7 +345,7 @@ describe('popup', () => {
     const paused = running({ status: 'paused_session', percent: 55, message: 'Your Maccabi Online session ended.' });
     await openPopup({ run: paused, tab });
     expect(document.querySelector('.status')).toBeNull();
-    expect(document.querySelector('.detail')?.textContent).toMatch(/^Section: .+ · 55% done$/);
+    expect(document.querySelector('.detail')?.textContent).toBe('Lab histories (55%)');
     expect(document.querySelector('[role=progressbar]')?.getAttribute('aria-valuetext')).toBe('55%, Lab histories (paused)');
     expect(buttonNamed('Resume').className).toBe('primary block');
     expect(buttonNamed('Cancel export').className).toBe('quiet');
@@ -375,13 +378,13 @@ describe('popup', () => {
     const done = running({ status: 'done', next: PLAN.length, percent: 100, fileCount: 12, zipName: 'maccabi-export-2026-09-17.zip', finishedAt: new Date().toISOString() });
     await openPopup({ run: done, tab });
     const row = buttonNamed('Show in folder').parentElement as HTMLElement;
-    expect([...row.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Show in folder', 'Open it in an AI (opens in a new tab)']);
+    expect([...row.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Show in folder', 'How to open in AI (opens in a new tab)']);
     // The AI button opens a page: a mark says so, and a screen reader hears it.
     expect(row.querySelector('button.opens svg')?.getAttribute('aria-hidden')).toBe('true');
     // The heading says it is ready; no pill says it again.
     expect(document.querySelector('.status')).toBeNull();
-    // The pair are the next steps; nothing says them again.
-    expect(row.previousElementSibling?.className).toBe('file-card');
+    // Unzip cue precedes the pair of next steps.
+    expect(row.previousElementSibling?.className).toContain('unzip-cue');
     expect(buttonNamed('Clear this summary (the ZIP stays)').className).toBe('quiet');
     expect(row.classList.contains('actions')).toBe(true);
     const caution = document.querySelector('#view > :last-child') as HTMLElement;

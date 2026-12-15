@@ -358,7 +358,7 @@
                   </div>
                   <div class="hos-card">
                     <p class="hos-h">Trend over the years</p>
-                    <p class="hos-note">The shaded band is the lab's range. <span class="hos-select">Cholesterol (LDL) <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" /></svg></span></p>
+                    <p class="hos-note">The shaded band is the lab's range. <span class="hos-select">Cholesterol (LDL)</span></p>
                     <svg class="hos-chart" viewBox="0 0 420 170" role="img" aria-label="Cholesterol from 118 in 2021 to 142 in 2026, above the lab's range of up to 130 since 2024">
                       <rect class="rng" x="40" y="68" width="372" height="72" rx="4" />
                       <text class="tk" x="34" y="72" text-anchor="end">130</text><text class="tk" x="34" y="144" text-anchor="end">100</text>
@@ -507,7 +507,7 @@
             <h2>Your records and their PDFs, in one folder</h2>
             <p class="sub">Your full medical file on top, then a folder for each part of Maccabi Online: lab and test results, visits, prescriptions, referrals, vaccinations, letters.</p>
             <p>Take it to a private doctor or one abroad. Keep it if you move or switch health funds. It's yours forever.</p>
-            <p class="missing">Not included: imaging studies. Visit summaries cover the last 12 months, all the site keeps; older visits are in your full medical file. <a href="https://github.com/RoniRachmani/health-records-export-for-maccabi#whats-in-the-zip">See every folder</a></p>
+            <p class="missing">Not included: imaging studies (DICOM) and care outside Maccabi Online (Maccabident, Assuta, Maccabi Tivei). Visit summaries cover the last 12 months, and referrals, approvals and info pages cover the last 3 years — all the site keeps; older history is in your full medical file. <a href="https://github.com/RoniRachmani/health-records-export-for-maccabi#whats-in-the-zip">See every folder</a></p>
           </div>
           <figure class="clip-col" id="folder-clip">
             <div class="finderwin">
@@ -529,13 +529,14 @@
                 <li class="fw-in fw-last" style="--j:6"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#fw-json" /></svg><span class="fw-path"><span class="fw-dir">history/</span><span class="fw-stem">1142_<bdi dir="rtl" lang="he">המוגלובין</bdi></span><span class="fw-dir">.json</span></span></li>
                 <li class="fw-below" style="--i:5"><svg viewBox="0 0 24 20" aria-hidden="true"><use href="#fw-folder" /></svg><span class="fw-name">visit-summaries</span><span class="fw-what">Visits of the last 12 months</span><span class="fw-kinds">JSON · PDF</span></li>
                 <li class="fw-below" style="--i:6"><svg viewBox="0 0 24 20" aria-hidden="true"><use href="#fw-folder" /></svg><span class="fw-name">medications-and-prescriptions</span><span class="fw-what">Prescriptions, purchases and purchase report</span><span class="fw-kinds">JSON · PDF</span></li>
-                <li class="fw-below" style="--i:7"><svg viewBox="0 0 24 20" aria-hidden="true"><use href="#fw-folder" /></svg><span class="fw-name">referrals</span><span class="fw-what">Referrals and their PDFs</span><span class="fw-kinds">JSON · PDF</span></li>
-                <li class="fw-below" style="--i:8"><svg viewBox="0 0 24 20" aria-hidden="true"><use href="#fw-folder" /></svg><span class="fw-name">approvals</span><span class="fw-what">Approvals and their PDFs</span><span class="fw-kinds">JSON · PDF</span></li>
-                <li class="fw-below" style="--i:9"><svg viewBox="0 0 24 20" aria-hidden="true"><use href="#fw-folder" /></svg><span class="fw-name">info-pages</span><span class="fw-what">Information pages from your visits</span><span class="fw-kinds">JSON · PDF</span></li>
-                <li class="fw-below" style="--i:10"><svg viewBox="0 0 24 20" aria-hidden="true"><use href="#fw-folder" /></svg><span class="fw-name">vaccinations</span><span class="fw-what">Vaccinations and vaccination booklet</span><span class="fw-kinds">JSON · PDF</span></li>
-                <li class="fw-below" style="--i:11"><svg viewBox="0 0 24 20" aria-hidden="true"><use href="#fw-folder" /></svg><span class="fw-name">letters</span><span class="fw-what">Letters and their PDFs</span><span class="fw-kinds">JSON · PDF</span></li>
-                <li class="fw-below" style="--i:12"><svg viewBox="0 0 24 20" aria-hidden="true"><use href="#fw-folder" /></svg><span class="fw-name">communication-with-doctor</span><span class="fw-what">Inquiries to doctors and attached forms</span><span class="fw-kinds">JSON · PDF</span></li>
-                <li class="fw-below" style="--i:13"><svg viewBox="0 0 24 20" aria-hidden="true"><use href="#fw-folder" /></svg><span class="fw-name">uploads</span><span class="fw-what">Documents you uploaded</span><span class="fw-kinds">JSON · files</span></li>
+                <li class="fw-below" style="--i:7"><svg viewBox="0 0 24 20" aria-hidden="true"><use href="#fw-folder" /></svg><span class="fw-name">hospital-stays</span><span class="fw-what">Hospital stays and discharge letters</span><span class="fw-kinds">JSON · PDF</span></li>
+                <li class="fw-below" style="--i:8"><svg viewBox="0 0 24 20" aria-hidden="true"><use href="#fw-folder" /></svg><span class="fw-name">referrals</span><span class="fw-what">Referrals and their PDFs</span><span class="fw-kinds">JSON · PDF</span></li>
+                <li class="fw-below" style="--i:9"><svg viewBox="0 0 24 20" aria-hidden="true"><use href="#fw-folder" /></svg><span class="fw-name">approvals</span><span class="fw-what">Sick notes, certificates and specialist replies</span><span class="fw-kinds">JSON · PDF</span></li>
+                <li class="fw-below" style="--i:10"><svg viewBox="0 0 24 20" aria-hidden="true"><use href="#fw-folder" /></svg><span class="fw-name">info-pages</span><span class="fw-what">Information pages from your visits</span><span class="fw-kinds">JSON · PDF</span></li>
+                <li class="fw-below" style="--i:11"><svg viewBox="0 0 24 20" aria-hidden="true"><use href="#fw-folder" /></svg><span class="fw-name">vaccinations</span><span class="fw-what">Vaccinations and vaccination booklet</span><span class="fw-kinds">JSON · PDF</span></li>
+                <li class="fw-below" style="--i:12"><svg viewBox="0 0 24 20" aria-hidden="true"><use href="#fw-folder" /></svg><span class="fw-name">letters</span><span class="fw-what">Letters and their PDFs</span><span class="fw-kinds">JSON · PDF</span></li>
+                <li class="fw-below" style="--i:13"><svg viewBox="0 0 24 20" aria-hidden="true"><use href="#fw-folder" /></svg><span class="fw-name">communication-with-doctor</span><span class="fw-what">Doctor requests, messages and attached forms</span><span class="fw-kinds">JSON · PDF</span></li>
+                <li class="fw-below" style="--i:14"><svg viewBox="0 0 24 20" aria-hidden="true"><use href="#fw-folder" /></svg><span class="fw-name">uploads</span><span class="fw-what">Documents you uploaded</span><span class="fw-kinds">JSON · files</span></li>
               </ul>
             </div>
           </figure>
@@ -694,6 +695,14 @@
           <div class="faq-item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
             <h3 itemprop="name">My records are in Hebrew. Can I ask in English?</h3>
             <div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">Yes. The assistant reads the Hebrew and answers in plain English, and it names the record behind each answer, so you can check it.</p></div>
+          </div>
+          <div class="faq-item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
+            <h3 itemprop="name">How is this different from the medical summary (<bdi dir="rtl" lang="he">סיכום תיק רפואי</bdi>) in the Maccabi app?</h3>
+            <div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">The app's summary is one overview PDF. This export saves your full medical file plus every individual lab history, visit summary, prescription, purchase report, hospital letter, referral, certificate and doctor message — as structured files an AI can cross-reference together.</p></div>
+          </div>
+          <div class="faq-item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">
+            <h3 itemprop="name">Can I export my child's or parent's records?</h3>
+            <div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">Each export saves only the signed-in member's own account, so accounts never mix. If you are viewing a family member on Maccabi Online, switch back to yourself first; for another adult's records, sign in directly to their account.</p></div>
           </div>
         </div>
       </section>

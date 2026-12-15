@@ -48,10 +48,12 @@
   --danger: #c0243b;
   --danger-hover: #a51e32;
   --focus: #296bed;
-  /* Shape: 20px cards, 999px pills, and a soft navy shadow. */
-  --r-card: 20px;
+  /* Shape: 12px small, 16px panels, 20px cards, 999px pills, and a soft navy shadow. */
+  --r-sm: 12px;
   --r-panel: 16px;
+  --r-card: 20px;
   --r-pill: 999px;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
   --shadow: 0 6px 11px rgb(8 63 146 / 0.04);
   /* Light only: this also keeps Chrome's auto-dark-mode off the popup. */
   color-scheme: light;
@@ -83,7 +85,7 @@ header img {
   width: 38px;
   height: 38px;
   padding: 6px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   background: var(--tint);
 }
 header .title {
@@ -302,6 +304,10 @@ summary:focus-visible {
   background: var(--ok-dot);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok-dot) 20%, transparent);
 }
+.account.other .dot {
+  background: var(--warn-rule);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn-rule) 24%, transparent);
+}
 /* A remark in a soft panel, set apart from the flow. */
 .note {
   margin: 13px 0 0;
@@ -311,6 +317,30 @@ summary:focus-visible {
   color: var(--muted);
   font-size: 12.5px;
   overflow-wrap: anywhere;
+}
+.note.info,
+.note.warn,
+.note.err {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.note-icon {
+  flex: none;
+  margin-top: 2px;
+}
+.note-body {
+  flex: 1;
+  min-width: 0;
+}
+.note.info .note-icon {
+  color: var(--primary);
+}
+.note.warn .note-icon {
+  color: var(--warn-rule);
+}
+.note.err .note-icon {
+  color: var(--err-rule);
 }
 .note strong {
   color: var(--heading);
@@ -372,7 +402,7 @@ button {
   color: var(--heading);
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  transition: background-color 150ms var(--ease), border-color 150ms var(--ease), transform 150ms var(--ease);
 }
 button:not([aria-disabled='true']):active {
   transform: scale(0.975);
@@ -434,9 +464,20 @@ button.quiet:not([aria-disabled='true']):hover {
   border-color: transparent;
   color: var(--heading);
 }
+button.quiet.save-now {
+  color: var(--heading);
+  font-weight: 500;
+}
+button.quiet.save-now:not([aria-disabled='true']):hover {
+  color: var(--primary-hover);
+}
 .dismiss {
   margin: 6px 0 0;
   text-align: center;
+}
+.dismiss .sep {
+  margin: 0 4px;
+  color: var(--faint);
 }
 /* What a block button does, said under it and read with it. One line in Roboto; balanced if a wider face wraps it. */
 .caption {
@@ -542,7 +583,7 @@ summary::before {
   border: solid currentColor;
   border-width: 0 1.6px 1.6px 0;
   transform: rotate(-45deg);
-  transition: transform 0.15s ease;
+  transition: transform 150ms var(--ease);
 }
 details[open] > summary::before {
   transform: translateY(-2px) rotate(45deg);
@@ -555,6 +596,17 @@ details.more summary:hover {
 }
 .more-body {
   margin: 10px 0 0;
+}
+.included-group + .included-group {
+  margin-top: 8px;
+}
+.included-group h3 {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 .included {
   list-style: none;
@@ -634,6 +686,9 @@ details.more summary:hover {
   font-size: 12px;
   font-weight: 500;
 }
+.login-tip {
+  margin: 2px 0 0 32px;
+}
 
 /* ---- progress ---- */
 /* The paused view's line under its heading. */
@@ -657,12 +712,32 @@ details.more summary:hover {
   gap: 7px;
   padding: 9px 11px;
   border: 1px solid var(--line-soft);
-  border-radius: 14px;
+  border-radius: var(--r-panel);
   background: var(--surface-2);
+  transition: border-color 150ms var(--ease), background-color 150ms var(--ease);
 }
-.panel > .status {
-  justify-self: start;
+.panel.waiting {
+  border-color: color-mix(in srgb, var(--primary) 35%, var(--line-soft));
+  background: var(--surface);
+}
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.panel-head > .status {
+  flex: none;
   margin: 0;
+}
+.for-member {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
 }
 .activity {
   display: flex;
@@ -866,7 +941,7 @@ details.more summary:hover {
   place-items: center;
   width: 40px;
   height: 40px;
-  border-radius: 12px;
+  border-radius: var(--r-sm);
   background: var(--tint);
   color: var(--brand-text);
 }
@@ -929,6 +1004,11 @@ details.problems p {
   color: var(--muted);
   font-size: 12px;
   word-break: break-all;
+  user-select: all;
+}
+.unzip-cue {
+  margin: 10px 0 -4px;
+  text-align: center;
 }
 
 /* ---- dev ---- */
@@ -936,7 +1016,7 @@ details.problems p {
 .dev-flags {
   margin: 0 0 10px;
   padding: 6px 10px;
-  border-radius: 10px;
+  border-radius: var(--r-sm);
   border: 1px dashed var(--warn-rule);
   background: var(--warn-bg);
   color: var(--warn);

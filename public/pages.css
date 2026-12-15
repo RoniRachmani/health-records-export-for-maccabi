@@ -12,9 +12,17 @@
   --muted: #5b6785;
   --accent: #b83b7c;
   --accent-hover: #a63370;
+  --warn: #8a5a0b;
   --warn-rule: #d9922a;
   --warn-bg: #fdf4e4;
+  --err: #c0243b;
+  --err-rule: #d9455b;
+  --err-bg: #fdeef0;
   --focus: #296bed;
+  --r-sm: 12px;
+  --r-panel: 16px;
+  --r-card: 20px;
+  --r-pill: 999px;
   color-scheme: light;
 }
 body {
