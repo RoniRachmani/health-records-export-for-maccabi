@@ -34,10 +34,11 @@ h2 {
   margin-bottom: 44px;
 }
 
-/* ---- the run clip: the popup hanging from the drawn window's toolbar. The video draws its edge and shadow, over a
-   white page (store-video --clip), and is page below it, since the popup shortens as finished sections fold away ---- */
+/* ---- the run clip: the popup hanging from the drawn window's toolbar. The video draws its edge and shadow with white
+   margin on all four sides (store-video --clip), and is page below it, since the popup shortens as finished sections
+   fold away ---- */
 .clip {
-  margin-top: 2px;
+  margin: 0 -10px 0 0;
 }
 .clip video {
   display: block;
@@ -1044,10 +1045,10 @@ h2 {
 }
 .bw-page {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) min(330px, 66%);
-  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) min(396px, 76%);
+  gap: 0;
   align-items: start;
-  padding: 0 10px 14px 16px;
+  padding: 0 0 0 16px;
 }
 .bw-skeleton {
   display: grid;
@@ -1072,7 +1073,10 @@ h2 {
 @media (max-width: 640px) {
   .bw-page {
     grid-template-columns: minmax(0, 1fr);
-    padding: 0 10px 12px;
+    padding: 0 0 4px;
+  }
+  .clip {
+    margin: 0;
   }
   .bw-skeleton {
     display: none;

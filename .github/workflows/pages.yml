@@ -64,21 +64,22 @@ jobs:
           # Only what the film is drawn from: its own code, the popup it photographs, the icons, and the version the
           # popup prints. The pages in public/ and site/ are not, so changing them deploys without a render. The number
           # after "clips-" stands for the ffmpeg lines below: raise it when their times, crop or encoding change.
-          key: clips-7-${{ hashFiles('store/src/**', 'src/extension/**', 'public/icons/**', 'scripts/stage.mjs', 'scripts/store-video.mjs', 'store/vite.config.ts', 'package.json', 'package-lock.json') }}
+          key: clips-8-${{ hashFiles('store/src/**', 'src/extension/**', 'public/icons/**', 'scripts/stage.mjs', 'scripts/store-video.mjs', 'store/vite.config.ts', 'package.json', 'package-lock.json') }}
       - name: Render the clips
         if: steps.clips.outputs.cache-hit != 'true'
         run: |
           sudo apt-get install -y --no-install-recommends ffmpeg
           mkdir -p _clips
           # The run clip: the whole export, from 0% (the film's runFrom) to two seconds after "Saved", drawn with --clip,
-          # the popup over a white page and no pointer. The crop, in the film's 3840x2160, is flush with the popup's
-          # sides and top and runs below its tallest; the size is twice the page's. The loop starts halfway through the
-          # export (5.3s in), so its first frame, which is also the poster and the picture under reduced motion, shows
-          # the run under way; the hard cut from "Saved" back to 0% falls inside it. The script, not `npm run
-          # store-video`, which wraps it in 1Password's `op run` for the ElevenLabs key: --silent needs none.
+          # the popup over a white page and no pointer. The crop, in the film's 3840x2160, leaves white margin on all
+          # four sides so the popup's 1px ring and soft drop shadow fade to white without touching the frame edge; the
+          # scaled size is twice the page's. The loop starts halfway through the export (5.3s in), so its first frame,
+          # which is also the poster and the picture under reduced motion, shows the run under way; the hard cut from
+          # "Saved" back to 0% falls inside it. The script, not `npm run store-video`, which wraps it in 1Password's
+          # `op run` for the ElevenLabs key: --silent needs none.
           node scripts/store-video.mjs 19.25 32.25 --silent --clip
           ffmpeg -y -loglevel error -i store/assets/promo-video.mp4 -an \
-            -filter_complex "[0:v]crop=1134:1890:2471:208,scale=756:1260:flags=lanczos,fps=30,split[a][b];[a]trim=start=5.3,setpts=PTS-STARTPTS[late];[b]trim=end=5.3,setpts=PTS-STARTPTS[early];[late][early]concat[v]" \
+            -filter_complex "[0:v]crop=1356:1986:2358:166,scale=904:1324:flags=lanczos,fps=30,split[a][b];[a]trim=start=5.3,setpts=PTS-STARTPTS[late];[b]trim=end=5.3,setpts=PTS-STARTPTS[early];[late][early]concat[v]" \
             -map "[v]" -c:v libx264 -preset slow -crf 23 -tune animation -pix_fmt yuv420p \
             -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
             -movflags +faststart _clips/run.mp4

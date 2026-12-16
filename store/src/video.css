@@ -13,20 +13,29 @@ body.video {
   background: linear-gradient(135deg, #052658 0%, #083f92 55%, #296bed 100%);
 }
 
-/* The landing page's clip: a white page under the popup, which is cut out flush with its sides. So its shadow only
-   falls below it, and its ring is the edge it has against the page. No pointer either: the clip starts as the export
-   does, while the click on Start export is still fading. */
+/* The landing page's clip: a white page under the popup, with room around all four sides so its ring and soft shadow
+   fade completely into the white page before the crop edge. No pointer, toolbar icon, feed or captions either: the
+   clip starts as the export does, while the click on Start export is still fading. */
 body.video.clip {
   background: #ffffff;
 }
 body.clip .grid,
 body.clip .glow,
 body.clip .cursor,
-body.clip .ripple {
+body.clip .ripple,
+body.clip .feed,
+body.clip .caption,
+body.clip .stepcap {
   display: none;
 }
+body.clip .ext {
+  visibility: hidden;
+}
 body.clip iframe.popup {
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08), 0 18px 16px -14px rgba(8, 40, 110, 0.22);
+  box-shadow:
+    0 0 0 1px rgba(8, 40, 110, 0.09),
+    0 3px 10px rgba(8, 40, 110, 0.07),
+    0 12px 24px rgba(8, 40, 110, 0.15);
 }
 
 /* ---- the ground: slow glows over a faint dot grid ---- */
