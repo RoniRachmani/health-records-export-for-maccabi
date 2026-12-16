@@ -284,7 +284,8 @@ describe('design-system tokens and brand safety', () => {
   it('tracks no APK extractions, gallery assets, or shipped font files', () => {
     const tracked = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean);
     const forbidden = tracked.filter((f) =>
-      /(?:^|\/)(?:apk-maccabi-|design-system-gallery|flutter_assets)|\.apk$/i.test(f)
+      /\.apk$/i.test(f)
+      || f.split('/').some((part) => /^(?:apk-maccabi-|design-system-gallery|flutter_assets)/i.test(part))
       || /^(?:src|public|site)\/.*\.(?:ttf|otf|woff|woff2)$/i.test(f),
     );
     expect(forbidden).toEqual([]);
