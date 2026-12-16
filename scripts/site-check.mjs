@@ -30,15 +30,25 @@ import { IMAGES, openImage } from './store-assets.mjs';
 
 /** Everything on the page that moves, by the element that holds it. */
 const PICTURES = [
+  '.topbar',
   '#hero-picture',
   '#timeline-picture',
   '#p-summary .chat',
+  '#healthos-picture',
   '#collect .numbered',
   '#collect-clip',
   '#folder-clip',
   '#app-claude',
   '#app-chatgpt',
+  '.after-open',
+  '#where-get',
+  '#check-picture',
+  '#check .guards',
   '.path',
+  '#scope',
+  '#before',
+  '#open-source',
+  '#get',
 ];
 // A laptop, a phone, full HD, a tall monitor and one stood on end: a picture near the foot of the page has less room to
 // play out the taller the screen is.

@@ -16,7 +16,7 @@
   --late-mark: var(--err-rule);
 }
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
   background: var(--bg);
 }
 /* A section opens on its heading, large and tight, and the line under it; the picture follows. */
@@ -3485,7 +3485,7 @@ h2 {
 
 /* ---- HealthOS: the page one request for a dashboard gets, in four tabs. Like the hero's dashboard it is a page the
    assistant made, so it is drawn in the site's own register rather than either app's. The tabs are radio buttons, as
-   Ask's are; nothing here moves, so there is no timeline to end anywhere. ---- */
+   Ask's are; its opening view plays in on a scroll timeline (Round 13). ---- */
 .hos-stage {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -4068,5 +4068,158 @@ html {
 @media (max-width: 420px) {
   .nm-long {
     display: none;
+  }
+}
+
+/* Round 13: scroll-driven animations for the sections added after Round 11, plus a reading progress bar and subtle
+   elevation on the sticky topbar. Still no script, compositor-only properties (opacity, transform, box-shadow), and
+   every picture ends on the exact still page. Cards near the foot of the page measure their range in pixels of scroll
+   so they finish even on a 1200x1920 or 2560x1440 monitor. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes topbar-progress {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  @keyframes topbar-elevate {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes hos-shell-in {
+    from { opacity: 0; transform: translateY(24px) scale(0.985); }
+  }
+  @keyframes hos-card-in {
+    from { opacity: 0; transform: translateY(16px); }
+  }
+  @keyframes doc-settle {
+    from { opacity: 0; transform: translate(-10px, 18px) rotate(-6deg); }
+    to { opacity: 1; transform: rotate(-3deg); }
+  }
+  @keyframes src-in {
+    from { opacity: 0; transform: translateY(6px); }
+  }
+
+  @supports ((animation-timeline: scroll()) and (animation-range: 0px 48px)) {
+    .topbar::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      box-shadow: 0 6px 20px rgb(8 63 146 / 0.08);
+      pointer-events: none;
+      animation: topbar-elevate auto linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 48px;
+    }
+    .topbar::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0 0;
+      height: 2.5px;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      transform-origin: 0 50%;
+      pointer-events: none;
+      animation: topbar-progress auto linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    /* HealthOS: prompt bubble, dashboard shell, four KPI cards, then the two table cards. Measured in pixels of scroll
+       so the full choreography finishes even on a phone where the dashboard is taller than the screen. */
+    #healthos-picture {
+      --u: 12px;
+      view-timeline: --hos block;
+    }
+    #healthos-picture > .asked {
+      animation: step-in auto linear both;
+      animation-timeline: --hos;
+      animation-range: cover calc(2 * var(--u)) cover calc(12 * var(--u));
+    }
+    #healthos-picture .hos {
+      animation: hos-shell-in auto linear both;
+      animation-timeline: --hos;
+      animation-range: cover calc(6 * var(--u)) cover calc(20 * var(--u));
+    }
+    #hp-today .hos-tiles > .hos-card {
+      animation: hos-card-in auto linear both;
+      animation-timeline: --hos;
+    }
+    #hp-today .hos-tiles > .hos-card:nth-child(1) { animation-range: cover calc(14 * var(--u)) cover calc(24 * var(--u)); }
+    #hp-today .hos-tiles > .hos-card:nth-child(2) { animation-range: cover calc(16 * var(--u)) cover calc(26 * var(--u)); }
+    #hp-today .hos-tiles > .hos-card:nth-child(3) { animation-range: cover calc(18 * var(--u)) cover calc(28 * var(--u)); }
+    #hp-today .hos-tiles > .hos-card:nth-child(4) { animation-range: cover calc(20 * var(--u)) cover calc(30 * var(--u)); }
+    #hp-today > .hos-card:nth-of-type(2) {
+      animation: hos-card-in auto linear both;
+      animation-timeline: --hos;
+      animation-range: cover calc(24 * var(--u)) cover calc(36 * var(--u));
+    }
+    #hp-today > .hos-card:nth-of-type(3) {
+      animation: hos-card-in auto linear both;
+      animation-timeline: --hos;
+      animation-range: cover calc(32 * var(--u)) cover calc(44 * var(--u));
+    }
+
+    /* Where to open it: supporting cards below the two app windows. */
+    .after-open > #first-message {
+      animation: hos-card-in auto linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+    .after-open > .why-not {
+      animation: hos-card-in auto linear both;
+      animation-timeline: view();
+      animation-range: entry 10% entry 65%;
+    }
+    #where-get {
+      animation: hos-card-in auto linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+
+    /* Check every answer: Hebrew record un-tilts behind, English chat rises in front, citation arrives last. */
+    #check-picture {
+      view-timeline: --check block;
+    }
+    #check-picture .doc {
+      animation: doc-settle auto linear both;
+      animation-timeline: --check;
+      animation-range: cover 6% cover 24%;
+    }
+    #check-picture .chat {
+      animation: rise-in auto linear both;
+      animation-timeline: --check;
+      animation-range: cover 12% cover 30%;
+    }
+    #check-picture .src {
+      animation: src-in auto linear both;
+      animation-timeline: --check;
+      animation-range: cover 26% cover 36%;
+    }
+    #check .guards {
+      view-timeline: --guards block;
+    }
+    #check .guards > li {
+      animation: step-in auto linear both;
+      animation-timeline: --guards;
+    }
+    #check .guards > li:nth-child(1) { animation-range: cover 10% cover 22%; }
+    #check .guards > li:nth-child(2) { animation-range: cover 14% cover 26%; }
+    #check .guards > li:nth-child(3) { animation-range: cover 18% cover 30%; }
+    #check .guards > li:nth-child(4) { animation-range: cover 22% cover 34%; }
+
+    /* Privacy detail cards and closing CTA: near the foot of the page, so measured in pixels of scroll. */
+    #scope,
+    #before {
+      animation: hos-card-in auto linear both;
+      animation-timeline: view();
+      animation-range: cover 0px cover 140px;
+    }
+    #open-source,
+    #get > h2,
+    #get > .sub,
+    #get > .cta {
+      animation: hos-card-in auto linear both;
+      animation-timeline: view();
+      animation-range: cover 0px cover 100px;
+    }
   }
 }
