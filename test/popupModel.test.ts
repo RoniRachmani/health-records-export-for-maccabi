@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  announcement, bandSpan, canSaveNow, devFlagsText, doneSummary, keptConfirm, lateFileText, nextAction, pausedProgressText, problemCount, progressTexts,
+  announcement, bandSpan, canSaveNow, devFlagsText, doneSummary, keptConfirm, lateFileText, nextAction, pausedProgressText, pausedStatusText, problemCount, progressTexts,
   countText, currentStage, DESCRIPTIONS, formatBytes, formatDuration, groupProblems, hintText, problemText, STAGES, stageFileCounts, stageSpan, stageStates, statsText,
   stepText, viewKey, waitingForFile, type UiFlags,
 } from '../src/extension/popup/model';
@@ -361,6 +361,8 @@ describe('the running panel', () => {
     const { title, detail } = stepText(r);
     expect(progressTexts(r)).toEqual({ pill: 'Exporting · 12%', valueText: '12%, ' + title + ': ' + detail + ', ' + countText(r) });
     expect(progressTexts({ ...r, status: 'saving' }).pill).toBe('Saving');
+    expect(pausedStatusText({ ...r, status: 'paused_session' })).toBe('Paused · 12%');
+    expect(pausedStatusText({ ...r, status: 'paused_hidden' })).toBe('Waiting · 12%');
   });
 });
 

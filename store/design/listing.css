@@ -234,11 +234,10 @@ body.ask,body.start {
   top:150px;
   width:686px;
   background:white;
-  border:1px solid #cfdaea;
+  border:1px solid #c4e5f8;
   overflow:hidden;
   transform:none;
   border-radius:20px;
-  border-color:#c4e5f8;
   box-shadow:0 6px 11px rgb(8 63 146 / .04)}
 .window-bar {
   height:62px;
@@ -255,10 +254,9 @@ body.ask,body.start {
   align-items:center;
   gap:10px;
   height:56px;
-  border-bottom:1px solid #e9eef6;
+  border-bottom:1px solid #e4eaf2;
   padding:0 18px;
-  font-size:13px;
-  border-color:#e4eaf2}
+  font-size:13px}
 .file-row small {
   font-size:10px;
   color:#296bed;
@@ -279,9 +277,8 @@ body.ask,body.start {
   left:56px;
   top:580px;
   max-width:410px;
-  border-left:3px solid #b83b7c;
-  padding:4px 0 4px 20px;
-  border-color:#f1c1cd}
+  border-left:3px solid #f1c1cd;
+  padding:4px 0 4px 20px}
 .insight {
   position:absolute;
   left:613px;
@@ -291,7 +288,6 @@ body.ask,body.start {
   border:1px solid #c4e5f8;
   padding:30px;
   border-radius:20px;
-  border-color:#c4e5f8;
   box-shadow:0 6px 11px rgb(8 63 146 / .04)}
 .bubble {
   background:#296bed;
@@ -306,8 +302,7 @@ body.ask,body.start {
   padding:14px 0;
   font-size:17px;
   display:flex;
-  justify-content:space-between;
-  border-color:#e4eaf2}
+  justify-content:space-between}
 .insight-bottom {
   margin:25px -30px -30px;
   padding:20px 30px;
@@ -334,9 +329,8 @@ body.ask,body.start {
   height:26px;
   display:grid;
   place-items:center;
-  border:1px solid #6483ae;
+  border:1px solid #c4e5f8;
   border-radius:50%;
-  border-color:#c4e5f8;
   background:#f1f9fe;
   color:#083f92}
 .steps b {

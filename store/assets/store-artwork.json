@@ -4,14 +4,14 @@
     "shot": "ask",
     "width": 1280,
     "height": 800,
-    "sha256": "c0ffcc08b5e06b7bda187ad3f2508fd438bb3052cc66b1d82a14a28e90cc72d3"
+    "sha256": "82b4412bbaec3668f6980ca0e8c956ad07211125f3ed938bcdca3e312fc9a0f4"
   },
   {
     "file": "screenshot-2-whole.png",
     "shot": "whole",
     "width": 1280,
     "height": 800,
-    "sha256": "75e9515cb6c0b85ac48f894a6c4daf97e1b6e9b5dff8820b0d7eb077bb19fe7c"
+    "sha256": "4e1e393367e21e8e6b318ccd6189563c3f6532f72fc1107504095ba451fca52b"
   },
   {
     "file": "screenshot-3-advice.png",
@@ -25,28 +25,28 @@
     "shot": "start",
     "width": 1280,
     "height": 800,
-    "sha256": "401554db8194a6ee72f0067dd8b78dbe42241e55497643aceb95ec55ed84ef71"
+    "sha256": "d14543e4dc2a0b7e71c5baa474d5714877d1552d7f2064436bce27a38007bb88"
   },
   {
     "file": "screenshot-5-open.png",
     "shot": "open",
     "width": 1280,
     "height": 800,
-    "sha256": "c4a3c9e09305a02e3b270b9ede8c52db1968fe5b4d03386195e1d1175cc7be21"
+    "sha256": "832718862856951f562852e828e6e391e8db4b4035b04dc0dcac9f2db92247fd"
   },
   {
     "file": "promo-small-440x280.png",
     "shot": "promo",
     "width": 440,
     "height": 280,
-    "sha256": "a9252d7e5c2c0fa23841c3a0a449f5f04511f09116c9ba700e2652a250d52c37"
+    "sha256": "42fc0afa21f387a451734dbe9f50ecbddc452780da9d9342fe7e92a62571f988"
   },
   {
     "file": "promo-marquee-1400x560.png",
     "shot": "marquee",
     "width": 1400,
     "height": 560,
-    "sha256": "df3d2e74ee24052e6664df9f7df3aba610039ef0330d7452619f4f0e7d73c25d"
+    "sha256": "0f9d46c883b936af369e2c051217ea2482d341f7787788048e010f984aea51b1"
   },
   {
     "file": "icon-128.png",

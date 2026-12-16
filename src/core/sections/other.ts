@@ -82,7 +82,7 @@ function inquiryTitle(listed: Json, details: Json): string {
 function formNames(docs: Json[], details: Json, fallback: string): { names: { title: string; description?: string }[]; unordered: boolean } {
   const listed: Json[] = ((details && details.medical_forms_details) || []).filter((f: Json) => f && f.link_pdf);
   const sortable = listed.every((f) => Number.isFinite(Number(f.document_id)) && f.document_id !== null && f.document_id !== '');
-  const forms = sortable ? [...listed].sort((a, b) => Number(a.document_id) - Number(b.document_id)) : listed;
+  const forms = sortable ? listed.toSorted((a, b) => Number(a.document_id) - Number(b.document_id)) : listed;
   const paired = forms.length === docs.length;
   const names = docs.map((_, j) => {
     const description = paired ? forms[j].document_description : undefined;

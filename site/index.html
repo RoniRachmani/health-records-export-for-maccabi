@@ -33,11 +33,12 @@
   <body class="ai" itemscope itemtype="https://schema.org/WebSite">
     <meta itemprop="name" content="Maccabi Health Records Takeout - Ready for AI" />
     <link itemprop="url" href="https://maccabi.ronirachmani.com/" />
+    <a class="skip" href="#main">Skip to main content</a>
     <!-- The page's one bar, on every screen: the name, the Unofficial chip (always in view, as in the popup) and the
          sections a visitor looks for. Plain anchors; nothing in it runs. -->
     <nav class="topbar" aria-label="On this page">
       <a class="brand" href="#hero"><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M2.75 7A2.75 2.75 0 0 1 5.5 4.25L9.031 4.25A0.8 0.8 0 0 1 9.64 4.53L11.51 6.72A0.8 0.8 0 0 0 12.119 7L18.5 7A2.75 2.75 0 0 1 21.25 9.75L21.25 18.25A2.75 2.75 0 0 1 18.5 21L5.5 21A2.75 2.75 0 0 1 2.75 18.25Z" transform="translate(-1.1 -1.1)" stroke="#f1c1cd" stroke-width="2.55" /><path d="M2.75 7A2.75 2.75 0 0 1 5.5 4.25L9.031 4.25A0.8 0.8 0 0 1 9.64 4.53L11.51 6.72A0.8 0.8 0 0 0 12.119 7L18.5 7A2.75 2.75 0 0 1 21.25 9.75L21.25 18.25A2.75 2.75 0 0 1 18.5 21L5.5 21A2.75 2.75 0 0 1 2.75 18.25Z" fill="#ffffff" stroke="#083f92" stroke-width="1.6" /><path d="M12 11.25v5.5M9.4 14.15L12 16.75l2.6-2.6" stroke="#083f92" stroke-width="1.6" /></g></svg><span><span class="nm-long">Maccabi </span>Health Records Takeout</span></a>
-      <span class="chip" title="Not affiliated with, endorsed by or sponsored by Maccabi Healthcare Services">Unofficial</span>
+      <span class="chip" title="Not affiliated with, endorsed by or sponsored by Maccabi Healthcare Services">Unofficial<span class="visually-hidden">: not affiliated with Maccabi Healthcare Services</span></span>
       <ul class="nav-links">
         <li><a href="#ask">Ask</a></li>
         <li><a href="#collect">How it works</a></li>
@@ -110,7 +111,7 @@
       </figure>
     </header>
 
-    <main>
+    <main id="main">
       <section class="band hl hl-strip" id="timeline">
         <p class="hl-stat"><b>Back to 1981</b><span>Maccabi Online's form for your medical file starts in 2020. The export asks for all of it.</span></p>
         <figure class="tl mini flat" id="timeline-picture" role="img" aria-label="A made-up member's 612 records from 1981 to 2026: 214 visits, 72 tests, 293 medicines, 31 vaccines and 2 hospital stays. Ordered on the site, the medical file starts in July 2020.">
@@ -129,16 +130,16 @@
       <!-- The popup's reminder opens here while an export waits for the medical file (SITE_ASK), so this id stays. -->
       <section class="band ask-band" id="ask">
         <h2>Ask what you'd ask a friend who's read everything</h2>
-        <div class="tabs">
-          <input type="radio" name="uc" id="uc-summary" checked />
-          <input type="radio" name="uc" id="uc-today" />
-          <input type="radio" name="uc" id="uc-result" />
-          <input type="radio" name="uc" id="uc-labs" />
-          <input type="radio" name="uc" id="uc-trend" />
-          <input type="radio" name="uc" id="uc-changed" />
-          <input type="radio" name="uc" id="uc-find" />
-          <input type="radio" name="uc" id="uc-visit" />
-          <input type="radio" name="uc" id="uc-spend" />
+        <div class="tabs" role="radiogroup" aria-label="Example questions">
+          <input type="radio" name="uc" id="uc-summary" aria-label="What stands out?" checked />
+          <input type="radio" name="uc" id="uc-today" aria-label="One thing today" />
+          <input type="radio" name="uc" id="uc-result" aria-label="Explain a result" />
+          <input type="radio" name="uc" id="uc-labs" aria-label="Did it work?" />
+          <input type="radio" name="uc" id="uc-trend" aria-label="Loose ends" />
+          <input type="radio" name="uc" id="uc-changed" aria-label="Quiet changes" />
+          <input type="radio" name="uc" id="uc-find" aria-label="Is there a pattern?" />
+          <input type="radio" name="uc" id="uc-visit" aria-label="Before a visit" />
+          <input type="radio" name="uc" id="uc-spend" aria-label="What I spent" />
           <!-- On a phone the pills give way to a stepper: back, where you are, and the next question by name. The radios
                above stay the control for a keyboard or a screen reader, so the stepper is hidden from one. -->
           <div class="tab-step" aria-hidden="true">
@@ -290,11 +291,11 @@
         <p class="sub">One request, and the assistant lays the whole export out as a page of your own: what needs attention, every result against its lab's range, your care history, your medicines. Claude named this one HealthOS.</p>
         <figure class="hos-stage" id="healthos-picture" aria-label="A dashboard an AI assistant built from a made-up export, in four tabs: today, labs, care history, and medicines and vaccines">
           <p class="asked">Build me a dashboard of everything in my records</p>
-          <div class="hos">
-            <input type="radio" name="hos" id="hos-today" checked />
-            <input type="radio" name="hos" id="hos-labs" />
-            <input type="radio" name="hos" id="hos-history" />
-            <input type="radio" name="hos" id="hos-meds" />
+          <div class="hos" role="radiogroup" aria-label="Dashboard views">
+            <input type="radio" name="hos" id="hos-today" aria-label="Today" checked />
+            <input type="radio" name="hos" id="hos-labs" aria-label="Labs" />
+            <input type="radio" name="hos" id="hos-history" aria-label="Care history" />
+            <input type="radio" name="hos" id="hos-meds" aria-label="Medicines and vaccines" />
             <div class="hos-head">
               <p class="hos-title">HealthOS</p>
               <p class="hos-take"><b>3 things need attention.</b> Most pressing: blood sugar retest (due April). 2 results on your latest tests sit outside the lab's range.</p>
@@ -315,10 +316,10 @@
                   <div class="hos-card"><p class="hos-k">Newest prescription</p><p class="hos-big">Ibuprofen</p><p class="hos-s">For the shoulder · valid to 30 Nov</p></div>
                 </div>
                 <div class="hos-card">
-                  <p class="hos-h">Follow-ups</p>
+                  <p class="hos-h" id="hos-h-followups">Follow-ups</p>
                   <p class="hos-note">What your records asked for, and whether the export shows it happened.<span class="hos-wide"> The Hebrew column is what to ask for.</span></p>
-                  <table class="hos-t">
-                    <thead><tr><th>What</th><th class="hn">Area</th><th>Due</th><th>Status</th><th class="hn">Ask for</th><th class="hn">Why</th></tr></thead>
+                  <table class="hos-t" aria-labelledby="hos-h-followups">
+                    <thead><tr><th scope="col">What</th><th scope="col" class="hn">Area</th><th scope="col">Due</th><th scope="col">Status</th><th scope="col" class="hn">Ask for</th><th scope="col" class="hn">Why</th></tr></thead>
                     <tbody>
                       <tr><td>Blood sugar retest</td><td class="hn">Blood tests</td><td class="nw">Apr 2026</td><td><span class="hos-pill late">Overdue</span></td><td class="hn"><bdi dir="rtl" lang="he">בדיקת סוכר בצום</bdi></td><td class="hn mut">Asked for in January, no result since</td></tr>
                       <tr><td>Mole check</td><td class="hn">Skin</td><td class="nw">Jul 2026</td><td><span class="hos-pill late">Overdue</span></td><td class="hn"><bdi dir="rtl" lang="he">בדיקת שומות אצל רופא עור</bdi></td><td class="hn mut">Referred in July 2025, no visit on record</td></tr>
@@ -330,10 +331,10 @@
                   </table>
                 </div>
                 <div class="hos-card">
-                  <p class="hos-h">Health problems on record</p>
+                  <p class="hos-h" id="hos-h-problems">Health problems on record</p>
                   <p class="hos-note">Grouped by condition across every doctor who saw it.</p>
-                  <table class="hos-t">
-                    <thead><tr><th>Condition</th><th>Status</th><th class="hn">First noted</th><th>Summary</th><th class="hn">Where it's from</th></tr></thead>
+                  <table class="hos-t" aria-labelledby="hos-h-problems">
+                    <thead><tr><th scope="col">Condition</th><th scope="col">Status</th><th scope="col" class="hn">First noted</th><th scope="col">Summary</th><th scope="col" class="hn">Where it's from</th></tr></thead>
                     <tbody>
                       <tr><td>High cholesterol</td><td><span class="hos-pill late">Rising</span></td><td class="hn">2024</td><td>Up at every test since 2021</td><td class="hn mut">test-results/history</td></tr>
                       <tr><td>Low vitamin D</td><td><span class="hos-pill late">Back</span></td><td class="hn">2023</td><td>Treated in 2024, low again in January</td><td class="hn mut">test-results/history</td></tr>
@@ -346,10 +347,10 @@
               <div class="hos-panel" id="hp-labs">
                 <div class="hos-grid">
                   <div class="hos-card">
-                    <p class="hos-h">Outside the range on your latest tests</p>
+                    <p class="hos-h" id="hos-h-outside">Outside the range on your latest tests</p>
                     <p class="hos-note">Each result is judged against the range its own lab printed.</p>
-                    <table class="hos-t">
-                      <thead><tr><th>Test</th><th class="num">Result</th><th>Lab range</th><th>Flag</th><th class="hn">Date</th></tr></thead>
+                    <table class="hos-t" aria-labelledby="hos-h-outside">
+                      <thead><tr><th scope="col">Test</th><th scope="col" class="num">Result</th><th scope="col">Lab range</th><th scope="col">Flag</th><th scope="col" class="hn">Date</th></tr></thead>
                       <tbody>
                         <tr><td>Cholesterol (LDL)</td><td class="num">142 <small>mg/dL</small></td><td>up to 130</td><td><span class="hos-pill late">High</span></td><td class="hn">8 Jan 2026</td></tr>
                         <tr><td>Vitamin D</td><td class="num">17 <small>ng/mL</small></td><td>20–50</td><td><span class="hos-pill late">Low</span></td><td class="hn">8 Jan 2026</td></tr>
@@ -370,10 +371,10 @@
                   </div>
                 </div>
                 <div class="hos-card">
-                  <p class="hos-h">All latest results</p>
+                  <p class="hos-h" id="hos-h-latest">All latest results</p>
                   <p class="hos-note">The newest value of each measurement. The bar shows where it sits in the lab's range.</p>
-                  <table class="hos-t">
-                    <thead><tr><th>Test</th><th class="hn">Panel</th><th class="num">Result</th><th class="hn">Units</th><th>Range</th><th class="hn">Flag</th><th class="hn">Date</th></tr></thead>
+                  <table class="hos-t" aria-labelledby="hos-h-latest">
+                    <thead><tr><th scope="col">Test</th><th scope="col" class="hn">Panel</th><th scope="col" class="num">Result</th><th scope="col" class="hn">Units</th><th scope="col">Range</th><th scope="col" class="hn">Flag</th><th scope="col" class="hn">Date</th></tr></thead>
                     <tbody>
                       <tr><td>Cholesterol (LDL)</td><td class="hn mut">Lipids</td><td class="num">142</td><td class="hn mut">mg/dL</td><td><span class="hos-range out"><i style="--at:86%"></i></span></td><td class="hn"><span class="hos-pill late">High</span></td><td class="hn">8 Jan 2026</td></tr>
                       <tr><td>Good cholesterol (HDL)</td><td class="hn mut">Lipids</td><td class="num">44</td><td class="hn mut">mg/dL</td><td><span class="hos-range"><i style="--at:32%"></i></span></td><td class="hn mut">In range</td><td class="hn">8 Jan 2026</td></tr>
@@ -389,10 +390,10 @@
               </div>
               <div class="hos-panel" id="hp-history">
                 <div class="hos-card">
-                  <p class="hos-h">The last year</p>
+                  <p class="hos-h" id="hos-h-last-year">The last year</p>
                   <p class="hos-note">Visits, results and messages, newest first<span class="hos-wide">, each with the folder it comes from</span>.</p>
-                  <table class="hos-t">
-                    <thead><tr><th>Date</th><th class="hn">Area</th><th>What</th><th>Details</th><th class="hn">Where it's from</th></tr></thead>
+                  <table class="hos-t" aria-labelledby="hos-h-last-year">
+                    <thead><tr><th scope="col">Date</th><th scope="col" class="hn">Area</th><th scope="col">What</th><th scope="col">Details</th><th scope="col" class="hn">Where it's from</th></tr></thead>
                     <tbody>
                       <tr><td class="nw">20 Aug 2026</td><td class="hn mut">Orthopedics</td><td>Shoulder pain</td><td>Referred for an ultrasound and physiotherapy</td><td class="hn mut">visit-summaries</td></tr>
                       <tr><td class="nw">14 Feb 2026</td><td class="hn mut">Blood tests</td><td>Blood count</td><td>All in range</td><td class="hn mut">test-results</td></tr>
@@ -433,10 +434,10 @@
               </div>
               <div class="hos-panel" id="hp-meds">
                 <div class="hos-card">
-                  <p class="hos-h">Prescriptions and pharmacy purchases</p>
+                  <p class="hos-h" id="hos-h-meds">Prescriptions and pharmacy purchases</p>
                   <p class="hos-note">Neither shows what you take today. Purchases go back to 2008.</p>
-                  <table class="hos-t">
-                    <thead><tr><th>Date</th><th>Medicine</th><th>Type</th><th class="num hn">Qty</th><th class="hn">Instructions</th></tr></thead>
+                  <table class="hos-t" aria-labelledby="hos-h-meds">
+                    <thead><tr><th scope="col">Date</th><th scope="col">Medicine</th><th scope="col">Type</th><th scope="col" class="num hn">Qty</th><th scope="col" class="hn">Instructions</th></tr></thead>
                     <tbody>
                       <tr><td class="nw">22 Aug 2026</td><td>Ibuprofen 400 mg</td><td>Purchase</td><td class="num hn">20</td><td class="hn mut"></td></tr>
                       <tr><td class="nw">20 Aug 2026</td><td>Ibuprofen 400 mg</td><td>Prescription</td><td class="num hn">20</td><td class="hn mut">As needed, with food</td></tr>
@@ -448,10 +449,10 @@
                   </table>
                 </div>
                 <div class="hos-card">
-                  <p class="hos-h">Vaccines</p>
+                  <p class="hos-h" id="hos-h-vaccines">Vaccines</p>
                   <p class="hos-note">Older doses may only appear in the medical file or a booklet you uploaded.</p>
-                  <table class="hos-t">
-                    <thead><tr><th>Vaccine</th><th class="num">Doses</th><th class="hn">First</th><th>Latest</th></tr></thead>
+                  <table class="hos-t" aria-labelledby="hos-h-vaccines">
+                    <thead><tr><th scope="col">Vaccine</th><th scope="col" class="num">Doses</th><th scope="col" class="hn">First</th><th scope="col">Latest</th></tr></thead>
                     <tbody>
                       <tr><td>Flu</td><td class="num">12</td><td class="hn">2014</td><td>Oct 2025</td></tr>
                       <tr><td>Tetanus and diphtheria</td><td class="num">5</td><td class="hn">1981</td><td>20 Jun 2017</td></tr>
@@ -480,7 +481,7 @@
               <li><span><strong>Press Start export</strong>Open the extension from Chrome's toolbar, under the puzzle piece until you pin it. Maccabi texts you: the export orders a fresh copy of your full medical file.</span></li>
               <li><span><strong>Leave the tab open</strong>Usually a few minutes, up to 35. The ZIP lands in your Downloads.</span></li>
             </ol>
-            <div class="cta film-cta"><a class="badge-link" href="https://chromewebstore.google.com/detail/lmjcbhajlnbpldofejcglcdclceampjp?utm_source=site&amp;utm_medium=landing&amp;utm_campaign=collect"><img src="images/chrome-web-store-badge.png" alt="Available in the Chrome Web Store" width="206" height="58" /></a><p>Free.</p></div>
+            <div class="cta film-cta"><a class="badge-link" href="https://chromewebstore.google.com/detail/lmjcbhajlnbpldofejcglcdclceampjp?utm_source=site&amp;utm_medium=landing&amp;utm_campaign=collect"><img src="images/chrome-web-store-badge.png" alt="Available in the Chrome Web Store" width="206" height="58" loading="lazy" /></a><p>Free.</p></div>
           </div>
           <figure class="clip-col" id="collect-clip">
             <div class="browserwin" aria-hidden="false">
@@ -493,7 +494,7 @@
               </div>
               <div class="bw-page">
                 <div class="bw-skeleton" aria-hidden="true"><i class="w40"></i><i></i><i></i><i class="w70"></i><i></i><i class="w55"></i></div>
-                <div class="clip"><video autoplay muted loop playsinline poster="clips/run.webp" width="904" height="1324" aria-label="The extension working through each section of the records"><source src="clips/run.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)" /></video></div>
+                <div class="clip"><video autoplay muted loop playsinline controls poster="clips/run.webp" width="904" height="1324" aria-label="The extension working through each section of the records"><source src="clips/run.mp4" type="video/mp4" media="(prefers-reduced-motion: no-preference)" /></video></div>
               </div>
             </div>
             <figcaption>Sped up. <a href="https://youtu.be/ypmsdEyAXS8">Watch the whole export</a>, 1 minute.</figcaption>
@@ -589,7 +590,7 @@
         <div class="after-open">
           <div class="first" id="first-message">
             <p class="first-label">Your first message <span class="first-hint">Select it to copy it.</span></p>
-            <p class="first-msg" title="Click to select it, then copy">Read README.md first. Then summarize my health history from my full medical file.</p>
+            <p class="first-msg">Read README.md first. Then summarize my health history from my full medical file.</p>
             <p class="first-why"><code>README.md</code> is the assistant's instructions: where to start, what the export lacks, and which values mislead.</p>
           </div>
           <aside class="why-not">
@@ -765,7 +766,7 @@
       <section class="band close" id="get">
         <h2>Get the Chrome extension</h2>
         <p class="sub">Free. Your records stay on your own computer.</p>
-        <div class="cta"><a class="send-btn" href="mailto:?subject=Maccabi%20Health%20Records%20Takeout%2C%20to%20open%20on%20my%20computer&amp;body=Save%20your%20whole%20Maccabi%20history%20to%20this%20computer%2C%20then%20ask%20Claude%20or%20ChatGPT%20about%20it.%20Free%2C%20in%20Chrome.%0A%0AInstall%20it%3A%20https%3A%2F%2Fchromewebstore.google.com%2Fdetail%2Flmjcbhajlnbpldofejcglcdclceampjp%3Futm_source%3Demail%26utm_medium%3Dlanding%26utm_campaign%3Dsend-self%0A%0AWhat%20it%20does%3A%20https%3A%2F%2Fmaccabi.ronirachmani.com%2F">Email it to my computer</a><a class="badge-link" href="https://chromewebstore.google.com/detail/lmjcbhajlnbpldofejcglcdclceampjp?utm_source=site&amp;utm_medium=landing&amp;utm_campaign=get"><img src="images/chrome-web-store-badge.png" alt="Available in the Chrome Web Store" width="206" height="58" /></a></div>
+        <div class="cta"><a class="send-btn" href="mailto:?subject=Maccabi%20Health%20Records%20Takeout%2C%20to%20open%20on%20my%20computer&amp;body=Save%20your%20whole%20Maccabi%20history%20to%20this%20computer%2C%20then%20ask%20Claude%20or%20ChatGPT%20about%20it.%20Free%2C%20in%20Chrome.%0A%0AInstall%20it%3A%20https%3A%2F%2Fchromewebstore.google.com%2Fdetail%2Flmjcbhajlnbpldofejcglcdclceampjp%3Futm_source%3Demail%26utm_medium%3Dlanding%26utm_campaign%3Dsend-self%0A%0AWhat%20it%20does%3A%20https%3A%2F%2Fmaccabi.ronirachmani.com%2F">Email it to my computer</a><a class="badge-link" href="https://chromewebstore.google.com/detail/lmjcbhajlnbpldofejcglcdclceampjp?utm_source=site&amp;utm_medium=landing&amp;utm_campaign=get"><img src="images/chrome-web-store-badge.png" alt="Available in the Chrome Web Store" width="206" height="58" loading="lazy" /></a></div>
       </section>
 
     </main>
@@ -773,7 +774,7 @@
     <footer class="foot" id="footer">
       <p><a href="https://chromewebstore.google.com/detail/lmjcbhajlnbpldofejcglcdclceampjp?utm_source=site&amp;utm_medium=landing&amp;utm_campaign=footer">Chrome Web Store</a> · <a href="https://github.com/RoniRachmani/health-records-export-for-maccabi">Source</a> · <a href="https://github.com/RoniRachmani/health-records-export-for-maccabi/issues">Report a problem</a> · <a href="privacy.html">Privacy Policy</a> · <a href="terms.html">Terms of Use</a> · <a href="third-party-notices.txt">Third-party notices</a></p>
       <p>Unofficial: not affiliated with, endorsed by or sponsored by Maccabi Healthcare Services, or by Anthropic or OpenAI, whose apps are shown here. The assistant you open your export in helps you understand your records and prepare for your doctor; it advises, and you and your doctor decide. For urgent symptoms, call your doctor or Magen David Adom on 101.</p>
-      <p>This page counts its visits with one image from <a href="https://www.goatcounter.com/">GoatCounter</a>, with no cookies and no script. The extension itself counts nothing.<img class="count" src="https://maccabi-export.goatcounter.com/count?p=/" alt="" width="1" height="1" /></p>
+      <p>This page counts its visits with one image from <a href="https://www.goatcounter.com/">GoatCounter</a>, with no cookies and no script. The extension itself counts nothing.<img class="count" src="https://maccabi-export.goatcounter.com/count?p=/" alt="" width="1" height="1" fetchpriority="low" /></p>
     </footer>
   </body>
 </html>

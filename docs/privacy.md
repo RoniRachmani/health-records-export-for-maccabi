@@ -2,7 +2,7 @@
 
 [Maccabi Health Records Takeout](https://maccabi.ronirachmani.com/)
 
-Effective 29 November 2026
+Effective 16 December 2026
 
 <!-- public/privacy.html, which ships in the extension at chrome-extension://<id>/privacy.html, is written from this: run `node scripts/policy-pages.mjs` after editing. -->
 
@@ -113,7 +113,7 @@ extension does not change or delete anything else, mark items as read, or access
 - `downloads`: to save the ZIP file.
 - `storage` and `unlimitedStorage`: to keep export progress and collected files until the ZIP is saved (PDF files can be large).
 - `offscreen`: to build the ZIP file, and read two HTML tables from the site.
-- `alarms`: to continue an export if Chrome suspends the extension's background worker.
+- `alarms`: to continue an export if Chrome suspends the extension's background worker, and to delete an unfinished export and its staged files after 7 days.
 - `notifications`: to tell you when the export is ready or needs you, for example to log in again.
 
 ## Keeping your export safe

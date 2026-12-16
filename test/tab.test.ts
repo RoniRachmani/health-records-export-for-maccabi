@@ -44,7 +44,7 @@ let world: {
   sessionStore: Record<string, unknown>;
   local: Record<string, unknown>;
   tab: Partial<chrome.tabs.Tab> | Error;
-  windowState: string;
+  windowState: string | Error;
 };
 
 beforeEach(() => {
@@ -110,7 +110,12 @@ beforeEach(() => {
         return world.tab;
       },
     },
-    windows: { get: async () => ({ state: world.windowState }) },
+    windows: {
+      get: async () => {
+        if (world.windowState instanceof Error) throw world.windowState;
+        return { state: world.windowState };
+      },
+    },
     storage: {
       session: {
         get: async (k: string) => ({ [k]: world.sessionStore[k] }),
@@ -251,10 +256,13 @@ describe('tabInfo()', () => {
 });
 
 describe('isVisible()', () => {
-  it('is the active tab of a window that is not minimized, and a closed tab ends the session', async () => {
+  it('is the active tab of a window that is not minimized, and a closed tab or window ends the session', async () => {
     expect(await isVisible(TAB)).toBe(true);
     world.windowState = 'minimized';
     expect(await isVisible(TAB)).toBe(false);
+    world.windowState = new Error('No window');
+    await expect(isVisible(TAB)).rejects.toBeInstanceOf(SessionEndedError);
+    world.windowState = 'normal';
     world.tab = { id: TAB, active: false, windowId: 1 };
     expect(await isVisible(TAB)).toBe(false);
     world.tab = new Error('No tab');

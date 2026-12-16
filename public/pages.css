@@ -13,7 +13,7 @@
   --accent: #b83b7c;
   --accent-hover: #a63370;
   --warn: #8a5a0b;
-  --warn-rule: #d9922a;
+  --warn-rule: #b47314;
   --warn-bg: #fdf4e4;
   --err: #c0243b;
   --err-rule: #d9455b;
@@ -107,6 +107,6 @@ code {
   margin: 20px 0;
   padding: 14px 18px;
   border: 1px solid color-mix(in srgb, var(--warn-rule) 45%, transparent);
-  border-radius: 16px;
+  border-radius: var(--r-panel);
   background: var(--warn-bg);
 }

@@ -1148,7 +1148,7 @@ describe("the popup's ways to the export", () => {
   it("brings the run's tab to the front, unminimizing its window, or opens the site when the tab is gone", async () => {
     const calls: string[] = [];
     let tab: chrome.tabs.Tab | undefined = { id: TAB, windowId: 3 } as chrome.tabs.Tab;
-    let state = 'minimized';
+    let state: string | Error = 'minimized';
     vi.stubGlobal('chrome', {
       ...fakeChrome(),
       tabs: {
@@ -1157,7 +1157,10 @@ describe("the popup's ways to the export", () => {
         create: async (p: { url: string }) => void calls.push('open ' + p.url),
       },
       windows: {
-        get: async () => ({ state }),
+        get: async () => {
+          if (state instanceof Error) throw state;
+          return { state };
+        },
         update: async (id: number, p: object) => void calls.push('window ' + id + ' ' + JSON.stringify(p)),
       },
     });
@@ -1166,11 +1169,14 @@ describe("the popup's ways to the export", () => {
     await runner.focusRunTab();
     state = 'normal';
     await runner.focusRunTab();
+    state = new Error('No window');
+    await runner.focusRunTab();
     tab = undefined;
     await runner.focusRunTab();
     expect(calls).toEqual([
       'tab 7 {"active":true}', 'window 3 {"focused":true,"state":"normal"}',
       'tab 7 {"active":true}', 'window 3 {"focused":true}',
+      'tab 7 {"active":true}', 'open https://online.maccabi4u.co.il/',
       'open https://online.maccabi4u.co.il/',
     ]);
   });

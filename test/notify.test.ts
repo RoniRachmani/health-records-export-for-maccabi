@@ -42,11 +42,11 @@ describe('updateBadge', () => {
     await updateBadge(run('saving'));
     expect(badge.title).toBe('Health Records Takeout: Exporting: 42%');
     await updateBadge(run('paused_hidden'));
-    expect(badge).toEqual({ text: '!', color: '#e19a2b', textColor: '#16233b', title: 'Health Records Takeout: Export paused: needs you' });
+    expect(badge).toEqual({ text: '!', color: '#8a5a0b', textColor: '#ffffff', title: 'Health Records Takeout: Export paused: needs you' });
     await updateBadge(run('done'));
-    expect(badge).toMatchObject({ text: '✓', color: '#1a7a48', title: 'Health Records Takeout: Export saved' });
+    expect(badge).toMatchObject({ text: '✓', color: '#0e7c5a', title: 'Health Records Takeout: Export saved' });
     await updateBadge(run('error'));
-    expect(badge).toMatchObject({ text: '×', color: '#c62a41', title: 'Health Records Takeout: Export stopped' });
+    expect(badge).toMatchObject({ text: '×', color: '#c0243b', title: 'Health Records Takeout: Export stopped' });
   });
 
   it('clears the badge, and gives the manifest\'s title back, with no run', async () => {

@@ -216,3 +216,77 @@ describe("the product's name", () => {
     expect(wrong).toEqual([]);
   });
 });
+
+// ---- design-system tokens, WCAG AA contrast & brand-safety ------------------------------------------
+
+describe('design-system tokens and brand safety', () => {
+  const rootTokens = (css: string): Record<string, string> => {
+    const m = css.match(/:root\s*\{([^}]*)\}/);
+    if (!m) throw new Error('no :root block');
+    const out: Record<string, string> = {};
+    for (const [, name, value] of m[1].matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/gi)) out[name] = value.trim();
+    return out;
+  };
+  const popupTokens = rootTokens(read('src/extension/popup/popup.css'));
+
+  it('keeps overlapping :root tokens in public/pages.css and site/ai-assistant.css identical to popup.css', () => {
+    const diffs: string[] = [];
+    for (const file of ['public/pages.css', 'site/ai-assistant.css']) {
+      for (const [name, value] of Object.entries(rootTokens(read(file)))) {
+        if (name in popupTokens && popupTokens[name] !== value) {
+          diffs.push(`${file} ${name}: ${value} !== popup.css ${popupTokens[name]}`);
+        }
+      }
+    }
+    expect(diffs).toEqual([]);
+  });
+
+  it('keeps toolbar badge colours in src/extension/background/ui.ts synced to popup.css tokens', () => {
+    const ui = read('src/extension/background/ui.ts');
+    const allowed = new Set(Object.values(popupTokens).map((v) => v.toLowerCase()));
+    const hexes = [...ui.matchAll(/#[0-9a-f]{6}\b/gi)].map((m) => m[0].toLowerCase());
+    expect(hexes.length).toBeGreaterThan(0);
+    expect(hexes.filter((h) => !allowed.has(h))).toEqual([]);
+  });
+
+  it('holds popup.css colour pairs to WCAG AA (4.5:1 text, 3:1 non-text UI)', () => {
+    const lum = (hex: string) => {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+        .map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (a: string, b: string) => {
+      const [l1, l2] = [lum(popupTokens[a]), lum(popupTokens[b])].sort((x, y) => y - x);
+      return (l1 + 0.05) / (l2 + 0.05);
+    };
+    const textPairs: [string, string][] = [
+      ['--fg', '--bg'], ['--fg', '--surface'], ['--fg', '--surface-2'],
+      ['--heading', '--bg'], ['--heading', '--surface'], ['--heading', '--surface-2'], ['--heading', '--tint'],
+      ['--muted', '--bg'], ['--muted', '--surface-2'], ['--muted', '--chip'], ['--muted', '--tint'], ['--muted', '--warn-bg'], ['--muted', '--err-bg'],
+      ['--on-primary', '--primary'], ['--on-primary', '--primary-hover'], ['--on-primary', '--danger'],
+      ['--accent', '--bg'], ['--accent', '--surface-2'], ['--accent', '--tint'], ['--accent', '--warn-bg'], ['--accent', '--err-bg'],
+      ['--ok', '--bg'], ['--ok', '--ok-bg'],
+      ['--warn', '--bg'], ['--warn', '--warn-bg'],
+      ['--err', '--bg'], ['--err', '--err-bg'],
+    ];
+    const uiPairs: [string, string][] = [
+      ['--ring', '--bg'], ['--btn-border', '--bg'], ['--ok-dot', '--bg'],
+      ['--warn-rule', '--bg'], ['--warn-rule', '--warn-bg'],
+      ['--err-rule', '--bg'], ['--err-rule', '--err-bg'],
+    ];
+    const failures = [
+      ...textPairs.filter(([a, b]) => contrast(a, b) < 4.5).map(([a, b]) => `text ${a} on ${b}: ${contrast(a, b).toFixed(2)}:1`),
+      ...uiPairs.filter(([a, b]) => contrast(a, b) < 3.0).map(([a, b]) => `ui ${a} on ${b}: ${contrast(a, b).toFixed(2)}:1`),
+    ];
+    expect(failures).toEqual([]);
+  });
+
+  it('tracks no APK extractions, gallery assets, or shipped font files', () => {
+    const tracked = execFileSync('git', ['ls-files'], { encoding: 'utf8' }).split('\n').filter(Boolean);
+    const forbidden = tracked.filter((f) =>
+      /(?:^|\/)(?:apk-maccabi-|design-system-gallery|flutter_assets)|\.apk$/i.test(f)
+      || /^(?:src|public|site)\/.*\.(?:ttf|otf|woff|woff2)$/i.test(f),
+    );
+    expect(forbidden).toEqual([]);
+  });
+});

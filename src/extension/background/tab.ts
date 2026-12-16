@@ -249,15 +249,14 @@ export async function tabInfo(tab: chrome.tabs.Tab | undefined, withName = false
 }
 
 export async function isVisible(tabId: number): Promise<boolean> {
-  let tab: chrome.tabs.Tab;
   try {
-    tab = await chrome.tabs.get(tabId);
+    const tab = await chrome.tabs.get(tabId);
+    if (!tab.active) return false;
+    const win = await chrome.windows.get(tab.windowId);
+    return win.state !== 'minimized';
   } catch {
     throw new SessionEndedError('the Maccabi Online tab was closed');
   }
-  if (!tab.active) return false;
-  const win = await chrome.windows.get(tab.windowId);
-  return win.state !== 'minimized';
 }
 
 const PAGE_LOAD_TIMEOUT_MS = 90_000;

@@ -1,7 +1,7 @@
 import { countOf } from '../../core/util';
 import { OTHER_MEMBER, SITE_ASK, SITE_OPEN, withoutLateFile, type Request, type RunState, type StateReply } from '../shared/state';
 import {
-  announcement, bandSpan, canSaveNow, countText, devFlagsText, doneSummary, groupProblems, hintText, keptConfirm, lateFileText, nextAction, pausedProgressText, problemCount, problemText, progressTexts, STAGES,
+  announcement, bandSpan, canSaveNow, countText, devFlagsText, doneSummary, groupProblems, hintText, keptConfirm, lateFileText, nextAction, pausedProgressText, pausedStatusText, problemCount, problemText, progressTexts, STAGES,
   stageFileCounts, stageStates, statsText, stepText, viewKey, viewKind, waitingForFile, type Announced, type Confirm, type UiFlags,
 } from './model';
 
@@ -178,17 +178,17 @@ function progressBar(percent: number, active: boolean, withBand = false, valueTe
 }
 
 /** A speech bubble, for the reminder while the medical file is prepared. */
-const ASK_ICON = '<svg class="ask-icon" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 3h11v7.6H8l-3.2 2.6v-2.6H2.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+const ASK_ICON = '<svg class="ask-icon" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 3h11v7.6H8l-3.2 2.6v-2.6H2.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /** A box with an arrow leaving it: the button opens a page outside the popup. */
 const OPENS_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M5 2.5H3a.5.5 0 0 0-.5.5v6a.5.5 0 0 0 .5.5h6a.5.5 0 0 0 .5-.5V7M7 2.5h2.5V5M9.5 2.5 5.75 6.25" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const TAB_ICON = '<svg class="tab-icon" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="1.5" y="2.5" width="13" height="11" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M1.5 6h13" stroke="currentColor" stroke-width="1.4"/><circle cx="4" cy="4.3" r=".7" fill="currentColor"/><circle cx="6" cy="4.3" r=".7" fill="currentColor"/></svg>';
+const TAB_ICON = '<svg class="tab-icon" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="1.5" y="2.5" width="13" height="11" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M1.5 6h13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="4" cy="4.3" r=".7" fill="currentColor"/><circle cx="6" cy="4.3" r=".7" fill="currentColor"/></svg>';
 
 // ---- views -------------------------------------------------------------
 /**
  * Shown once, before anything is read from the tab. The links open the pages shipped in the extension. It fits the
- * popup: what happens comes first, led by the medical-file order, then the one consequence that can't be undone, in
- * amber, then the cautions, and nothing is below the fold when Agree is clicked. Amber is kept for that one line: it
- * means a warning everywhere else. That the tab moves between pages is under "What’s included" on the next view.
+ * popup: what happens comes first, led by the medical-file order, then the one consequence to know before acting, as an
+ * info notice, then the cautions, and nothing is below the fold when Agree is clicked. That the tab moves between pages
+ * is under "What’s included" on the next view.
  */
 function noticeView(): Child[] {
   const link = (href: string, text: string) => h('a', { href, target: '_blank' }, text);
@@ -198,13 +198,13 @@ function noticeView(): Child[] {
     // What it does. The others are one line each: one more line would take the view past the popup's 600px.
     h('ul', { class: 'points' },
       h('li', {}, h('strong', {}, 'Each export orders a fresh copy of your full medical file'),
-        ', for your whole history: a wider range than the site’s own form offers. Maccabi texts you about it.' +
-        ' A copy ordered today, or a recent one not yet exported, is reused.'),
+        ', covering your whole history — wider than the site’s form. Maccabi texts you;' +
+        ' a recent copy not yet exported is reused.'),
       // What is read and where it goes, in the notice itself: the store's user data policy wants it here, before consent.
       h('li', {}, 'It reads your medical records and profile from Maccabi Online into one ZIP on this computer,' +
         ' and sends them nowhere else.'),
       h('li', {}, 'It keeps you logged in to Maccabi while it runs.')),
-    note('warn', h('strong', {}, 'The new download replaces your previous medical-file PDF on the site'), ' (your actual records aren’t changed).'),
+    note('info', h('strong', {}, 'The new download replaces your previous medical-file PDF on the site'), ' (your actual records aren’t changed).'),
     // What is asked of the member.
     h('ul', { class: 'points' },
       h('li', {}, 'Use it only for records you may legally access.')),
@@ -264,10 +264,11 @@ function devBanner(st: StateReply): Child {
 
 function idleView(st: StateReply): Child[] {
   if (!st.tab.onMaccabi || !st.tab.loggedIn) {
+    const showOpen = !st.tab.onMaccabi && !st.tab.onLogin;
     return [
       accountRow(st),
       status('Get started'),
-      h('h2', {}, 'Log in to Maccabi Online'),
+      h('h2', showOpen ? {} : { tabindex: '-1', ...(enteringView && !ui.confirm && !ui.busy ? { 'data-autofocus': '' } : {}) }, 'Log in to Maccabi Online'),
       h('ol', { class: 'numbered' },
         h('li', {}, st.tab.onMaccabi
           ? 'Log in to Maccabi Online in this tab.'
@@ -277,7 +278,7 @@ function idleView(st: StateReply): Child[] {
         // Chrome keeps a new extension's icon under the puzzle piece until it is pinned.
         h('li', {}, 'On that tab, click this extension’s icon again. Not in the toolbar? It’s under the puzzle-piece button.')),
       h('p', { class: 'small muted login-tip' }, 'Tip: sign in with a one-time SMS code if you want sensitive visits included.'),
-      !st.tab.onMaccabi && !st.tab.onLogin && actions(actionButton('Open Maccabi Online', { type: 'openMaccabi' }, 'primary block')),
+      showOpen && actions(actionButton('Open Maccabi Online', { type: 'openMaccabi' }, 'primary block')),
     ];
   }
   // Someone else on screen (a family member, or an account the member manages): the export would still save the
@@ -287,7 +288,7 @@ function idleView(st: StateReply): Child[] {
     return [
       accountRow(st),
       devBanner(st),
-      h('h2', {}, 'Switch back to yourself first'),
+      h('h2', { tabindex: '-1', ...(enteringView && !ui.confirm && !ui.busy ? { 'data-autofocus': '' } : {}) }, 'Switch back to yourself first'),
       note('warn', h('strong', {}, 'To keep accounts from mixing, this export saves only your own records.'), ' Exporting ' + OTHER_MEMBER[st.tab.otherMember].records + ' isn’t supported yet.'),
       h('ol', { class: 'numbered' },
         h('li', {}, 'On Maccabi Online, open the account switcher (', h('bdi', { dir: 'rtl', lang: 'he' }, 'החלפת חשבון'), ') and switch back to your own name.'),
@@ -362,15 +363,15 @@ function pausedView(run: RunState, st: StateReply): Child[] {
   const primary = actionButton(next.label, next.req, 'primary block', next.busyLabel);
   const name = memberOf(st);
   const saved = (run.fileCount ?? 0) > 0 ? countOf(run.fileCount!, 'file', 'files') + ' saved' : '';
-  const detailParts: Child[] = [];
-  if (name) detailParts.push('for ', h('bdi', {}, name), ' · ');
-  if (saved) detailParts.push(saved, ' · ');
-  detailParts.push(stage ? stage + ' (' + run.percent + '%)' : run.percent + '% done');
+  const meta = [stage, saved].filter(Boolean).join(' · ');
+  const panel = h('div', { class: 'panel paused' },
+    h('div', { class: 'panel-head' }, status(pausedStatusText(run), 'warn'), name && h('span', { class: 'for-member' }, 'for ', h('bdi', {}, name))),
+    progressBar(run.percent, false, false, pausedProgressText(run)).bar,
+    meta && h('p', { class: 'stats' }, meta));
   return [
     devBanner(st),
     h('h2', {}, hidden ? 'Waiting for the Maccabi Online tab' : 'Export paused'),
-    h('p', { class: 'detail' }, ...detailParts),
-    progressBar(run.percent, false, false, pausedProgressText(run)).bar,
+    panel,
     note('warn', run.message || (hidden ? 'Bring the Maccabi Online tab back to the front to continue.' : 'The export is paused.')),
     ...(ui.confirm === 'cancel' ? [cancelConfirm()] : [actions(primary), h('p', { class: 'dismiss' }, cancelButton('quiet'))]),
   ];
@@ -486,7 +487,7 @@ function errorView(run: RunState, st: StateReply): Child[] {
 
 function stoppingView(): Child[] {
   return [
-    h('h2', { class: 'working' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), 'Stopping the export…'),
+    h('h2', { class: 'working', tabindex: '-1', ...(enteringView && !ui.confirm && !ui.busy ? { 'data-autofocus': '' } : {}) }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), 'Stopping the export…'),
     note('', 'The files collected so far are deleted once the current request finishes. This can take a few seconds.'),
   ];
 }
@@ -563,12 +564,15 @@ function render(): void {
     if (!ui.error) return;
     renderedKey = '';
     renderedKind = '';
-    view.replaceChildren(
-      note('err', ui.error),
-      actions(button('Try again', () => {
-        ui.error = '';
-        void refresh();
-      }, 'primary')));
+    const err = note('err', ui.error);
+    err.setAttribute('role', 'alert');
+    const retry = button('Try again', () => {
+      ui.error = '';
+      void refresh();
+    }, 'primary block');
+    const hadFocus = view.contains(document.activeElement);
+    view.replaceChildren(h('h2', {}, 'Couldn’t reach the extension'), err, actions(retry));
+    if (hadFocus) retry.focus();
     return;
   }
   const run = last.run;
@@ -592,7 +596,11 @@ function render(): void {
   const moreOpen = !enteringView && (view.querySelector<HTMLDetailsElement>('details.more')?.open ?? false);
   live = {};
   const parts = ui.stopping ? stoppingView() : run ? runView(run, last) : last.noticeAccepted ? idleView(last) : noticeView();
-  if (ui.error) parts.push(note('err', ui.error));
+  if (ui.error) {
+    const err = note('err', ui.error);
+    err.setAttribute('role', 'alert');
+    parts.push(err);
+  }
   view.replaceChildren(...(parts.filter(Boolean) as Node[]));
   if (moreOpen) {
     const more = view.querySelector<HTMLDetailsElement>('details.more');
@@ -603,7 +611,7 @@ function render(): void {
   if (focused) {
     // On the same screen, the control of the same name stands in for the one that was replaced.
     const same = enteringView ? undefined : [...view.querySelectorAll<HTMLElement>('button, a[href], summary')].find((el) => el.textContent === focusedText);
-    const target = view.querySelector<HTMLElement>('[data-autofocus]') ?? same ?? view.querySelector<HTMLElement>('button.primary') ?? view.querySelector<HTMLElement>('button');
+    const target = view.querySelector<HTMLElement>('[data-autofocus]') ?? same ?? view.querySelector<HTMLElement>('button.primary') ?? view.querySelector<HTMLElement>('button, summary');
     target?.focus();
   }
 }

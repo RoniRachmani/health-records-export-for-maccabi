@@ -272,7 +272,7 @@ function onPauses(pcm, rate, lines, file) {
     while (f <= last && !speaking[f]) f++;
     gaps.push({ start, end: f, frames: f - start });
   }
-  const cuts = [...gaps].sort((a, b) => b.frames - a.frames).slice(0, lines.length - 1).sort((a, b) => a.start - b.start);
+  const cuts = gaps.toSorted((a, b) => b.frames - a.frames).slice(0, lines.length - 1).sort((a, b) => a.start - b.start);
   const shortest = Math.min(...cuts.map((c) => c.frames)) / 100;
   const longestLeft = Math.max(0, ...gaps.filter((g) => !cuts.includes(g)).map((g) => g.frames)) / 100;
   if (cuts.length !== lines.length - 1 || shortest < PAUSE * 0.6 || longestLeft > shortest * 0.8) {

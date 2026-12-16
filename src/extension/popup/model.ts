@@ -378,6 +378,11 @@ export function progressTexts(run: RunState): { pill: string; valueText: string 
   };
 }
 
+/** The paused panel's status pill. */
+export function pausedStatusText(run: RunState): string {
+  return (run.status === 'paused_hidden' ? 'Waiting' : 'Paused') + ' · ' + run.percent + '%';
+}
+
 /** What a screen reader hears as the paused view's progress bar value. */
 export function pausedProgressText(run: RunState): string {
   const stage = STAGES[stageStates(run).indexOf('current')]?.label;

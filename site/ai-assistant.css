@@ -6,6 +6,7 @@
 :root {
   --surface-2: #f1f9fe;
   --tint: #e3effd;
+  --btn-border: #658cd9;
   --primary: #296bed;
   --primary-hover: #1f5bd6;
   --chip: #eef1f6;
@@ -28,6 +29,31 @@
 body.ai {
   max-width: none;
   padding: 0;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: var(--r-pill);
+  background: var(--heading);
+  color: var(--on-primary);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.skip:focus {
+  top: 12px;
+  color: var(--on-primary);
 }
 .hero,
 .band {
@@ -77,12 +103,13 @@ code {
   font-size: 15px;
 }
 .chip {
-  padding: 1px 9px;
+  padding: 3px 8px;
   border-radius: var(--r-pill);
   background: var(--chip);
   color: var(--muted);
   font-size: 12px;
   font-weight: 500;
+  line-height: 1;
   letter-spacing: 0.02em;
 }
 .hero h1 {
@@ -269,7 +296,7 @@ code {
 }
 .tab-list label {
   padding: 8px 18px;
-  border: 1px solid var(--line-soft);
+  border: 1px solid var(--btn-border);
   border-radius: var(--r-pill);
   background: var(--bg);
   color: var(--heading);
@@ -378,6 +405,15 @@ code {
   background: var(--primary-hover);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
 }
+.first-msg:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .first-msg {
+    transition: none;
+  }
+}
 .first-why {
   margin: 0;
   color: var(--muted);
@@ -425,7 +461,7 @@ code {
 /* ---- footer: under the last section, on its navy ---- */
 .foot {
   padding: 32px var(--gutter) 56px;
-  background: #0e2e5e;
+  background: var(--navy-ground);
   border-top: 1px solid rgb(255 255 255 / 0.12);
   color: #b9c7e6;
   font-size: 14px;
@@ -476,4 +512,7 @@ code {
 .foot a {
   padding: 4px 0;
   color: var(--on-primary);
+}
+.foot a:focus-visible {
+  outline-color: var(--on-primary);
 }

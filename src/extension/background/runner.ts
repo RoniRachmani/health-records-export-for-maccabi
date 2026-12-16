@@ -833,11 +833,15 @@ export async function showFile(): Promise<void> {
 export async function focusRunTab(): Promise<void> {
   const run = await loadRun();
   const tab = run ? await chrome.tabs.get(run.tabId).catch(() => undefined) : undefined;
-  if (tab?.id === undefined) {
-    await chrome.tabs.create({ url: MACCABI_ORIGIN + '/' });
-    return;
+  if (tab?.id !== undefined) {
+    try {
+      await chrome.tabs.update(tab.id, { active: true });
+      const win = await chrome.windows.get(tab.windowId);
+      await chrome.windows.update(tab.windowId, win.state === 'minimized' ? { focused: true, state: 'normal' } : { focused: true });
+      return;
+    } catch {
+      /* tab or window closed meanwhile: open a fresh one below */
+    }
   }
-  await chrome.tabs.update(tab.id, { active: true });
-  const win = await chrome.windows.get(tab.windowId);
-  await chrome.windows.update(tab.windowId, win.state === 'minimized' ? { focused: true, state: 'normal' } : { focused: true });
+  await chrome.tabs.create({ url: MACCABI_ORIGIN + '/' });
 }

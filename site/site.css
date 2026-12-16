@@ -80,7 +80,7 @@ h2 {
   gap: 12px 20px;
 }
 .badge-link {
-  display: inline-block;
+  display: inline-flex;
   line-height: 0;
   border-radius: 10px;
 }
@@ -251,7 +251,7 @@ h2 {
   flex: none;
   width: 20px;
   height: 20px;
-  fill: #3b82f6;
+  fill: var(--primary);
 }
 .then b {
   color: var(--heading);
@@ -842,11 +842,20 @@ h2 {
 }
 /* The one control to use, ringed in the page's magenta. */
 .appwin .pick {
+  position: relative;
   padding: 3px 9px;
   margin: -3px -2px;
   border-radius: 999px;
   color: #1f1f1f;
-  box-shadow: 0 0 0 2px var(--accent);
+}
+.appwin .pick::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  box-sizing: border-box;
+  border: 2px solid var(--accent);
+  border-radius: inherit;
+  pointer-events: none;
 }
 /* Claude: one quiet canvas, the greeting over the box. */
 .appwin.claude {
@@ -1837,7 +1846,7 @@ h2 {
   left: calc(var(--label) + var(--pad) + (100% - var(--label) - 2 * var(--pad)) * var(--site) - 10px);
   right: 0;
   border-radius: 10px;
-  background: #e3effd;
+  background: var(--tint);
 }
 
 /* ---- Did it work? ---- */
@@ -1988,7 +1997,7 @@ h2 {
   --c-text: var(--late);
 }
 .ends .lapsed {
-  --c: #d9922a;
+  --c: var(--warn-rule);
   --c-text: var(--watch);
 }
 .ends .open {
@@ -2315,9 +2324,9 @@ h2 {
   gap: 12px;
   margin-top: 4px;
   padding: 10px 18px 10px 12px;
-  border: 1.5px solid #d92d20;
+  border: 1.5px solid var(--err-rule);
   border-radius: 14px;
-  background: #fdecea;
+  background: var(--err-bg);
 }
 .callout::before {
   content: "";
@@ -2326,9 +2335,9 @@ h2 {
   left: 26px;
   width: 11px;
   height: 11px;
-  border-top: 1.5px solid #d92d20;
-  border-left: 1.5px solid #d92d20;
-  background: #fdecea;
+  border-top: 1.5px solid var(--err-rule);
+  border-left: 1.5px solid var(--err-rule);
+  background: var(--err-bg);
   transform: rotate(45deg);
 }
 .callout p {
@@ -2349,7 +2358,7 @@ h2 {
   height: 30px;
   border-radius: 50%;
   background: var(--bg);
-  border: 1.5px solid #d92d20;
+  border: 1.5px solid var(--err-rule);
   color: var(--late);
   font-weight: 600;
 }
@@ -2709,18 +2718,18 @@ h2 {
     to { clip-path: inset(0 -6px -10px -6px); }
   }
 
-  @supports (animation-timeline: view()) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
     .tl.mini .tl-plot {
       view-timeline: --tl block;
     }
     .tl.mini .tl-track,
     .tl.mini .tl-ticks {
-      animation: tl-sweep linear both;
+      animation: tl-sweep auto linear both;
       animation-timeline: --tl;
       animation-range: cover 5% cover 40%;
     }
     .tl.mini .tl-site {
-      animation: tl-site-in linear both;
+      animation: tl-site-in auto linear both;
       animation-timeline: --tl;
       animation-range: cover 38% cover 48%;
     }
@@ -2732,6 +2741,7 @@ h2 {
       view-timeline: --path block;
     }
     .path > li {
+      animation-duration: auto;
       animation-timing-function: linear;
       animation-fill-mode: both;
       animation-timeline: --path;
@@ -2741,12 +2751,12 @@ h2 {
       animation-range: cover calc(0 * var(--u)) cover calc(8 * var(--u));
     }
     .path > li:nth-child(2) .line {
-      animation: path-draw linear both;
+      animation: path-draw auto linear both;
       animation-timeline: --path;
       animation-range: cover calc(8 * var(--u)) cover calc(18 * var(--u));
     }
     .path > li:nth-child(2) .hop-label {
-      animation: path-label-in linear both;
+      animation: path-label-in auto linear both;
       animation-timeline: --path;
       animation-range: cover calc(10 * var(--u)) cover calc(18 * var(--u));
     }
@@ -2755,12 +2765,12 @@ h2 {
       animation-range: cover calc(17 * var(--u)) cover calc(25 * var(--u));
     }
     .path > li:nth-child(4) .line {
-      animation: path-draw linear both;
+      animation: path-draw auto linear both;
       animation-timeline: --path;
       animation-range: cover calc(26 * var(--u)) cover calc(40 * var(--u));
     }
     .path > li:nth-child(4) .hop-label {
-      animation: path-label-in linear both;
+      animation: path-label-in auto linear both;
       animation-timeline: --path;
       animation-range: cover calc(28 * var(--u)) cover calc(38 * var(--u));
     }
@@ -2849,34 +2859,33 @@ h2 {
     from { opacity: 0; transform: translateY(28px); }
   }
   @keyframes ring-in {
-    from { box-shadow: 0 0 0 10px rgb(184 59 124 / 0); }
-    to { box-shadow: 0 0 0 2px var(--accent); }
-  }
-  #p-summary .tile3 .ln,
-  #p-summary .tile3 .had,
-  #p-summary .tile3 .life {
-    stroke-dasharray: 1;
-    animation-name: stands-draw;
-  }
-  #p-summary .tile3 :is(.lo, .ok, .zero) {
-    animation-name: stands-grow;
-  }
-  #p-summary .tile3 :is(.band, .thr, .bp, .now) {
-    animation-name: stands-fade;
-  }
-  #p-summary .tile3 .bp {
-    --o: 0.45;
-  }
-  #p-summary .tile3 .gap {
-    animation-name: stands-late;
-  }
-  #p-summary .tile3 :is(.end, .pt, .had-pt) {
-    animation-name: stands-pop;
+    from { opacity: 0; transform: scale(1.18); }
   }
 
-  @supports (animation-timeline: view()) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
     #p-summary .tiles3 {
       view-timeline: --stands block;
+    }
+    #p-summary .tile3 .ln,
+    #p-summary .tile3 .had,
+    #p-summary .tile3 .life {
+      stroke-dasharray: 1;
+      animation-name: stands-draw;
+    }
+    #p-summary .tile3 :is(.lo, .ok, .zero) {
+      animation-name: stands-grow;
+    }
+    #p-summary .tile3 :is(.band, .thr, .bp, .now) {
+      animation-name: stands-fade;
+    }
+    #p-summary .tile3 .bp {
+      --o: 0.45;
+    }
+    #p-summary .tile3 .gap {
+      animation-name: stands-late;
+    }
+    #p-summary .tile3 :is(.end, .pt, .had-pt) {
+      animation-name: stands-pop;
     }
     #p-summary .tile3 :is(.ln, .had, .life, .lo, .ok, .zero, .band, .thr, .bp, .now, .gap, .end, .pt, .had-pt) {
       animation-duration: auto;
@@ -2887,12 +2896,12 @@ h2 {
     }
 
     #collect .numbered li {
-      animation: step-in linear both;
+      animation: step-in auto linear both;
       animation-timeline: view();
       animation-range: entry 10% cover 20%;
     }
     #collect-clip .browserwin {
-      animation: rise-in linear both;
+      animation: rise-in auto linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 45%;
     }
@@ -2901,19 +2910,19 @@ h2 {
       view-timeline: --card block;
     }
     .app-card .appwin {
-      animation: rise-in linear both;
+      animation: rise-in auto linear both;
       animation-timeline: --card;
       animation-range: cover 0% cover 20%;
     }
     #app-chatgpt .appwin {
       animation-range: cover 3% cover 23%;
     }
-    .app-card .appwin .pick {
-      animation: ring-in linear both;
+    .app-card .appwin .pick::after {
+      animation: ring-in auto linear both;
       animation-timeline: --card;
       animation-range: cover 24% cover 34%;
     }
-    #app-chatgpt .appwin .pick {
+    #app-chatgpt .appwin .pick::after {
       animation-range: cover 27% cover 37%;
     }
   }
@@ -2987,19 +2996,19 @@ h2 {
 }
 .fw-what,
 .fw-dir {
-  color: #676a80;
+  color: var(--muted);
 }
 .fw-kinds {
   padding: 2px 8px;
   border: 1px solid var(--line-soft);
   border-radius: 999px;
-  background: #f1f9fe;
+  background: var(--surface-2);
   color: var(--heading);
   font-size: 0.85em;
   white-space: nowrap;
 }
 .fw-list li.added {
-  background: #fbe9ef;
+  background: var(--accent-tint);
 }
 .fw-list li.added .fw-what {
   color: var(--accent);
@@ -3007,7 +3016,7 @@ h2 {
 }
 /* The open folder, selected, and its contents under it on a paler blue, with no lines between them. */
 .fw-list li.fw-open {
-  background: #e3effd;
+  background: var(--tint);
 }
 .fw-list li.fw-in {
   grid-template-columns: 15px minmax(0, 1fr);
@@ -3095,7 +3104,7 @@ h2 {
   @keyframes fw-pink {
     from { background-color: var(--bg); }
   }
-  @supports (animation-timeline: view()) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
     /* In pixels of scroll from when the window first shows, not in shares of the screen: the window is taller than a
        phone's screen, and a share of it would finish only once the top rows, where the last steps happen, were gone. */
     .finderwin {
@@ -3104,6 +3113,7 @@ h2 {
     }
     .fw-list li,
     .fw-list .fw-stem {
+      animation-duration: auto;
       animation-timing-function: linear;
       animation-fill-mode: both;
       animation-timeline: --finder;
@@ -4027,7 +4037,7 @@ html {
    an empty screen: the last screen shows the end of Privacy above it. */
 .close {
   padding-block: 128px 104px;
-  background: #0e2e5e;
+  background: var(--navy-ground);
   color: #e3ebfc;
 }
 .close h2 {
@@ -4036,6 +4046,9 @@ html {
 }
 .close .sub {
   color: #e3ebfc;
+}
+.close a:focus-visible {
+  outline-color: var(--on-primary);
 }
 @media (max-width: 860px) {
   .nav-links {

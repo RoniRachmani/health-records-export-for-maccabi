@@ -135,8 +135,10 @@ export function b64bytes(s: string): Uint8Array {
   return out;
 }
 
+const PDF_HEADER_DECODER = new TextDecoder();
+
 export function isPdf(bytes: Uint8Array): boolean {
-  return bytes.length > 4 && String.fromCharCode(...bytes.slice(0, 5)) === '%PDF-';
+  return bytes.length > 4 && PDF_HEADER_DECODER.decode(bytes.subarray(0, 5)) === '%PDF-';
 }
 
 export function mimeType(contentType: string): string {

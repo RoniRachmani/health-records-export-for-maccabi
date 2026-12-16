@@ -68,12 +68,12 @@ describe('popup', () => {
   it('shows the first-use notice, linking the Terms and Privacy Policy, until it is accepted', async () => {
     await openPopup({ run: null, noticeAccepted: false, tab: { onMaccabi: false, loggedIn: false } });
     expect(document.querySelector('h2')?.textContent).toBe('How the export works');
-    // What happens, led by the order; then the one consequence, alone in amber; then the cautions.
+    // What happens, led by the order; then the one consequence, as an info notice; then the cautions.
     const main = [...document.querySelectorAll('.note, .points')];
-    expect(main.map((e) => e.className)).toEqual(['points', 'note warn', 'points']);
+    expect(main.map((e) => e.className)).toEqual(['points', 'note info', 'points']);
     expect(main[0].firstElementChild?.textContent).toBe(
-      'Each export orders a fresh copy of your full medical file, for your whole history: a wider range than the site’s own form offers.' +
-      ' Maccabi texts you about it. A copy ordered today, or a recent one not yet exported, is reused.');
+      'Each export orders a fresh copy of your full medical file, covering your whole history — wider than the site’s form.' +
+      ' Maccabi texts you; a recent copy not yet exported is reused.');
     expect(main[1].textContent).toBe('The new download replaces your previous medical-file PDF on the site (your actual records aren’t changed).');
     expect(main[2].textContent).toContain('Use it only for records you may legally access.');
     const links = [...document.querySelectorAll('.consent a')].map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('target')]);
@@ -341,11 +341,11 @@ describe('popup', () => {
     expect(sent.map((m) => m.type)).not.toContain('dismiss');
   });
 
-  it('pauses with Resume as the one full-width button and Cancel quiet, saying how far once', async () => {
+  it('pauses with Resume as the one full-width button and Cancel quiet, inside a paused panel', async () => {
     const paused = running({ status: 'paused_session', percent: 55, message: 'Your Maccabi Online session ended.' });
     await openPopup({ run: paused, tab });
-    expect(document.querySelector('.status')).toBeNull();
-    expect(document.querySelector('.detail')?.textContent).toBe('Lab histories (55%)');
+    expect(document.querySelector('.panel.paused .status.warn')?.textContent).toBe('Paused · 55%');
+    expect(document.querySelector('.panel.paused .stats')?.textContent).toBe('Lab histories');
     expect(document.querySelector('[role=progressbar]')?.getAttribute('aria-valuetext')).toBe('55%, Lab histories (paused)');
     expect(buttonNamed('Resume').className).toBe('primary block');
     expect(buttonNamed('Cancel export').className).toBe('quiet');

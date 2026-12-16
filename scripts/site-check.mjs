@@ -172,7 +172,7 @@ async function check(stage, [width, height]) {
 
 /** Chrome cuts a popup off at 600px. The states store/src/mock-chrome.ts makes up, with every <details> closed. */
 const POPUP_MAX = 600;
-const POPUP_STATES = ['ready', 'family', 'managed', 'login', 'running', 'waiting', 'paused', 'error', 'done', 'late', 'problems'];
+const POPUP_STATES = ['notice', 'ready', 'family', 'managed', 'login', 'running', 'waiting', 'paused', 'error', 'done', 'late', 'problems'];
 
 async function popup(stage) {
   const fails = [];
@@ -270,6 +270,8 @@ async function styles(stage, action) {
   const pages = [
     ...VIEWPORTS.map(([w, h]) => ({ name: w + 'x' + h, path: PAGE, w, h })),
     ...POPUP_STATES.map((s) => ({ name: 'popup ' + s, path: '/src/extension/popup/popup.html?state=' + s, w: 800, h: 1200 })),
+    { name: 'policy privacy', path: '/privacy.html', w: 1280, h: 900 },
+    { name: 'policy terms', path: '/terms.html', w: 1280, h: 900 },
   ];
   for (const { name, path, w, h } of pages) {
     for (const motion of ['no-preference', 'reduce']) {

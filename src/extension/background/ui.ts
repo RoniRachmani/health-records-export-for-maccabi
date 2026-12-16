@@ -17,18 +17,18 @@ export async function updateBadge(run: RunState | null): Promise<void> {
       case 'paused_session':
       case 'paused_hidden':
         text = '!';
-        color = '#e19a2b';
-        textColor = '#16233b';
+        color = '#8a5a0b';
+        textColor = '#ffffff';
         title = 'Export paused: needs you';
         break;
       case 'done':
         text = '✓';
-        color = '#1a7a48';
+        color = '#0e7c5a';
         title = 'Export saved';
         break;
       case 'error':
         text = '×';
-        color = '#c62a41';
+        color = '#c0243b';
         title = 'Export stopped';
         break;
     }
