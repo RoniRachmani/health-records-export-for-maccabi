@@ -2,7 +2,10 @@
 // page as its Transport, and a folder as its Sink. Kept apart from the script so the tests can run them
 // without a browser. `core` is the bundled src/cli/index.ts (or, in the tests, the sources themselves).
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  closeSync, constants, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync,
+  rmSync, statSync, writeFileSync,
+} from 'node:fs';
 import { dirname, join } from 'node:path';
 import { ExportMessage } from './headless-console.mjs';
 import { call } from './in-page.mjs';
@@ -97,6 +100,23 @@ export const SINK_STATE = '.export-state.json';
 /** A file being written. It takes its name only once it is whole, so a run cut off mid-write leaves no half document. */
 const PART = '.part';
 
+/** Open once so the regular-file check and the read refer to the same file. @param {string} path */
+function readRegularFile(path) {
+  let fd;
+  try {
+    // Avoid following a leaf symlink or blocking on a FIFO before fstatSync can check the file type.
+    fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error).code === 'ENOENT') return undefined;
+    throw error;
+  }
+  try {
+    return fstatSync(fd).isFile() ? readFileSync(fd) : undefined;
+  } finally {
+    closeSync(fd);
+  }
+}
+
 /**
  * Validate an extracted export before sign-in, and return its member check for after sign-in.
  * @param {Core} core
@@ -107,13 +127,13 @@ export function refreshFolder(core, dir) {
     throw new ExportMessage('--refresh needs an existing export folder. If you have a ZIP, extract it first.');
   }
   const entries = readdirSync(dir, { recursive: true, withFileTypes: true });
-  if (!entries.some((entry) => entry.parentPath === dir && entry.name === 'README.md' && entry.isFile())) {
-    throw new ExportMessage('Pass the export folder that contains its generated README.md.');
-  }
   if (entries.some((entry) => !entry.isDirectory() && !entry.isFile())) {
     throw new ExportMessage('--refresh requires regular files and directories. Choose an export folder without symbolic links or special files.');
   }
-  const readme = readFileSync(join(dir, 'README.md'), 'utf8');
+  const readme = readRegularFile(join(dir, 'README.md'))?.toString('utf8');
+  if (readme === undefined) {
+    throw new ExportMessage('Pass the export folder that contains its generated README.md.');
+  }
   const layout = readme.match(/^Exported [^\r\n]+ from online\.maccabi4u\.co\.il with the\r?\n[^\r\n]+ browser extension, version [^\r\n]+?, file layout (\d+)\b/m);
   if (Number(layout?.[1]) !== core.FILE_LAYOUT) {
     const found = layout ? 'This export uses file layout ' + layout[1] + '.' : 'Could not read the file layout from README.md.';
@@ -121,10 +141,7 @@ export function refreshFolder(core, dir) {
   }
 
   /** @param {string} path */
-  const read = (path) => {
-    const file = join(dir, path);
-    return statSync(file, { throwIfNoEntry: false })?.isFile() ? core.parseJson(readFileSync(file))?.data : undefined;
-  };
+  const read = (path) => core.parseJson(readRegularFile(join(dir, path)))?.data;
   const profileId = read('profile/member.json')?.id_number;
   const tests = profileId ? undefined : read('test-results/list.json')?.tests;
   const ids = profileId ? [profileId] : Array.isArray(tests) ? tests.map((test) => test?.member_id).filter(Boolean) : [];

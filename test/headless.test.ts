@@ -2,7 +2,7 @@
 // a Transport (requests evaluated inside the page) and a folder as a Sink. Here the "page" evaluates the
 // in-page sources for real, with fetch answered by the fake Maccabi, and the folder is a temp dir; the
 // collector's own test-results step runs over them and writes what the extension would write.
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -301,6 +301,10 @@ describe('headless export', () => {
     const checkMember = refreshFolder(core, dir);
     expect(() => checkMember(MID)).not.toThrow();
     expect(() => checkMember('99999')).toThrow('does not match');
+
+    // A directory at the optional profile path still falls back to the saved test results.
+    mkdirSync(join(dir, 'profile', 'member.json'), { recursive: true });
+    expect(() => refreshFolder(core, dir)(MID)).not.toThrow();
 
     const readme = join(dir, 'README.md');
     writeFileSync(readme, readFileSync(readme, 'utf8').replace('file layout ' + FILE_LAYOUT, 'file layout 0'));
