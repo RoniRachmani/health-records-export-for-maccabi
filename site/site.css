@@ -14,6 +14,7 @@
   --q2: #a9c4f7;
   --late: var(--err);
   --late-mark: var(--err-rule);
+  --shadow-stage: 0 24px 60px rgb(8 40 110 / 0.16);
 }
 body {
   overflow-x: clip;
@@ -28,7 +29,7 @@ h2 {
   margin-bottom: 18px;
 }
 .sub {
-  font-size: 19px;
+  font-size: 20px;
   line-height: 1.55;
   max-width: 40rem;
   margin-bottom: 44px;
@@ -83,6 +84,7 @@ h2 {
   display: inline-flex;
   line-height: 0;
   border-radius: 10px;
+  box-shadow: var(--shadow-lift);
 }
 .badge-link img {
   width: 206px;
@@ -171,7 +173,7 @@ h2 {
 }
 /* An example export's size, as the popup reports it when done. */
 .missing {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -189,7 +191,7 @@ h2 {
   display: grid;
   gap: 16px;
   align-content: start;
-  border-radius: 24px;
+  border-radius: var(--r-card);
   grid-row: span 6;
   grid-template-rows: subgrid;
   row-gap: 16px;
@@ -279,8 +281,9 @@ h2 {
   margin: 0;
   padding: 8px 15px;
   border-radius: 16px 16px 4px 16px;
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--tint);
+  border: 1px solid var(--line-soft);
+  color: var(--heading);
   font-size: 14px;
   max-width: 90%;
 }
@@ -320,10 +323,10 @@ h2 {
   display: grid;
   gap: 14px;
   padding: 22px;
-  border-radius: 22px;
+  border-radius: var(--r-card);
   background: var(--bg);
   border: 1px solid var(--line-soft);
-  box-shadow: 0 24px 60px rgb(8 40 110 / 0.16);
+  box-shadow: var(--shadow-stage);
   font-size: 14px;
   container-type: inline-size;
 }
@@ -337,7 +340,7 @@ h2 {
 /* A title inside a picture, so not a heading: the page's outline is its own h1 and h2s. */
 .dash-head .dash-title {
   margin: 0;
-  font-size: 19px;
+  font-size: 20px;
   font-weight: 500;
   color: var(--heading);
 }
@@ -1125,7 +1128,7 @@ h2 {
 }
 .oss-text h3 {
   margin: 0 0 4px;
-  font-size: 19px;
+  font-size: 20px;
 }
 .private-strip .oss-text p {
   margin: 0;
@@ -1136,9 +1139,10 @@ h2 {
   align-items: center;
   gap: 9px;
   padding: 11px 20px;
-  border-radius: 999px;
-  background: #1f2328;
-  color: var(--on-primary);
+  border: 1px solid var(--btn-border);
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  color: var(--heading);
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
@@ -1146,11 +1150,11 @@ h2 {
 .oss-btn svg {
   width: 18px;
   height: 18px;
-  fill: #ffffff;
+  fill: currentColor;
 }
 .oss-btn:hover {
-  background: #32383f;
-  color: var(--on-primary);
+  background: var(--surface-2);
+  color: var(--heading);
 }
 .oss-btn:focus-visible {
   outline: 2px solid var(--focus);
@@ -2453,7 +2457,7 @@ h2 {
 .tl.mini .tl-plot {
   --label: 0px;
   --pad: 6px;
-  padding-top: 6px;
+  padding-top: 24px;
 }
 .tl.mini .tl-lane {
   height: 13px;
@@ -2474,7 +2478,18 @@ h2 {
 .tl.mini .tl-site {
   top: 0;
   bottom: 0;
+  border-left: 1.5px solid var(--btn-border);
   border-radius: 8px;
+}
+.tl-site-k {
+  position: absolute;
+  top: 3px;
+  right: 8px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--heading);
+  white-space: nowrap;
 }
 .tl.mini .tl-axis {
   margin-top: 4px;
@@ -3181,7 +3196,7 @@ h2 {
 }
 .faq-item h3 {
   margin-bottom: 8px;
-  font-size: 19px;
+  font-size: 20px;
 }
 .faq p {
   margin: 0;
@@ -3201,13 +3216,13 @@ h2 {
   gap: 16px 24px;
   margin-top: 16px;
   padding: 22px 24px;
-  border-radius: 20px;
+  border-radius: var(--r-card);
   background: var(--bg);
   border: 1px solid var(--line-soft);
 }
 .get-text h3 {
   margin: 0 0 4px;
-  font-size: 19px;
+  font-size: 20px;
 }
 /* The install row under the apps: on the white band, so the box is the page's card and not the closing strip's. */
 .where-get {
@@ -3254,10 +3269,9 @@ h2 {
   .hero .cta .watch {
     order: -1;
   }
-  /* The phone's one action: a full-width pill in the actions' blue, before the badge it cannot use. */
+  /* The phone's one action: a full-width pill in the actions' blue; phones can't install the badge. */
   .send-btn {
     display: flex;
-    order: -2;
     justify-content: center;
     width: 100%;
     min-height: 48px;
@@ -3268,6 +3282,9 @@ h2 {
     font-weight: 500;
     text-decoration: none;
   }
+  .cta .send-btn {
+    order: -2;
+  }
   .send-btn:hover {
     background: var(--primary-hover);
     color: var(--on-primary);
@@ -3276,9 +3293,11 @@ h2 {
     outline: 2px solid var(--focus);
     outline-offset: 3px;
   }
-  /* In the install row the email button leads too, and the badge goes under it on the left, as the text does. */
-  .where-get .badge-link {
-    order: 1;
+  .hero .badge-link,
+  .film-cta .badge-link,
+  .where-get .badge-link,
+  .close .badge-link {
+    display: none;
   }
   /* No room for every control beside the ringed one: the one after it goes. */
   .appwin.claude .under > span:nth-child(2) {
@@ -3405,22 +3424,15 @@ h2 {
   padding-left: 22px;
 }
 .scope li::before {
-  content: '';
+  content: '✓';
   position: absolute;
   left: 2px;
-  top: 0.62em;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--accent);
+  top: 0;
+  color: var(--ok);
+  font-weight: 600;
 }
 .scope-never li::before {
   content: '×';
-  top: 0;
-  width: auto;
-  height: auto;
-  border-radius: 0;
-  background: none;
   color: var(--heading);
   font-weight: 500;
 }
@@ -4036,16 +4048,21 @@ html {
 /* The close: the badge a last time, on the navy the footer carries on. As tall as what it holds, so the navy is never
    an empty screen: the last screen shows the end of Privacy above it. */
 .close {
-  padding-block: 128px 104px;
+  padding-block: 112px 96px;
   background: var(--navy-ground);
   color: #e3ebfc;
+  text-align: center;
 }
 .close h2 {
-  font-size: clamp(36px, 5.4vw, 72px);
+  margin-inline: auto;
   color: var(--on-primary);
 }
 .close .sub {
+  margin-inline: auto;
   color: #e3ebfc;
+}
+.close .cta {
+  justify-content: center;
 }
 .close a:focus-visible {
   outline-color: var(--on-primary);
@@ -4059,6 +4076,9 @@ html {
   }
 }
 @media (max-width: 640px) {
+  .band {
+    padding-block: 56px;
+  }
   .topbar {
     gap: 8px;
     padding-inline: 16px;
@@ -4074,7 +4094,7 @@ html {
     height: 26px;
   }
   .close {
-    padding-block: 88px 72px;
+    padding-block: 56px 48px;
   }
 }
 /* On a phone the bar carries the short name, the popup's heading. */

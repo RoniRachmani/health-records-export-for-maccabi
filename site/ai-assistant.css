@@ -300,7 +300,7 @@ code {
   border-radius: var(--r-pill);
   background: var(--bg);
   color: var(--heading);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
   cursor: pointer;
 }
@@ -396,14 +396,15 @@ code {
   margin: 0;
   padding: 10px 16px;
   border-radius: 18px 18px 18px 4px;
-  background: var(--primary);
-  color: var(--on-primary);
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  color: var(--heading);
   font-size: 16px;
   transition: background-color 150ms ease, box-shadow 150ms ease;
 }
 .first-msg:hover {
-  background: var(--primary-hover);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+  background: var(--tint);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
 }
 .first-msg:focus-visible {
   outline: 2px solid var(--focus);
@@ -417,7 +418,7 @@ code {
 .first-why {
   margin: 0;
   color: var(--muted);
-  font-size: 15px;
+  font-size: 14px;
 }
 .why-not {
   display: flex;
@@ -455,7 +456,7 @@ code {
 }
 .guards p {
   margin: 0;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 /* ---- footer: under the last section, on its navy ---- */
