@@ -23,8 +23,8 @@ body {
 /* A section opens on its heading, large and tight, and the line under it; the picture follows. */
 h2 {
   max-width: 22ch;
-  font-size: clamp(30px, 3.9vw, 50px);
-  line-height: 1.06;
+  font-size: clamp(28px, 3.1vw, 40px);
+  line-height: 1.08;
   letter-spacing: -0.022em;
   margin-bottom: 18px;
 }
@@ -713,15 +713,15 @@ h2 {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  /* Ringed, not filled: the store badge beside it is the page's one action, and Google's terms leave its look alone. */
+  /* Ringed in neutral line, not action blue: the store badge beside it is the page's one primary action. */
   background: var(--bg);
-  border: 2px solid var(--primary);
+  border: 1.5px solid var(--line-soft);
 }
 .watch .play svg {
   width: 15px;
   height: 15px;
   margin-left: 3px;
-  fill: var(--primary);
+  fill: var(--heading);
 }
 .watch small {
   display: block;
@@ -730,7 +730,8 @@ h2 {
   color: var(--muted);
 }
 .watch:hover .play {
-  background: color-mix(in srgb, var(--primary) 12%, var(--bg));
+  background: var(--tint);
+  border-color: var(--btn-border);
 }
 /* The source, after the film: open source matters to the few who know GitHub, so it is the quietest thing in the row, a
    line of small text that wraps under the badge. GitHub's own black Invertocat (site/images/, its brand package's file
@@ -2476,15 +2477,15 @@ h2 {
   height: 8px;
 }
 .tl.mini .tl-site {
-  top: 0;
+  top: 20px;
   bottom: 0;
   border-left: 1.5px solid var(--btn-border);
   border-radius: 8px;
 }
 .tl-site-k {
   position: absolute;
-  top: 3px;
-  right: 8px;
+  top: -19px;
+  right: 0;
   font-size: 11px;
   font-weight: 500;
   line-height: 1.2;
@@ -2637,10 +2638,10 @@ h2 {
   }
 }
 
-/* On a phone the hero's two buttons stack, so they sit on the page's centre line. */
+/* On a phone the hero's buttons stack on the left reading axis, matching the headline and lede. */
 @media (max-width: 640px) {
   .hero .cta {
-    justify-content: center;
+    justify-content: flex-start;
   }
 }
 
@@ -3177,29 +3178,69 @@ h2 {
 }
 
 /* Round 9: what an audit of the whole journey found. */
-/* Under the hero's two buttons: what it costs and where it runs, for the visitor on a phone above all. */
+/* Under the hero's buttons: shown on a phone, where Chrome extensions don't install. */
 .cta-note {
+  display: none;
   margin: 14px 0 0;
   font-size: 14px;
   color: var(--muted);
 }
-/* The questions: two columns of them, one on a phone. Nothing here moves. */
+/* The questions: two columns of native disclosures, one on a phone. Nothing here moves. */
 .faq {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 0 64px;
   margin-top: 48px;
 }
 .faq-item {
-  padding: 24px 0 28px;
   border-top: 1px solid var(--line);
 }
-.faq-item h3 {
-  margin-bottom: 8px;
-  font-size: 20px;
+.faq-item summary {
+  position: relative;
+  display: block;
+  padding: 20px 40px 20px 0;
+  list-style: none;
+  cursor: pointer;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--heading);
+}
+.faq-item summary::-webkit-details-marker {
+  display: none;
+}
+.faq-item summary::after {
+  content: '+';
+  position: absolute;
+  right: 0;
+  top: 20px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--heading);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1;
+}
+.faq-item[open] summary::after {
+  content: '−';
+  background: var(--tint);
+}
+.faq-item summary:hover {
+  color: var(--primary);
+}
+.faq-item summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 .faq p {
   margin: 0;
+  padding: 0 0 22px;
 }
 @media (max-width: 720px) {
   .faq {
@@ -3240,7 +3281,8 @@ h2 {
 }
 @media (max-width: 640px) {
   .cta-note {
-    text-align: center;
+    display: block;
+    text-align: left;
   }
   /* Nine pills wrap to rows of one and two: from the left edge they read as a list, centred as a ragged stack. */
   .ask-band .tab-list {
@@ -3393,6 +3435,17 @@ h2 {
 @media (max-width: 640px) {
   .check .guards {
     grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .check .guards li {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    column-gap: 14px;
+    align-items: start;
+  }
+  .check .guards svg {
+    grid-row: span 2;
+    margin-bottom: 0;
   }
 }
 
@@ -3409,7 +3462,7 @@ h2 {
 }
 .scope h3 {
   margin: 0 0 12px;
-  font-size: 19px;
+  font-size: 20px;
 }
 .scope ul {
   display: grid;
@@ -3447,6 +3500,10 @@ h2 {
   .scope {
     grid-template-columns: minmax(0, 1fr);
   }
+  .scope-never {
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
 }
 
 /* ---- Privacy: the settings to change in the assistant, a card of the same make as the two under it ---- */
@@ -3463,33 +3520,40 @@ h2 {
 }
 .before h3 {
   margin: 0 0 4px;
-  font-size: 19px;
+  font-size: 20px;
 }
 .private-strip .before p {
   margin: 0;
   color: var(--fg);
 }
 .before ul {
+  counter-reset: before-n;
   display: grid;
-  gap: 8px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .before li {
+  counter-increment: before-n;
   position: relative;
   margin: 0;
-  padding-left: 22px;
+  padding-left: 30px;
 }
 .before li::before {
-  content: '';
+  content: counter(before-n);
   position: absolute;
-  left: 2px;
-  top: 0.62em;
-  width: 8px;
-  height: 8px;
+  left: 0;
+  top: 0.15em;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
 }
 .before li b {
   font-weight: 500;
@@ -3525,10 +3589,10 @@ h2 {
 .hos {
   position: relative;
   padding: 28px;
-  border-radius: 22px;
+  border-radius: var(--r-card);
   background: var(--bg);
   border: 1px solid var(--line-soft);
-  box-shadow: 0 24px 60px rgb(8 40 110 / 0.16);
+  box-shadow: var(--shadow-stage);
   font-size: 14px;
   line-height: 1.45;
 }
