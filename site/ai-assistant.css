@@ -470,6 +470,9 @@ code {
 .foot p {
   margin: 0 0 6px;
 }
+.foot p:not(:first-child) {
+  max-width: 68ch;
+}
 /* The visit counter: one image from GoatCounter, the page's only request to another host. It draws nothing and takes
    no room, so the footer is the same with it blocked. */
 .foot .count {

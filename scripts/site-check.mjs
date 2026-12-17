@@ -34,6 +34,7 @@ const PICTURES = [
   '#hero-picture',
   '#timeline-picture',
   '#p-summary .chat',
+  '#p-labs .chat',
   '#healthos-picture',
   '#collect .numbered',
   '#collect-clip',

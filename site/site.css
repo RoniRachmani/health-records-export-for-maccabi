@@ -80,15 +80,35 @@ h2 {
   align-items: center;
   gap: 12px 20px;
 }
-.badge-link {
+.install-btn {
   display: inline-flex;
-  line-height: 0;
-  border-radius: 10px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 24px;
+  border-radius: var(--r-pill);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
   box-shadow: var(--shadow-lift);
 }
-.badge-link img {
-  width: 206px;
-  height: auto;
+.install-btn:hover {
+  background: var(--primary-hover);
+  color: var(--on-primary);
+}
+.install-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.hero-trust {
+  margin: 14px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
 }
 /* ---- what people ask: the AI page's tabs on a soft panel ---- */
 .ask-band .tabs {
@@ -643,6 +663,10 @@ h2 {
   width: 100%;
   max-width: 640px;
   justify-self: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
 }
 /* Narrow screens leave more room between the rows of a panel. */
 @media (max-width: 860px) {
@@ -2509,6 +2533,30 @@ h2 {
   left: 0 !important;
   transform: none;
 }
+.tl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--muted);
+}
+.tl-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tl-legend i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.tl-legend i.v { background: var(--primary); }
+.tl-legend i.t { background: var(--heading); }
+.tl-legend i.m { background: var(--accent); }
+.tl-legend i.x { background: #0e7c5a; }
+.tl-legend i.h { background: #a35c08; }
 
 /* A: a strip, the first screen's foot, on the pink the hero's ground ends on, so there is no seam between them. */
 .band.hl {
@@ -2677,16 +2725,19 @@ h2 {
   .tab-list label,
   .watch .play,
   .oss-btn,
-  .badge-link {
+  .install-btn,
+  .nav-cta {
     transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease, background-size 0.25s ease;
   }
   /* Round 12: every control answers the pointer. A button steps up and presses in; a tab or a play button presses. */
-  .badge-link:hover,
+  .install-btn:hover,
+  .nav-cta:hover,
   .oss-btn:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 18px rgb(8 40 110 / 0.18);
+    box-shadow: var(--shadow-lift);
   }
-  .badge-link:active,
+  .install-btn:active,
+  .nav-cta:active,
   .oss-btn:active {
     transform: translateY(0) scale(0.98);
     box-shadow: none;
@@ -3193,6 +3244,9 @@ h2 {
   gap: 0 64px;
   margin-top: 48px;
 }
+.faq-he {
+  white-space: nowrap;
+}
 .faq-item {
   border-top: 1px solid var(--line);
 }
@@ -3335,10 +3389,10 @@ h2 {
     outline: 2px solid var(--focus);
     outline-offset: 3px;
   }
-  .hero .badge-link,
-  .film-cta .badge-link,
-  .where-get .badge-link,
-  .close .badge-link {
+  .hero .install-btn,
+  .film-cta .install-btn,
+  .where-get .install-btn,
+  .close .install-btn {
     display: none;
   }
   /* No room for every control beside the ringed one: the one after it goes. */
@@ -3874,8 +3928,17 @@ h2 {
     overflow-x: auto;
   }
   .hos-tabs label {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
     padding: 9px 8px;
     font-size: 14px;
+  }
+  .hos-panel {
+    gap: 12px;
+  }
+  .hos-tiles {
+    gap: 10px;
   }
   .hos-wide {
     display: none;
@@ -4072,6 +4135,32 @@ html {
   color: var(--heading);
   background-size: calc(100% - 24px) 1.5px;
 }
+.nav-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 16px;
+  margin-left: 8px;
+  border-radius: var(--r-pill);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.nav-cta:hover {
+  background: var(--primary-hover);
+  color: var(--on-primary);
+}
+.nav-cta:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.nav-send {
+  display: none;
+}
 /* What it asks for, on a laptop: a section is at least a screen, so a screen shows one at a time, and the hero with
    its strip is exactly the first. Below 980px, or on a short screen, each takes what it holds. */
 @media (min-width: 981px) and (min-height: 720px) {
@@ -4135,6 +4224,9 @@ html {
   .nav-links {
     display: none;
   }
+  .nav-cta {
+    margin-left: auto;
+  }
   .band {
     padding-block: 88px;
   }
@@ -4146,6 +4238,15 @@ html {
   .topbar {
     gap: 8px;
     padding-inline: 16px;
+  }
+  .nav-install {
+    display: none;
+  }
+  .nav-send {
+    display: inline-flex;
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 13px;
   }
   /* The name on one line beside the chip. */
   .brand {
@@ -4165,6 +4266,22 @@ html {
 @media (max-width: 420px) {
   .nm-long {
     display: none;
+  }
+  .topbar {
+    gap: 6px;
+    padding-inline: 12px;
+  }
+  .brand {
+    gap: 6px;
+    font-size: 13.5px;
+  }
+  .topbar .chip {
+    padding: 3px 6px;
+    font-size: 11px;
+  }
+  .nav-send {
+    padding: 0 10px;
+    font-size: 12.5px;
   }
 }
 
