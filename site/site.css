@@ -3346,11 +3346,6 @@ h2 {
 }
 
 /* Round 10: what a second audit of the whole journey found. */
-/* The button a phone can use: the store link and the page, emailed to where the extension installs. Not shown where it
-   already is. */
-.send-btn {
-  display: none;
-}
 /* A control in a drawn app window is one line, as in the app. */
 .appwin .under > span {
   white-space: nowrap;
@@ -3361,39 +3356,15 @@ h2 {
     padding-block: 11px;
     margin-block: -11px;
   }
-  /* A phone cannot install it, so what it can do comes first: email it to a computer, then watch. */
-  .hero .cta .watch {
-    order: -1;
-  }
-  /* The phone's one action: a full-width pill in the actions' blue; phones can't install the badge. */
-  .send-btn {
-    display: flex;
-    justify-content: center;
+  /* On a phone the primary install button stretches full width, ahead of Watch and GitHub. */
+  .install-btn {
     width: 100%;
-    min-height: 48px;
-    padding: 12px 20px;
-    border-radius: 999px;
-    background: var(--primary);
-    color: var(--on-primary);
-    font-weight: 500;
-    text-decoration: none;
   }
-  .cta .send-btn {
+  .cta .install-btn {
     order: -2;
   }
-  .send-btn:hover {
-    background: var(--primary-hover);
-    color: var(--on-primary);
-  }
-  .send-btn:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 3px;
-  }
-  .hero .install-btn,
-  .film-cta .install-btn,
-  .where-get .install-btn,
-  .close .install-btn {
-    display: none;
+  .hero .cta .watch {
+    order: -1;
   }
   /* No room for every control beside the ringed one: the one after it goes. */
   .appwin.claude .under > span:nth-child(2) {
@@ -4158,7 +4129,7 @@ html {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.nav-send {
+.nav-cta-short {
   display: none;
 }
 /* What it asks for, on a laptop: a section is at least a screen, so a screen shows one at a time, and the hero with
@@ -4239,14 +4210,16 @@ html {
     gap: 8px;
     padding-inline: 16px;
   }
-  .nav-install {
+  .nav-cta {
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+  .nav-cta-full {
     display: none;
   }
-  .nav-send {
-    display: inline-flex;
-    min-height: 44px;
-    padding: 0 12px;
-    font-size: 13px;
+  .nav-cta-short {
+    display: inline;
   }
   /* The name on one line beside the chip. */
   .brand {
@@ -4279,8 +4252,8 @@ html {
     padding: 3px 6px;
     font-size: 11px;
   }
-  .nav-send {
-    padding: 0 10px;
+  .nav-cta {
+    padding: 0 12px;
     font-size: 12.5px;
   }
 }
