@@ -4129,9 +4129,6 @@ html {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-.nav-cta-short {
-  display: none;
-}
 /* What it asks for, on a laptop: a section is at least a screen, so a screen shows one at a time, and the hero with
    its strip is exactly the first. Below 980px, or on a short screen, each takes what it holds. */
 @media (min-width: 981px) and (min-height: 720px) {
@@ -4214,12 +4211,6 @@ html {
     min-height: 44px;
     padding: 0 14px;
     font-size: 13px;
-  }
-  .nav-cta-full {
-    display: none;
-  }
-  .nav-cta-short {
-    display: inline;
   }
   /* The name on one line beside the chip. */
   .brand {

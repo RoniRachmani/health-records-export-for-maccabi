@@ -96,6 +96,9 @@ jobs:
           mkdir -p _site/images
           cp docs/images/chrome-web-store-badge.png _site/images/
           cp -R _clips _site/clips
+          # Bust browser CSS caches on every deploy so new HTML never pairs with stale styles.
+          ver=${GITHUB_SHA:0:7}
+          sed -i -E "s#href=\"(pages|ai-assistant|site)\.css\"#href=\"\1.css?v=$ver\"#g" _site/index.html
           # stamp <address> <the files the page is made of>
           stamp() {
             local day=$(git log -1 --format=%cs -- "${@:2}")
