@@ -371,7 +371,7 @@ A release, in order:
    docs/store-listing.md store/assets/` shows anything, the listing (paste the whole description block rather than
    editing the dashboard's copy line by line, so the two can't drift, and upload a re-rendered video, its captions and
    its thumbnail on YouTube). A listing change can slow review. Then submit it for review through the API, which
-   publishes it once approved, and check its status there.
+   publishes it once approved, and check its status there. How long past reviews took is in [docs/apis.md](docs/apis.md#how-long-review-takes).
 6. **After.** Check the website and its policy pages. Once the store approves the update, install it from the store
    and run one export.
 

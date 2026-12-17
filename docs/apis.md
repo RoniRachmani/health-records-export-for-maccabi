@@ -35,6 +35,30 @@ curl -s -X POST -H "Authorization: Bearer $T" -T /tmp/rel/health-records-export-
 curl -s -X POST -H "Authorization: Bearer $T" "${I}:publish"     # submit for review
 ```
 
+### How long review takes
+
+The API keeps no review history. The store emails the publisher account *Item successfully published* when a version
+goes live, and the table measures from the GitHub release to that email, so it slightly overstates a wait that began
+with a later upload, and understates one whose upload came first (the few-minute ones). Times are UTC.
+
+| Version | Released on GitHub | Live on the store | Wait |
+|---|---|---|---|
+| 0.9.2 | 3 Nov 23:40 | 4 Nov 09:22 | 9.7 h |
+| 0.9.3 | 14 Nov 20:19 | 14 Nov 21:57 | 1.6 h |
+| 0.9.4 | 23 Nov 12:02 | 23 Nov 13:18 | 1.3 h |
+| 0.9.5 | 30 Nov 11:06 | 30 Nov 16:19 | 5.2 h |
+| 0.9.6 | 10 Dec 09:02 | 10 Dec 09:08 | 6 min |
+| 0.9.7 | 10 Dec 19:54 | 10 Dec 23:30 | 3.6 h |
+| 0.9.8 | 13 Dec 23:13 | 13 Dec 23:20 | 7 min |
+| 0.9.9 | 14 Dec 11:55 | 14 Dec 12:01 | 6 min |
+| 1.0.0 | 15 Dec 14:54 | 16 Dec 06:50 | 15.9 h |
+| 1.0.1 | 17 Dec 10:02 | | (submitted 17 Dec 10:10, with listing and justification changes) |
+
+Since mid-November most updates went live within a few hours, some within minutes; the slowest, 1.0.0, took about
+16 hours overnight. Earlier reviews were longer: 2 to 3 days in late September (0.3.0, 0.6.0, 0.8.1), and 10 to 20
+hours through October (0.8.6 to 0.9.1). A release's notes still say review can lag a day or two. Add each new version's
+row when its email arrives.
+
 ### Installs, users, listing views and reviews
 
 ```sh
