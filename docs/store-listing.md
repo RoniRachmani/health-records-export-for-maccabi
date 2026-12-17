@@ -1,6 +1,6 @@
 # Chrome Web Store listing
 
-What to enter on the Chrome Web Store developer dashboard for each tab. The text below matches version 1.0.0. When
+What to enter on the Chrome Web Store developer dashboard for each tab. The text below matches version 1.0.1. When
 the extension changes, update this file along with it (see [Keeping it true](#keeping-it-true)).
 
 ## Before each upload
@@ -305,7 +305,7 @@ When the member opens the popup, reads the current tab's address to tell whether
 Runs short functions in the Maccabi Online tab the member is logged in on, and only there. The functions do three things:
 1. Read the site's session token so the extension can make requests as the logged-in member. When the token is stale, they clear it so that the site issues a new one. They also tell whether the site is showing someone else instead of the logged-in member (a family member, or an account the member manages), so that an export doesn't start then; only which of these it is leaves the page, never a member ID.
 2. Send the few requests that the site accepts only from its own pages: the legacy medical-file services and the medical file order.
-3. While an export runs, dispatch a mousedown event on the page every 4 minutes (and reset the page's own idle timer on legacy pages). Maccabi Healthcare Services logs members out after 6 minutes without a click or keypress, and an export can run for up to 35 minutes without user input. The member is told about this before the first export, and it stops as soon as the export ends.
+3. While an export runs, dispatch a mousedown event every 4 minutes and reset legacy pages' idle timer. Maccabi logs members out after 6 minutes without a click or keypress, and an export can run for up to 35 minutes without input. The member is told before the first export, and it stops when the export ends.
 ```
 
 **downloads:**
