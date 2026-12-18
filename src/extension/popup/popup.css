@@ -66,6 +66,7 @@
 body {
   margin: 0;
   width: 360px;
+  max-width: 100%;
   background: var(--bg);
   color: var(--fg);
   /* Roboto first: widely installed, legible at small sizes, and it sits naturally beside the
@@ -79,7 +80,7 @@ body {
 header {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 8px;
   padding: 10px 16px 9px;
   border-bottom: 1px solid var(--line);
 }
@@ -93,17 +94,17 @@ header img {
 }
 header .title {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  gap: 4px 6px;
   min-width: 0;
 }
 h1 {
-  font-size: 20px;
+  font-size: 19px;
   line-height: 24px;
   margin: 0;
   font-weight: 500;
   color: var(--heading);
-  white-space: nowrap;
 }
 .chip {
   flex: none;
@@ -123,6 +124,7 @@ main {
 /* Legal on the left, the project on the right. */
 footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
@@ -468,20 +470,13 @@ button.quiet:not([aria-disabled='true']):hover {
   border-color: transparent;
   color: var(--heading);
 }
-button.quiet.save-now {
-  color: var(--heading);
-  font-weight: 500;
-}
-button.quiet.save-now:not([aria-disabled='true']):hover {
-  color: var(--primary-hover);
+button.save-now {
+  justify-self: start;
+  padding-inline: 14px;
 }
 .dismiss {
   margin: 6px 0 0;
   text-align: center;
-}
-.dismiss .sep {
-  margin: 0 4px;
-  color: var(--faint);
 }
 /* What a block button does, said under it and read with it. One line in Roboto; balanced if a wider face wraps it. */
 .caption {
@@ -719,10 +714,8 @@ details.more summary:hover {
 .panel.paused {
   margin: 0 0 12px;
 }
-/* The running view: a pale-blue panel holds everything that moves (status, what the current section is doing and its
-   count, the bar, the totals) and the one thing to do meanwhile, then the list of sections, then Cancel. Every line
-   here is kept to one line: a second would take the view past Chrome's 600px cap. Tight rhythm inside the panel
-   (9px top/bottom, 11px sides, 7px between its parts) leaves headroom under the cap. */
+/* The running panel holds progress and the next action. The section list follows it,
+   under a disclosure while waiting for the medical file, with Cancel last. */
 .panel {
   display: grid;
   /* One column no wider than the panel: its one-line rows end in an ellipsis instead of widening it. */
@@ -933,14 +926,6 @@ details.more summary:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* While the medical file is prepared, the strip offers the AI assistant page instead, under a speech bubble. */
-.reminder .ask-icon,
-.reminder.waiting .tab-icon {
-  display: none;
-}
-.reminder.waiting .ask-icon {
-  display: block;
-}
 .reminder a {
   color: var(--accent);
   text-underline-offset: 2px;
@@ -1048,6 +1033,15 @@ details.problems p {
   overflow-wrap: anywhere;
 }
 
+@media (max-width: 359px) {
+  button,
+  .activity,
+  .stats,
+  .reminder span {
+    white-space: normal;
+  }
+}
+
 @media (forced-colors: active) {
   .bar {
     border: 1px solid CanvasText;
@@ -1074,6 +1068,11 @@ details.problems p {
   .stages li.done::before {
     background: Highlight var(--tick-white) center / 10px 10px no-repeat;
     border-color: Highlight;
+    forced-color-adjust: none;
+  }
+  .stages li.current::before {
+    border: 4px solid Highlight;
+    background: Canvas;
     forced-color-adjust: none;
   }
 }

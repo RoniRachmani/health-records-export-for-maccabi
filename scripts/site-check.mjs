@@ -9,8 +9,8 @@
 // It exits non-zero on the first failing viewport, naming what failed.
 //
 // `npm run site-check -- popup` checks the popup instead (CI runs it on every pull request): each made-up state the
-// store renders (store/src/mock-chrome.ts) stays inside the 600px Chrome gives a popup, but the first-run notice, which
-// may scroll. It runs first in the default check too.
+// store renders (store/src/mock-chrome.ts) stays inside the 600px Chrome gives a popup at its usual width.
+// Every state also has to fit horizontally at 320px. This runs first in the default check.
 //
 // `npm run site-check -- frames <selector> [time <from> <to> <step> | scroll <steps>] [<width>x<height>]` photographs
 // one picture instead, into a folder of its own under site-frames/ (gitignored): at moments of the time-based animations (the hero's loop, the
@@ -173,18 +173,27 @@ async function check(stage, [width, height]) {
 
 /** Chrome cuts a popup off at 600px. The states store/src/mock-chrome.ts makes up, with every <details> closed. */
 const POPUP_MAX = 600;
+const POPUP_WIDTHS = [360, 320];
 const POPUP_STATES = ['notice', 'ready', 'family', 'managed', 'login', 'running', 'waiting', 'paused', 'error', 'done', 'late', 'problems'];
 
 async function popup(stage) {
   const fails = [];
-  for (const state of POPUP_STATES) {
+  for (const width of POPUP_WIDTHS) {
     // In a window taller than the cap, so what is measured is the popup's own height and not the window's.
-    const page = await stage.open('/src/extension/popup/popup.html?state=' + state, 800, 1200, 1, 'true');
-    await page.evaluate(drawn); // the popup asks the (mock) service worker for its state, then draws
-    const height = await page.evaluate(`Math.ceil(document.documentElement.getBoundingClientRect().height)`);
-    console.log('popup ' + state + ': ' + height + 'px');
-    if (height > POPUP_MAX) fails.push('the popup\'s ' + state + ' state is ' + height + 'px tall, over Chrome\'s ' + POPUP_MAX + 'px');
-    await page.close();
+    for (const state of POPUP_STATES) {
+      const page = await stage.open('/src/extension/popup/popup.html?state=' + state, width, 1200, 1, 'true');
+      await page.evaluate(drawn);
+      const { height, scrollWidth } = await page.evaluate(`({
+        height: Math.ceil(document.documentElement.getBoundingClientRect().height),
+        scrollWidth: document.documentElement.scrollWidth,
+      })`);
+      console.log('popup ' + state + ' at ' + width + 'px: ' + height + 'px tall');
+      if (scrollWidth > width) fails.push('the popup\'s ' + state + ' state scrolls sideways at ' + width + 'px');
+      if (width === POPUP_WIDTHS[0] && height > POPUP_MAX) {
+        fails.push('the popup\'s ' + state + ' state is ' + height + 'px tall, over Chrome\'s ' + POPUP_MAX + 'px');
+      }
+      await page.close();
+    }
   }
   return fails;
 }

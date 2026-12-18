@@ -22,7 +22,6 @@ let announced: Announced | null = null;
 
 /** Nodes that progress updates write to in place. */
 let live: {
-  panel?: HTMLElement;
   status?: HTMLElement;
   bar?: HTMLElement;
   fill?: HTMLElement;
@@ -31,9 +30,6 @@ let live: {
   count?: HTMLElement;
   stats?: HTMLElement;
   stages?: HTMLElement[];
-  hint?: HTMLElement;
-  reminder?: HTMLElement;
-  ask?: HTMLElement;
 } = {};
 
 type Child = Node | string | null | undefined | false;
@@ -141,23 +137,26 @@ function askConfirm(kind: Confirm): void {
   render();
 }
 
+function closeConfirm(): void {
+  const trigger = ui.confirm;
+  if (!trigger) return;
+  ui.confirm = null;
+  render(trigger);
+}
+
 function confirmPanel(question: string, yes: string, req: Request, busyLabel: string, no: string): HTMLElement {
-  const keep = button(no, () => {
-    ui.confirm = null;
-    render();
-  });
+  const keep = button(no, closeConfirm);
   if (!ui.busy) keep.dataset.autofocus = '';
   return h('div', { class: 'confirm', role: 'group', 'aria-label': question },
     h('p', {}, question),
     actions(keep, actionButton(yes, req, 'danger', busyLabel)));
 }
 
-/**
- * Asks first, since cancelling deletes what was collected. The destructive answer starts with what it does
- * ("Delete and stop"), not with "Cancel", which in a question reads as "never mind".
- */
-function cancelButton(cls = ''): HTMLElement {
-  return button('Cancel export', () => askConfirm('cancel'), cls);
+/** Opens a destructive-action confirmation and identifies the control to return focus to. */
+function confirmButton(label: string, kind: Confirm): HTMLElement {
+  const trigger = button(label, () => askConfirm(kind), 'quiet');
+  trigger.dataset.confirmTrigger = kind;
+  return trigger;
 }
 
 function cancelConfirm(): HTMLElement {
@@ -178,10 +177,10 @@ function progressBar(percent: number, active: boolean, withBand = false, valueTe
 }
 
 /** A speech bubble, for the reminder while the medical file is prepared. */
-const ASK_ICON = '<svg class="ask-icon" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 3h11v7.6H8l-3.2 2.6v-2.6H2.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ASK_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.5 3h11v7.6H8l-3.2 2.6v-2.6H2.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 /** A box with an arrow leaving it: the button opens a page outside the popup. */
 const OPENS_ICON = '<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M5 2.5H3a.5.5 0 0 0-.5.5v6a.5.5 0 0 0 .5.5h6a.5.5 0 0 0 .5-.5V7M7 2.5h2.5V5M9.5 2.5 5.75 6.25" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-const TAB_ICON = '<svg class="tab-icon" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="1.5" y="2.5" width="13" height="11" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M1.5 6h13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="4" cy="4.3" r=".7" fill="currentColor"/><circle cx="6" cy="4.3" r=".7" fill="currentColor"/></svg>';
+const TAB_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="1.5" y="2.5" width="13" height="11" rx="1.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M1.5 6h13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="4" cy="4.3" r=".7" fill="currentColor"/><circle cx="6" cy="4.3" r=".7" fill="currentColor"/></svg>';
 
 // ---- views -------------------------------------------------------------
 /**
@@ -312,42 +311,45 @@ function idleView(st: StateReply): Child[] {
 
 /**
  * Each fact once: the panel holds everything that moves (how far, what the current section is doing, its count, the
- * totals) and, as its last line, the one thing to do meanwhile; the list names every section, and a finished one shows
- * the files it collected, in a column headed once. Cancel is a quiet button at the end: it is nobody's next step, and it
- * asks first.
+ * totals) and the next step. While Maccabi prepares the medical file, the panel offers Save now and the list
+ * moves into a disclosure. A finished section shows the files it collected. Cancel asks first.
  */
 function progressView(run: RunState): Child[] {
+  const waiting = waitingForFile(run);
+  const confirming = ui.confirm === 'cancel';
   const pill = status('');
   const { bar, fill, band } = progressBar(run.percent, true, true, progressTexts(run).valueText);
   const activity = h('span', { class: 'what' });
   const count = h('span', { class: 'count' });
   const stats = h('p', { class: 'stats' });
-  const hint = h('span');
-  const ask = h('span');
   const stages = STAGES.map((s) => h('li', {}, h('span', { class: 'name' }, s.label), h('span', { class: 'count' })));
-  const reminder = h('p', { class: 'reminder' }, h('span', {}, hint, ask));
-  reminder.insertAdjacentHTML('afterbegin', TAB_ICON + ASK_ICON);
-  const panel = h('div', { class: 'panel' },
+  const reminder = h('p', { class: 'reminder' },
+    h('span', {}, hintText(run), waiting && ' ', waiting && askLink()));
+  reminder.insertAdjacentHTML('afterbegin', waiting ? ASK_ICON : TAB_ICON);
+  const panel = h('div', { class: waiting ? 'panel waiting' : 'panel' },
     h('div', { class: 'panel-head' }, pill),
     h('p', { class: 'activity' }, activity, count),
     bar,
     stats,
+    !confirming && canSaveNow(run) && actionButton('Save now, without the new file', { type: 'saveNow' }, 'save-now', 'Saving…'),
     reminder);
-  live = { panel, status: pill, bar, fill, band, activity, count, stats, stages, hint, reminder, ask };
+  // The column head is visual. Screen readers hear "files" with each count.
+  const sectionRows = [
+    h('p', { class: 'files-head', 'aria-hidden': 'true' }, 'Files'),
+    h('ol', { class: 'stages', 'aria-label': 'Sections' }, ...stages),
+  ];
+  const sections = waiting
+    ? [h('details', { class: 'more' }, h('summary', {}, 'Export sections'), ...sectionRows)]
+    : sectionRows;
+  live = { status: pill, bar, fill, band, activity, count, stats, stages };
   return [
     // Focus lands here on entering the running view; a re-render of it keeps focus where it was.
     h('h2', { class: 'visually-hidden', tabindex: '-1', ...(enteringView && !ui.confirm && !ui.busy ? { 'data-autofocus': '' } : {}) }, 'Export in progress'),
     panel,
     // The list is hidden while Cancel is being confirmed, so the question fits without scrolling.
-    ui.confirm === 'cancel' && cancelConfirm(),
-    // The column's head, said once over the counts; screen readers hear "files" with each count instead.
-    ui.confirm !== 'cancel' && h('p', { class: 'files-head', 'aria-hidden': 'true' }, 'Files'),
-    ui.confirm !== 'cancel' && h('ol', { class: 'stages', 'aria-label': 'Sections' }, ...stages),
-    // Save now shares Cancel's row: the running view has no room for another.
-    run.status === 'running' && ui.confirm !== 'cancel' && h('p', { class: 'dismiss' },
-      canSaveNow(run) && actionButton('Save now, without the new file', { type: 'saveNow' }, 'quiet save-now', 'Saving…'),
-      canSaveNow(run) && h('span', { class: 'sep', 'aria-hidden': 'true' }, '·'),
-      cancelButton('quiet')),
+    confirming && cancelConfirm(),
+    ...(!confirming ? sections : []),
+    run.status === 'running' && !confirming && h('p', { class: 'dismiss' }, confirmButton('Cancel export', 'cancel')),
   ];
 }
 
@@ -371,7 +373,7 @@ function pausedView(run: RunState, st: StateReply): Child[] {
     h('h2', {}, hidden ? 'Waiting for the Maccabi Online tab' : 'Export paused'),
     panel,
     note('warn', run.message || (hidden ? 'Bring the Maccabi Online tab back to the front to continue.' : 'The export is paused.')),
-    ...(ui.confirm === 'cancel' ? [cancelConfirm()] : [actions(primary), h('p', { class: 'dismiss' }, cancelButton('quiet'))]),
+    ...(ui.confirm === 'cancel' ? [cancelConfirm()] : [actions(primary), h('p', { class: 'dismiss' }, confirmButton('Cancel export', 'cancel'))]),
   ];
 }
 
@@ -467,7 +469,7 @@ function errorView(run: RunState, st: StateReply): Child[] {
   const report = h('a', { href: REPORT, target: '_blank', rel: 'noreferrer' }, 'Report the problem');
   return [
     h('h2', {}, atSave ? 'The ZIP was not saved' : 'Export stopped'),
-    saved && h('p', { class: 'detail' }, ...(name ? ['for ', h('bdi', {}, name), ' · '] : []), countOf(run.fileCount!, 'file', 'files') + ' already saved · ' + run.percent + '% done'),
+    saved && h('p', { class: 'detail' }, ...(name ? ['for ', h('bdi', {}, name), ' · '] : []), countOf(run.fileCount!, 'file', 'files') + ' collected · ' + run.percent + '% done'),
     note('err',
       h('div', {}, run.message || 'The export stopped unexpectedly.'),
       !atSave && h('div', { class: 'small' }, st.tab.onMaccabi
@@ -479,7 +481,7 @@ function errorView(run: RunState, st: StateReply): Child[] {
         : detail && h('div', { class: 'small err-detail' }, 'Details, for a report: ', detail)),
     ...(ui.confirm === 'discard'
       ? [confirmPanel('Delete the files collected so far? You will need to start a new export.', 'Delete files', { type: 'dismiss' }, 'Deleting…', 'Keep them')]
-      : [actions(retry), h('p', { class: 'dismiss' }, button('Delete collected files', () => askConfirm('discard'), 'quiet'))]),
+      : [actions(retry), h('p', { class: 'dismiss' }, confirmButton('Delete collected files', 'discard'))]),
   ];
 }
 
@@ -538,14 +540,6 @@ function updateLive(run: RunState): void {
       else li.removeAttribute('aria-current');
     });
   }
-  setText(live.hint, hintText(run));
-  // The wait for the medical file is the one stretch with nothing to watch: the reminder offers what to ask meanwhile.
-  const waiting = waitingForFile(run);
-  if (live.panel) live.panel.classList.toggle('waiting', waiting);
-  if (live.reminder && live.ask && live.reminder.classList.contains('waiting') !== waiting) {
-    live.reminder.classList.toggle('waiting', waiting);
-    live.ask.replaceChildren(...(waiting ? [' ', askLink()] : []));
-  }
   updateStats();
 }
 
@@ -557,7 +551,7 @@ function announce(): void {
   if (text !== null) announcer.textContent = text;
 }
 
-function render(): void {
+function render(returnFocus?: Confirm): void {
   if (!last) {
     if (!ui.error) return;
     renderedKey = '';
@@ -606,10 +600,11 @@ function render(): void {
   }
   if (run) updateLive(run);
   // Keep keyboard users in the popup: the element they were on was just replaced.
-  if (focused) {
+  if (focused || returnFocus) {
     // On the same screen, the control of the same name stands in for the one that was replaced.
     const same = enteringView ? undefined : [...view.querySelectorAll<HTMLElement>('button, a[href], summary')].find((el) => el.textContent === focusedText);
-    const target = view.querySelector<HTMLElement>('[data-autofocus]') ?? same ?? view.querySelector<HTMLElement>('button.primary') ?? view.querySelector<HTMLElement>('button, summary');
+    const trigger = returnFocus && view.querySelector<HTMLElement>(`[data-confirm-trigger="${returnFocus}"]`);
+    const target = trigger || (view.querySelector<HTMLElement>('[data-autofocus]') ?? same ?? view.querySelector<HTMLElement>('button.primary') ?? view.querySelector<HTMLElement>('button, summary'));
     target?.focus();
   }
 }
@@ -632,8 +627,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && ui.confirm && !ui.busy) {
     e.preventDefault();
-    ui.confirm = null;
-    render();
+    closeConfirm();
   }
 });
 

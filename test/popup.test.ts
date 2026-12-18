@@ -171,13 +171,13 @@ describe('popup', () => {
   it('keeps the reminder strip saying what to do', async () => {
     await openPopup({ run: running({ next: PLAN.indexOf('waitMedicalFile'), detail: 'Collecting your medical file: medical file status 2' }), tab });
     expect(document.querySelector('.reminder')?.textContent).toBe('While you wait: what to ask your AI assistant');
-    expect(document.querySelector('.reminder')?.classList.contains('waiting')).toBe(true);
+    expect(document.querySelector('.panel.waiting')).not.toBeNull();
     // In a window of its own, so the Maccabi Online tab stays in front of its own.
     (document.querySelector('.reminder a') as HTMLAnchorElement).click();
     expect(windows).toEqual([{ url: 'https://maccabi.ronirachmani.com/#ask', width: 1100, height: 860, focused: true }]);
     storageChange(running({ status: 'saving', next: PLAN.indexOf('save'), detail: 'Saving the ZIP' }));
     expect(document.querySelector('.reminder')?.textContent).toBe('It will be in your Downloads folder in a moment.');
-    expect(document.querySelector('.reminder')?.classList.contains('waiting')).toBe(false);
+    expect(document.querySelector('.panel.waiting')).toBeNull();
     expect(document.querySelector('.status')?.textContent).toBe('Saving');
     expect([...document.querySelectorAll('button')].map((b) => b.textContent)).not.toContain('Cancel export');
   });
@@ -270,14 +270,56 @@ describe('popup', () => {
       'To keep accounts from mixing, this export saves only your own records. Exporting someone else’s records isn’t supported yet.']);
   });
 
-  it('offers Save now beside Cancel while the file is prepared, and sends it', async () => {
+  it('offers Save now in the wait panel and keeps the section list available', async () => {
     await openPopup({ run: running(), tab });
     expect(document.body.textContent).not.toContain('Save now');
-    storageChange(running({ next: PLAN.indexOf('waitMedicalFile'), detail: 'Collecting your medical file: medical file status pending', order: { ordered: true } }));
-    buttonNamed('Save now, without the new file').click();
+    const wait = running({ next: PLAN.indexOf('waitMedicalFile'), detail: 'Collecting your medical file', order: { ordered: true } });
+    storageChange(wait);
+    const details = document.querySelector<HTMLDetailsElement>('details.more');
+    expect(details?.open).toBe(false);
+    expect(details?.querySelector('.stages')).not.toBeNull();
+    expect(document.querySelector('.status')?.textContent).toBe('Waiting for medical file · 12%');
+    expect(document.body.textContent).not.toContain('Save now');
+    details!.open = true;
+    storageChange({ ...wait, detail: 'Collecting your medical file: medical file status pending' });
+    expect(document.querySelector<HTMLDetailsElement>('details.more')?.open).toBe(true);
+    const save = buttonNamed('Save now, without the new file');
+    expect(save.closest('.panel.waiting')).not.toBeNull();
+    save.click();
     await flush();
     expect(sent.map((m) => m.type)).toContain('saveNow');
     expect(buttonNamed('Cancel export').closest('.dismiss')).not.toBeNull();
+
+    storageChange({ ...wait, detail: 'Collecting your medical file: letters' });
+    expect(document.querySelector('details.more')).toBeNull();
+    expect(document.querySelector('.stages')).not.toBeNull();
+  });
+
+  it.each([
+    ['waiting', 'Cancel export', 'Keep exporting'],
+    ['paused_session', 'Cancel export', 'Keep exporting'],
+    ['error', 'Delete collected files', 'Keep them'],
+  ] as const)('returns focus to the confirmation trigger when %s', async (state, trigger, keep) => {
+    const run = state === 'waiting'
+      ? running({ next: PLAN.indexOf('waitMedicalFile'), detail: 'Collecting your medical file: medical file status pending', order: { ordered: true } })
+      : running({ status: state });
+    await openPopup({ run, tab });
+    const opener = buttonNamed(trigger);
+    opener.focus();
+    opener.click();
+    expect(document.activeElement).toBe(buttonNamed(keep));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(document.activeElement).toBe(buttonNamed(trigger));
+    buttonNamed(trigger).click();
+    buttonNamed(keep).click();
+    expect(document.activeElement).toBe(buttonNamed(trigger));
+  });
+
+  it('describes staged files as collected after the ZIP fails to save', async () => {
+    await openPopup({ run: running({ status: 'error', next: PLAN.indexOf('save'), fileCount: 1 }), tab });
+    expect(document.querySelector('h2')?.textContent).toBe('The ZIP was not saved');
+    expect(document.querySelector('.detail')?.textContent).toBe('1 file collected · 12% done');
+    expect(buttonNamed('Save again')).toBeTruthy();
   });
 
   it('heads the finish with the late medical file, says it once, and counts only the other items', async () => {

@@ -129,8 +129,10 @@ say so. Its last sections are
 the guide to opening an export in an AI assistant, which the popup and every export's README link to; the guide's old
 address, `ai-assistant.html`, is a redirect there. `popup.css` and `pages.css` both pin `color-scheme: light` —
 there is no dark theme, and pinning it keeps Chrome's auto-dark-mode from repainting controls and scrollbars
-against a light page. Every text colour meets WCAG AA on the surface it sits on. Chrome caps a popup at 600px
-tall, so keep the states that are not disclosures under it; `npm run site-check -- popup` checks.
+against a light page. Every text colour meets WCAG AA on the surface it sits on. The wait for the medical file
+keeps **Save now** in the progress panel and puts the section list in a disclosure. Closing a destructive-action
+confirmation returns keyboard focus to the button that opened it. `npm run site-check -- popup` checks the
+600px height cap at the usual 360px width and horizontal fit at 320px.
 
 The store images use the same palette and typography; their layout and design rules are in
 [the artwork guide](store/README.md).

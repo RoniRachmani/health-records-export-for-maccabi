@@ -20,6 +20,8 @@ export async function openListingImage(stage, image) {
       if (target) {
         target.parentElement.insertAdjacentHTML('afterbegin', ${JSON.stringify(BROWSER_HTML)});
         const frame = document.createElement('iframe');
+        // Lay out the popup at its toolbar width before measuring it for the scaled screenshot.
+        frame.width = '360';
         await new Promise((resolve, reject) => {
           const timer = setTimeout(() => reject(new Error('Popup frame did not load')), 10000);
           frame.onload = () => { clearTimeout(timer); resolve(); };

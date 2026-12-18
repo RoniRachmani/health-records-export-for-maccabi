@@ -277,6 +277,7 @@ function pathLine(path: string): HTMLElement {
 async function popupFrame(parent: HTMLElement): Promise<HTMLIFrameElement> {
   const frame = document.createElement('iframe');
   frame.className = 'popup';
+  frame.width = '360';
   const loaded = new Promise((r) => (frame.onload = r));
   frame.src = '/src/extension/popup/popup.html?state=ready';
   parent.append(frame);

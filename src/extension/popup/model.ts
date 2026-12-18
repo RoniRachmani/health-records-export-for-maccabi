@@ -316,13 +316,13 @@ export function viewKind(st: StateReply, ui: UiFlags): string {
 }
 
 /**
- * Changes only when the popup's structure must change. Progress updates (percent, detail,
- * step) keep the key, so they are applied in place and never replace a button under the pointer.
+ * Changes only when the popup's structure must change. Ordinary progress updates keep the key,
+ * so they are applied in place and never replace a button under the pointer.
  */
 export function viewKey(st: StateReply, ui: UiFlags): string {
   const r = st.run;
   const base = r
-    ? ['run', r.id, r.status, r.message ?? '', r.status === 'error' ? r.next : '', st.tab.onMaccabi, canSaveNow(r)]
+    ? ['run', r.id, r.status, r.message ?? '', r.status === 'error' ? r.next : '', st.tab.onMaccabi, waitingForFile(r), canSaveNow(r)]
     : ['idle', st.noticeAccepted, st.tab.onMaccabi, Boolean(st.tab.onLogin), st.tab.loggedIn, st.tab.name ?? ''];
   return [...base, ui.busy ?? '', ui.confirm ?? '', ui.stopping, ui.error, ...(__DEV_BRIDGE__ ? [(st.devFlags ?? []).join(',')] : [])].join('|');
 }
@@ -373,7 +373,7 @@ export function progressTexts(run: RunState): { pill: string; valueText: string 
   const { title, detail } = stepText(run);
   const count = countText(run);
   return {
-    pill: run.status === 'saving' ? 'Saving' : 'Exporting · ' + run.percent + '%',
+    pill: run.status === 'saving' ? 'Saving' : (waitingForFile(run) ? 'Waiting for medical file' : 'Exporting') + ' · ' + run.percent + '%',
     valueText: run.percent + '%' + (title ? ', ' + title : '') + (detail ? ': ' + detail : '') + (count ? ', ' + count : ''),
   };
 }

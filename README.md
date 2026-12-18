@@ -116,6 +116,8 @@ Then load the `dist/` folder the same way.
   from another browser or computer ends the one the export is using.
 - **Your session is kept awake.** Maccabi Online logs you out after about six minutes without a click, so while an
   export runs the extension signals activity in that tab every few minutes. It stops as soon as the export does.
+- **You can save while waiting for the new medical file.** If Maccabi is still preparing it, the progress panel offers
+  **Save now, without the new file**. Open **Export sections** below the panel to see what has been collected.
 
 ### If something goes wrong
 
