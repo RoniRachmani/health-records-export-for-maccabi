@@ -749,14 +749,6 @@ details.more summary:hover {
   flex: none;
   margin: 0;
 }
-.for-member {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--muted);
-  font-size: 12px;
-}
 .activity {
   display: flex;
   justify-content: space-between;

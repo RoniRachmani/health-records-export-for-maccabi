@@ -316,9 +316,8 @@ function idleView(st: StateReply): Child[] {
  * the files it collected, in a column headed once. Cancel is a quiet button at the end: it is nobody's next step, and it
  * asks first.
  */
-function progressView(run: RunState, st: StateReply): Child[] {
+function progressView(run: RunState): Child[] {
   const pill = status('');
-  const name = memberOf(st);
   const { bar, fill, band } = progressBar(run.percent, true, true, progressTexts(run).valueText);
   const activity = h('span', { class: 'what' });
   const count = h('span', { class: 'count' });
@@ -329,7 +328,7 @@ function progressView(run: RunState, st: StateReply): Child[] {
   const reminder = h('p', { class: 'reminder' }, h('span', {}, hint, ask));
   reminder.insertAdjacentHTML('afterbegin', TAB_ICON + ASK_ICON);
   const panel = h('div', { class: 'panel' },
-    h('div', { class: 'panel-head' }, pill, name && h('span', { class: 'for-member' }, 'for ', h('bdi', {}, name))),
+    h('div', { class: 'panel-head' }, pill),
     h('p', { class: 'activity' }, activity, count),
     bar,
     stats,
@@ -361,11 +360,10 @@ function pausedView(run: RunState, st: StateReply): Child[] {
   const stage = STAGES[stageStates(run).indexOf('current')]?.label;
   const next = nextAction(run, st.tab.onMaccabi);
   const primary = actionButton(next.label, next.req, 'primary block', next.busyLabel);
-  const name = memberOf(st);
   const saved = (run.fileCount ?? 0) > 0 ? countOf(run.fileCount!, 'file', 'files') + ' saved' : '';
   const meta = [stage, saved].filter(Boolean).join(' · ');
   const panel = h('div', { class: 'panel paused' },
-    h('div', { class: 'panel-head' }, status(pausedStatusText(run), 'warn'), name && h('span', { class: 'for-member' }, 'for ', h('bdi', {}, name))),
+    h('div', { class: 'panel-head' }, status(pausedStatusText(run), 'warn')),
     progressBar(run.percent, false, false, pausedProgressText(run)).bar,
     meta && h('p', { class: 'stats' }, meta));
   return [
@@ -381,7 +379,7 @@ function runView(run: RunState, st: StateReply): Child[] {
   switch (run.status) {
     case 'running':
     case 'saving':
-      return progressView(run, st);
+      return progressView(run);
     case 'paused_hidden':
     case 'paused_session':
       return pausedView(run, st);
