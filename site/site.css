@@ -4130,7 +4130,9 @@ html {
   outline-offset: 2px;
 }
 /* What it asks for, on a laptop: a section is at least a screen, so a screen shows one at a time, and the hero with
-   its strip is exactly the first. Below 980px, or on a short screen, each takes what it holds. */
+   its strip is exactly the first. Below 980px, or on a short screen, each takes what it holds. A section that holds
+   less than a screen sits in the middle of it (align-content on the block itself, so its children's margins still
+   collapse as they do in flow), not at the top above an empty screen. */
 @media (min-width: 981px) and (min-height: 720px) {
   .hero {
     min-height: calc(100svh - 64px - 156px);
@@ -4141,6 +4143,7 @@ html {
   main > .band:not(.hl, .close),
   .film-band {
     min-height: 100svh;
+    align-content: center;
   }
 }
 /* A laptop under 880px tall (1366x768, 1280x800) has too little room for the hero's dashboard and the strip under it:
