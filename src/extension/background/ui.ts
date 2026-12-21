@@ -4,7 +4,7 @@ import { SITE_OPEN, type RunState } from '../shared/state';
 export async function updateBadge(run: RunState | null): Promise<void> {
   let text = '';
   // Badge colours from the popup's palette (popup.css).
-  let color = '#296bed';
+  let color = '#2365e6';
   let textColor = '#ffffff';
   let title = '';
   if (run) {

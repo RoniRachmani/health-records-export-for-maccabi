@@ -49,9 +49,9 @@ h3 {
   font-size:10px;
   letter-spacing:1.7px;
   margin-left:auto;
-  color:#5b6785}
+  color:#535773}
 .dots {
-  color:#9ba8c2;
+  color:#9a9cad;
   font-size:10px;
   letter-spacing:2px}
 .file-row svg {
@@ -125,7 +125,7 @@ h3 {
   margin-bottom:15px;
   letter-spacing:.3px}
 .browser-label span {
-  color:#296bed}
+  color:#2365e6}
 #real-popup {
   position:relative;
   width:480px}
@@ -227,7 +227,7 @@ body.ask,body.start {
   box-shadow:0 12px 28px rgb(8 63 146 / .14),0 3px 8px rgb(8 63 146 / .06);
   border-radius:20px}
 .fine-note,.start-copy .fine-note {
-  color:#5b6785}
+  color:#535773}
 .archive-window {
   position:absolute;
   left:540px;
@@ -259,7 +259,7 @@ body.ask,body.start {
   font-size:13px}
 .file-row small {
   font-size:10px;
-  color:#296bed;
+  color:#2365e6;
   padding:4px 6px;
   white-space:nowrap;
   background:#f1f9fe;
@@ -271,7 +271,7 @@ body.ask,body.start {
   font-size:13px;
   color:#083f92}
 .file-row>span,.more-files,.insight-bottom,.steps span {
-  color:#5b6785}
+  color:#535773}
 .bottom-note {
   position:absolute;
   left:56px;
@@ -290,7 +290,7 @@ body.ask,body.start {
   border-radius:20px;
   box-shadow:0 6px 11px rgb(8 63 146 / .04)}
 .bubble {
-  background:#296bed;
+  background:#2365e6;
   color:white;
   font-size:20px;
   padding:20px 24px;
@@ -312,7 +312,7 @@ body.ask,body.start {
   border-radius:0 0 20px 20px}
 .spark {
   font-size:31px;
-  color:#296bed}
+  color:#2365e6}
 .popup-stage {
   position:absolute;
   left:685px;
@@ -339,7 +339,7 @@ body.ask,body.start {
   margin-bottom:12px;
   color:#b83b7c}
 .browser-label,.under-popup {
-  color:#5b6785;
+  color:#535773;
   opacity:1}
 .marquee h1 {
   color:white}
@@ -373,7 +373,7 @@ body.ask,body.start {
 .example-label {
   font-size:12px;
   line-height:1.4;
-  color:#5b6785}
+  color:#535773}
 .ask .answer-summary p {
   font-size:18px;
   line-height:1.5}
@@ -410,7 +410,7 @@ body.ask,body.start {
 .result-history div span {
   display:block;
   font-size:12px;
-  color:#5b6785;
+  color:#535773;
   margin-top:6px}
 .result-arrow {
   font-size:25px;
@@ -451,7 +451,7 @@ body.marquee {
   gap:15px;
   background:#e9edf3;
   padding:0 14px;
-  color:#5b6785;
+  color:#535773;
   font-size:11px}
 .browser-dots {
   display:flex;
@@ -494,7 +494,7 @@ body.marquee {
   height:29px;
   width:29px;
   padding:1px;
-  background:#e3effd;
+  background:#e6f7ff;
   border:1px solid #c4e5f8;
   border-radius:7px;
   display:grid;
@@ -510,7 +510,7 @@ body.marquee {
   height:58px;
   border-bottom:1px solid #edf1f6;
   padding:20px;
-  color:#5b6785;
+  color:#535773;
   font-size:13px;
   font-weight:500}
 .page-sidebar {
@@ -565,14 +565,14 @@ body.marquee {
   margin:0;
   font-size:10px;
   letter-spacing:0;
-  color:#5b6785;
+  color:#535773;
   z-index:3}
 .listing-brand {
   position:absolute;
   display:flex;
   align-items:center;
   font-size:14px;
-  color:#5b6785;
+  color:#535773;
   left:64px;
   top:48px;
   gap:8px}
@@ -584,8 +584,8 @@ body.marquee {
   line-height:1;
   font-style:normal;
   font-weight:500;
-  color:#5b6785;
-  background:#eef1f6;
+  color:#535773;
+  background:#f3f3f4;
   border-radius:999px;
   white-space:nowrap;
   padding:4px 8px}
@@ -596,7 +596,7 @@ body.marquee {
   top:248px}
 .ask .hero-copy .listing-subline {
   font-size:17px;
-  color:#5b6785;
+  color:#535773;
   margin-top:16px}
 .ask .tags {
   gap:8px;
@@ -657,7 +657,7 @@ body.marquee {
   margin:0 0 12px;
   border:0;
   border-radius:24px;
-  background:#e3effd;
+  background:#e6f7ff;
   color:#083f92;
   font-size:17px;
   line-height:1.4;
@@ -713,7 +713,7 @@ body.marquee {
   display:block;
   margin-bottom:16px}
 .marquee .listing-brand {
-  color:#5b6785;
+  color:#535773;
   left:64px}
 .marquee .mq-copy {
   left:64px;
@@ -725,7 +725,7 @@ body.marquee {
   font-size:64px;
   line-height:1.12}
 .marquee .mq-copy p {
-  color:#5b6785;
+  color:#535773;
   margin-top:24px}
 .marquee .mq-art {
   left:824px;

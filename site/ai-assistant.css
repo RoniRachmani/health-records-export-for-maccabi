@@ -1,22 +1,22 @@
 /* The landing page's base, under site.css: pages.css's tokens and type, laid out wider and led by pictures. It is named
    for the AI assistant page, the guide to opening an export, which is now the landing page's last three sections.
    The pictures are HTML and inline SVG drawn from the same tokens, with made-up records; nothing is fetched.
-   The popup's register: navy headings, the one blue for actions, magenta for links and marks, pale-blue cards at 20px. */
+   The popup's register: navy headings, the one blue for actions, magenta for links and marks, pale-blue cards at 24px. */
 
 :root {
   --surface-2: #f1f9fe;
-  --tint: #e3effd;
+  --tint: #e6f7ff;
   --btn-border: #658cd9;
-  --primary: #296bed;
-  --primary-hover: #1f5bd6;
-  --chip: #eef1f6;
+  --primary: #2365e6;
+  --primary-hover: #0046b7;
+  --chip: #f3f3f4;
   --ok: #0e7c5a;
   --ok-bg: #e7f6f0;
   --navy-ground: #0e2e5e;
   --mark-pink: #f1c1cd;
   --shadow: 0 6px 11px rgb(8 63 146 / 0.04);
   --shadow-lift: 0 14px 32px rgb(8 63 146 / 0.1);
-  --accent-tint: #fbeef5;
+  --accent-tint: #fdf0f5;
   --on-primary: #ffffff;
   --wide: 74rem;
   /* Each band runs edge to edge, its ground changing at the seam; its content keeps the column. */
@@ -136,7 +136,7 @@ code {
   width: 70%;
   padding: 16px 18px 40px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--bg);
   box-shadow: var(--shadow);
   transform: rotate(-3deg);
@@ -177,7 +177,7 @@ code {
 .msg.you {
   align-self: flex-end;
   padding: 9px 15px;
-  border-radius: 18px 18px 4px 18px;
+  border-radius: 16px 16px 4px 16px;
   background: var(--primary);
   color: var(--on-primary);
 }
@@ -190,7 +190,7 @@ code {
   width: 100%;
   padding: 14px 16px;
   border: 1px solid var(--line);
-  border-radius: 18px 18px 18px 4px;
+  border-radius: 16px 16px 16px 4px;
   background: var(--bg);
 }
 .msg.bot p {
@@ -332,7 +332,7 @@ code {
   gap: 40px;
   align-items: center;
   padding: 32px;
-  border-radius: 28px;
+  border-radius: 24px;
   background: linear-gradient(135deg, var(--tint), var(--accent-tint));
 }
 #uc-summary:checked ~ #p-summary,
@@ -395,7 +395,7 @@ code {
   justify-self: start;
   margin: 0;
   padding: 10px 16px;
-  border-radius: 18px 18px 18px 4px;
+  border-radius: 16px 16px 16px 4px;
   background: var(--surface-2);
   border: 1px solid var(--line-soft);
   color: var(--heading);
@@ -446,7 +446,7 @@ code {
   height: 40px;
   padding: 8px;
   margin-bottom: 12px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--accent-tint);
   fill: none;
   stroke: var(--accent);

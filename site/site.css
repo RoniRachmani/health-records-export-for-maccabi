@@ -113,7 +113,7 @@ h2 {
 /* ---- what people ask: the AI page's tabs on a soft panel ---- */
 .ask-band .tabs {
   padding: 28px;
-  border-radius: 28px;
+  border-radius: 24px;
   background: var(--glow);
   /* The Ask panels share one grid cell, so the section is always as tall as its tallest panel and keeps its size
      whichever tab is chosen. The others are there but invisible. */
@@ -237,7 +237,7 @@ h2 {
 }
 /* A small window drawn with the app's own path to a folder. */
 .mini {
-  border-radius: 14px;
+  border-radius: 16px;
   border: 1px solid var(--line);
   background: var(--surface);
   overflow: hidden;
@@ -258,7 +258,7 @@ h2 {
 @media (max-width: 640px) {
   .ask-band .tabs {
     padding: 16px;
-    border-radius: 20px;
+    border-radius: 24px;
   }
 }
 /* The one control to use, ringed in the page's magenta. */
@@ -321,7 +321,7 @@ h2 {
   bottom: 0;
   z-index: 2;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: var(--bg);
   box-shadow: var(--shadow-lift);
   transform: rotate(-3deg);
@@ -372,7 +372,7 @@ h2 {
 .dash .lead {
   margin: 0;
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--watch-bg);
   color: var(--fg);
   text-wrap: balance;
@@ -404,7 +404,7 @@ h2 {
   align-items: center;
   margin: 0;
   padding: 9px 12px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--surface-2);
 }
 .stands li::before {
@@ -429,7 +429,7 @@ h2 {
 }
 .tile {
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: 16px;
   border: 1px solid var(--line);
 }
 .spark {
@@ -521,7 +521,7 @@ h2 {
 .made .note {
   margin: 0;
   padding: 7px 10px;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--good-bg);
   color: var(--good);
   font-size: 12.5px;
@@ -1134,7 +1134,7 @@ h2 {
   align-items: center;
   margin-top: 26px;
   padding: 22px 24px;
-  border-radius: 20px;
+  border-radius: 24px;
   background: var(--bg);
   border: 1px solid var(--line-soft);
 }
@@ -1143,7 +1143,7 @@ h2 {
   place-items: center;
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: #1f2328;
 }
 .oss-mark svg {
@@ -1212,14 +1212,14 @@ h2 {
   justify-items: center;
   gap: 2px;
   padding: 18px 12px;
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--bg);
   border: 1px solid var(--line-soft);
   text-align: center;
 }
 .path .stop.home {
   border: 2px solid var(--primary);
-  box-shadow: 0 10px 24px rgb(41 107 237 / 0.14);
+  box-shadow: 0 10px 24px rgb(35 101 230 / 0.14);
 }
 .path .stop svg {
   width: 26px;
@@ -1389,7 +1389,7 @@ h2 {
   display: grid;
   gap: 6px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: 16px;
   background: var(--bg);
   border: 1px solid var(--line);
 }
@@ -1458,7 +1458,7 @@ h2 {
   align-items: center;
   gap: 14px;
   padding: 12px 14px;
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--good-bg);
 }
 .act-ico {
@@ -1539,7 +1539,7 @@ h2 {
   display: grid;
   gap: 6px;
   padding: 12px 11px 16px;
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--bg);
   border: 1px solid var(--line);
   box-shadow: 0 6px 16px rgb(8 40 110 / 0.12);
@@ -1558,7 +1558,7 @@ h2 {
 }
 .page-mini i {
   height: 5px;
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--line);
 }
 .page-mini .w80 {
@@ -1874,7 +1874,7 @@ h2 {
   bottom: 26px;
   left: calc(var(--label) + var(--pad) + (100% - var(--label) - 2 * var(--pad)) * var(--site) - 10px);
   right: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--tint);
 }
 
@@ -1960,7 +1960,7 @@ h2 {
 .legend i.k-cov {
   width: 11px;
   height: 11px;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 .legend i.k-cov {
   background: var(--q2);
@@ -2006,11 +2006,11 @@ h2 {
   position: absolute;
   top: 0;
   height: 10px;
-  border-radius: 5px;
+  border-radius: 4px;
   background: var(--c);
 }
 .le-bar i.from-before {
-  border-radius: 0 5px 5px 0;
+  border-radius: 0 4px 4px 0;
   background: linear-gradient(90deg, transparent, var(--c) 40%);
 }
 .le-bar i.late {
@@ -2295,7 +2295,7 @@ h2 {
 .legend i.k-normal {
   width: 14px;
   height: 10px;
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--good-bg);
   box-shadow: inset 0 0 0 1px #bfe3d4;
 }
@@ -2367,7 +2367,7 @@ h2 {
   margin-top: 4px;
   padding: 10px 18px 10px 12px;
   border: 1.5px solid var(--err-rule);
-  border-radius: 14px;
+  border-radius: 16px;
   background: var(--err-bg);
 }
 .callout::before {
@@ -3116,7 +3116,7 @@ h2 {
 .fw-list li.fw-pair .fw-stem {
   margin: 0 3px;
   padding: 2px 6px;
-  border-radius: 5px;
+  border-radius: 4px;
   background: #f8d9e1;
 }
 @container (max-width: 560px) {
@@ -3298,7 +3298,7 @@ h2 {
 .faq-item summary:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: 8px;
 }
 .faq p {
   margin: 0;
@@ -3489,7 +3489,7 @@ h2 {
   gap: 22px 40px;
   margin-top: 26px;
   padding: 22px 24px;
-  border-radius: 20px;
+  border-radius: 24px;
   background: var(--bg);
   border: 1px solid var(--line-soft);
 }
@@ -3547,7 +3547,7 @@ h2 {
   align-items: center;
   margin-top: 26px;
   padding: 22px 24px;
-  border-radius: 20px;
+  border-radius: 24px;
   background: var(--bg);
   border: 1px solid var(--line-soft);
 }
@@ -3731,7 +3731,7 @@ h2 {
 .hos-card {
   min-width: 0;
   padding: 16px 18px;
-  border-radius: 14px;
+  border-radius: 16px;
   border: 1px solid var(--line);
   background: var(--surface);
 }
@@ -3815,7 +3815,7 @@ h2 {
   min-width: 5rem;
   height: 6px;
   margin-top: 7px;
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--chip);
 }
 .hos-range::before {
@@ -3901,7 +3901,7 @@ h2 {
 @media (max-width: 640px) {
   .hos {
     padding: 16px;
-    border-radius: 18px;
+    border-radius: 16px;
   }
   .hos-tabs {
     overflow-x: auto;
@@ -4015,7 +4015,7 @@ h2 {
   .s-count {
     flex: none;
     width: 4.5em;
-    border-radius: 6px;
+    border-radius: 8px;
     color: var(--muted);
     font-size: 14px;
     font-variant-numeric: tabular-nums;

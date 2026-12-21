@@ -9,7 +9,7 @@
   --line-soft: #c4e5f8;
   --fg: #24283f;
   --heading: #083f92;
-  --muted: #5b6785;
+  --muted: #535773;
   --accent: #b83b7c;
   --accent-hover: #a63370;
   --warn: #8a5a0b;
@@ -18,10 +18,10 @@
   --err: #c0243b;
   --err-rule: #d9455b;
   --err-bg: #fdeef0;
-  --focus: #296bed;
-  --r-sm: 12px;
+  --focus: #2365e6;
+  --r-sm: 8px;
   --r-panel: 16px;
-  --r-card: 20px;
+  --r-card: 24px;
   --r-pill: 999px;
   color-scheme: light;
 }
@@ -82,12 +82,12 @@ a:hover {
 a:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 /* The title block: product name and effective date under the heading. */
 .doc-head {
-  margin: 0 0 26px;
-  padding-bottom: 20px;
+  margin: 0 0 24px;
+  padding-bottom: 24px;
   border-bottom: 1px solid var(--line);
   color: var(--muted);
 }
@@ -97,15 +97,15 @@ a:focus-visible {
 }
 code {
   font: 0.9em ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  padding: 1px 5px;
-  border-radius: 5px;
+  padding: 2px 4px;
+  border-radius: 4px;
   background: var(--surface);
   border: 1px solid var(--line);
 }
 /* A caution, as the popup's .note.warn. */
 .warn {
-  margin: 20px 0;
-  padding: 14px 18px;
+  margin: 24px 0;
+  padding: 16px;
   border: 1px solid color-mix(in srgb, var(--warn-rule) 45%, transparent);
   border-radius: var(--r-panel);
   background: var(--warn-bg);

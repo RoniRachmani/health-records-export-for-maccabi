@@ -103,7 +103,7 @@ commits nothing: its images are in the wrong font for the store.
   Screenshot 4 is exporting at 47%; screenshot 5 is complete. No real account is used.
 - `scripts/stage.mjs` builds, serves and captures the local stage.
 
-Use the established navy `#083f92`, blue `#296bed`, magenta `#b83b7c`, pink `#f1c1cd`, white and pale blue. Screenshots
+Use the established navy `#083f92`, blue `#2365e6`, magenta `#b83b7c`, pink `#f1c1cd`, white and pale blue. Screenshots
 share an 8px grid: 64px outer margins, a 528px copy column, a 48px gutter and a 576px visual column. The marquee follows
 the same margin and optical-alignment principles at its own size.
 

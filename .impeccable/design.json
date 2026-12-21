@@ -1,0 +1,725 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T23:58:32.045Z",
+  "title": "Design System: Maccabi Health Records Takeout",
+  "extensions": {
+    "colorMeta": {
+      "record-navy": {
+        "role": "primary",
+        "displayName": "Record Navy",
+        "canonical": "#083f92",
+        "oklch": "oklch(39.1% 0.147 259.8)",
+        "tonalRamp": [
+          "#00062d",
+          "#012053",
+          "#173f81",
+          "#2f60b1",
+          "#5385d7",
+          "#7fabf4",
+          "#abd3ff",
+          "#cef0ff"
+        ]
+      },
+      "action-blue": {
+        "role": "primary",
+        "displayName": "Action Blue",
+        "canonical": "#2365e6",
+        "oklch": "oklch(54.5% 0.207 261.9)",
+        "tonalRamp": [
+          "#00003b",
+          "#001766",
+          "#03379a",
+          "#1b58d0",
+          "#417ff7",
+          "#70a8ff",
+          "#9fd1ff",
+          "#c4efff"
+        ]
+      },
+      "action-blue-hover": {
+        "role": "primary",
+        "displayName": "Action blue hover",
+        "canonical": "#0046b7",
+        "oklch": "oklch(43.7% 0.189 261.0)",
+        "tonalRamp": [
+          "#000037",
+          "#001b61",
+          "#073a92",
+          "#1f5bc7",
+          "#4582ed",
+          "#73aaff",
+          "#a2d1ff",
+          "#c6f0ff"
+        ]
+      },
+      "link-magenta": {
+        "role": "secondary",
+        "displayName": "Link Magenta",
+        "canonical": "#b83b7c",
+        "oklch": "oklch(55.1% 0.172 352.2)",
+        "tonalRamp": [
+          "#24000f",
+          "#49002a",
+          "#75134a",
+          "#a32f6c",
+          "#cb5790",
+          "#ec85b3",
+          "#ffb2d9",
+          "#ffd4f5"
+        ]
+      },
+      "link-magenta-hover": {
+        "role": "secondary",
+        "displayName": "Link magenta hover",
+        "canonical": "#a63370",
+        "oklch": "oklch(51.0% 0.162 351.7)",
+        "tonalRamp": [
+          "#23000f",
+          "#47002a",
+          "#72194a",
+          "#a0346d",
+          "#c75b90",
+          "#e887b4",
+          "#ffb4d9",
+          "#ffd6f5"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#24283f",
+        "oklch": "oklch(28.4% 0.043 275.8)",
+        "tonalRamp": [
+          "#080a15",
+          "#202332",
+          "#3d4155",
+          "#5d627b",
+          "#7f859e",
+          "#a4aac1",
+          "#cbd0e4",
+          "#eaeeff"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "#535773",
+        "oklch": "oklch(46.4% 0.046 278.1)",
+        "tonalRamp": [
+          "#090a16",
+          "#202333",
+          "#3d4156",
+          "#5d617c",
+          "#8084a0",
+          "#a5a9c2",
+          "#ccd0e5",
+          "#eaedff"
+        ]
+      },
+      "faint": {
+        "role": "neutral",
+        "displayName": "Faint",
+        "canonical": "#9a9cad",
+        "oklch": "oklch(69.7% 0.025 280.4)",
+        "tonalRamp": [
+          "#0a0b11",
+          "#22232c",
+          "#40414d",
+          "#606271",
+          "#838594",
+          "#a8aab7",
+          "#cfd0dc",
+          "#eceef8"
+        ]
+      },
+      "state-ring": {
+        "role": "neutral",
+        "displayName": "State ring",
+        "canonical": "#72758c",
+        "oklch": "oklch(56.8% 0.036 279.3)",
+        "tonalRamp": [
+          "#090a14",
+          "#212330",
+          "#3f4152",
+          "#5f6277",
+          "#82849a",
+          "#a7a9bd",
+          "#cdd0e1",
+          "#ebedfc"
+        ]
+      },
+      "page-white": {
+        "role": "neutral",
+        "displayName": "Page white",
+        "canonical": "#ffffff",
+        "oklch": "oklch(100.0% 0.000 89.9)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#424242",
+          "#636363",
+          "#868686",
+          "#ababab",
+          "#d1d1d1",
+          "#eeeeee"
+        ]
+      },
+      "card-surface": {
+        "role": "neutral",
+        "displayName": "Card surface",
+        "canonical": "#fafdff",
+        "oklch": "oklch(99.2% 0.004 236.5)",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#232425",
+          "#414344",
+          "#616465",
+          "#848688",
+          "#a9abad",
+          "#cfd1d2",
+          "#edeff0"
+        ]
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "Wash",
+        "canonical": "#f1f9fe",
+        "oklch": "oklch(97.8% 0.011 234.8)",
+        "tonalRamp": [
+          "#090c0d",
+          "#212527",
+          "#3e4346",
+          "#5e6468",
+          "#81878b",
+          "#a6acaf",
+          "#cdd2d5",
+          "#ebeff2"
+        ]
+      },
+      "hover-wash": {
+        "role": "neutral",
+        "displayName": "Hover wash",
+        "canonical": "#e8f3fd",
+        "oklch": "oklch(95.9% 0.018 245.4)",
+        "tonalRamp": [
+          "#080c0f",
+          "#1f252a",
+          "#3c434a",
+          "#5c646c",
+          "#7e8790",
+          "#a4acb3",
+          "#cbd2d8",
+          "#e9eff5"
+        ]
+      },
+      "tint": {
+        "role": "neutral",
+        "displayName": "Tint",
+        "canonical": "#e6f7ff",
+        "oklch": "oklch(96.6% 0.021 227.5)",
+        "tonalRamp": [
+          "#060c0f",
+          "#1d2629",
+          "#39444a",
+          "#58666c",
+          "#7b898f",
+          "#a1adb3",
+          "#c8d3d8",
+          "#e7f0f5"
+        ]
+      },
+      "chip-grey": {
+        "role": "neutral",
+        "displayName": "Chip grey",
+        "canonical": "#f3f3f4",
+        "oklch": "oklch(96.4% 0.001 286.4)",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#242424",
+          "#424243",
+          "#636364",
+          "#868687",
+          "#ababab",
+          "#d1d1d1",
+          "#eeeeef"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#e4eaf2",
+        "oklch": "oklch(93.5% 0.013 255.5)",
+        "tonalRamp": [
+          "#090b0e",
+          "#212428",
+          "#3f4348",
+          "#5f646a",
+          "#82878d",
+          "#a7abb1",
+          "#cdd1d6",
+          "#ebeff3"
+        ]
+      },
+      "line-soft": {
+        "role": "neutral",
+        "displayName": "Line soft",
+        "canonical": "#c4e5f8",
+        "oklch": "oklch(90.4% 0.043 233.2)",
+        "tonalRamp": [
+          "#020d14",
+          "#152730",
+          "#2f4652",
+          "#4c6877",
+          "#6f8b9b",
+          "#96afbd",
+          "#bfd5e1",
+          "#dff2fd"
+        ]
+      },
+      "outline-blue": {
+        "role": "neutral",
+        "displayName": "Outline blue",
+        "canonical": "#658cd9",
+        "oklch": "oklch(64.5% 0.124 263.0)",
+        "tonalRamp": [
+          "#000728",
+          "#0d214c",
+          "#244077",
+          "#3f61a6",
+          "#6185cb",
+          "#8aabe9",
+          "#b5d2ff",
+          "#d6efff"
+        ]
+      },
+      "ok": {
+        "role": "semantic",
+        "displayName": "Ok",
+        "canonical": "#0e7c5a",
+        "oklch": "oklch(52.1% 0.106 165.2)",
+        "tonalRamp": [
+          "#001205",
+          "#002e1b",
+          "#005037",
+          "#117555",
+          "#439978",
+          "#76bc9e",
+          "#a6e0c6",
+          "#cafce5"
+        ]
+      },
+      "ok-bg": {
+        "role": "semantic",
+        "displayName": "Ok bg",
+        "canonical": "#e7f6f0",
+        "oklch": "oklch(96.0% 0.018 170.1)",
+        "tonalRamp": [
+          "#070d0a",
+          "#1e2623",
+          "#3b4541",
+          "#5a6662",
+          "#7d8985",
+          "#a3aea9",
+          "#cad4d0",
+          "#e8f1ed"
+        ]
+      },
+      "ok-dot": {
+        "role": "semantic",
+        "displayName": "Ok dot",
+        "canonical": "#12a074",
+        "oklch": "oklch(62.7% 0.129 164.7)",
+        "tonalRamp": [
+          "#001304",
+          "#003018",
+          "#005334",
+          "#007851",
+          "#279c74",
+          "#67bf9a",
+          "#9be3c3",
+          "#c1ffe2"
+        ]
+      },
+      "warn": {
+        "role": "semantic",
+        "displayName": "Warn",
+        "canonical": "#8a5a0b",
+        "oklch": "oklch(50.8% 0.105 71.9)",
+        "tonalRamp": [
+          "#190500",
+          "#391c00",
+          "#5e3900",
+          "#865913",
+          "#aa7c3f",
+          "#cca36f",
+          "#eeca9f",
+          "#ffe9c4"
+        ]
+      },
+      "warn-rule": {
+        "role": "semantic",
+        "displayName": "Warn rule",
+        "canonical": "#b47314",
+        "oklch": "oklch(61.1% 0.127 68.9)",
+        "tonalRamp": [
+          "#1d0300",
+          "#3e1800",
+          "#653500",
+          "#8e5400",
+          "#b47729",
+          "#d59f62",
+          "#f6c795",
+          "#ffe7bb"
+        ]
+      },
+      "warn-bg": {
+        "role": "semantic",
+        "displayName": "Warn bg",
+        "canonical": "#fdf4e4",
+        "oklch": "oklch(97.0% 0.023 82.1)",
+        "tonalRamp": [
+          "#0e0b06",
+          "#28231b",
+          "#474237",
+          "#6a6255",
+          "#8d8578",
+          "#b1aa9e",
+          "#d6d0c6",
+          "#f3eee5"
+        ]
+      },
+      "err": {
+        "role": "semantic",
+        "displayName": "Err",
+        "canonical": "#c0243b",
+        "oklch": "oklch(52.7% 0.189 19.6)",
+        "tonalRamp": [
+          "#2a0000",
+          "#520006",
+          "#81001d",
+          "#b32136",
+          "#db4f59",
+          "#fb8084",
+          "#ffafaf",
+          "#ffd2d1"
+        ]
+      },
+      "err-rule": {
+        "role": "semantic",
+        "displayName": "Err rule",
+        "canonical": "#d9455b",
+        "oklch": "oklch(60.5% 0.184 16.1)",
+        "tonalRamp": [
+          "#290000",
+          "#50000d",
+          "#7f0325",
+          "#b02540",
+          "#d95162",
+          "#f8818b",
+          "#ffb0b6",
+          "#ffd2d7"
+        ]
+      },
+      "err-bg": {
+        "role": "semantic",
+        "displayName": "Err bg",
+        "canonical": "#fdeef0",
+        "oklch": "oklch(96.1% 0.016 8.2)",
+        "tonalRamp": [
+          "#0f0a0a",
+          "#292223",
+          "#494041",
+          "#6c6061",
+          "#8f8384",
+          "#b3a8a9",
+          "#d8cecf",
+          "#f4eced"
+        ]
+      },
+      "danger-hover": {
+        "role": "primary",
+        "displayName": "Danger hover",
+        "canonical": "#a51e32",
+        "oklch": "oklch(47.2% 0.169 19.5)",
+        "tonalRamp": [
+          "#270000",
+          "#4e000a",
+          "#7b1222",
+          "#ab2f3c",
+          "#d3585f",
+          "#f38688",
+          "#ffb3b3",
+          "#ffd5d5"
+        ]
+      },
+      "navy-ground": {
+        "role": "neutral",
+        "displayName": "Navy ground",
+        "canonical": "#0e2e5e",
+        "oklch": "oklch(30.8% 0.094 258.7)",
+        "tonalRamp": [
+          "#010a21",
+          "#0f2342",
+          "#28426b",
+          "#436495",
+          "#6687ba",
+          "#8facda",
+          "#b9d3fa",
+          "#daf0ff"
+        ]
+      },
+      "accent-tint": {
+        "role": "neutral",
+        "displayName": "Accent tint",
+        "canonical": "#fdf0f5",
+        "oklch": "oklch(96.7% 0.015 352.0)",
+        "tonalRamp": [
+          "#0e0a0b",
+          "#282224",
+          "#484043",
+          "#6a6064",
+          "#8d8387",
+          "#b1a8ab",
+          "#d7ced2",
+          "#f3ecef"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "hero": {
+        "displayName": "Hero",
+        "purpose": "Landing hero headline only."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "A landing-page section heading."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "The line under a hero or section heading."
+      },
+      "page-title": {
+        "displayName": "Page title",
+        "purpose": "Policy page title."
+      },
+      "page-body": {
+        "displayName": "Page body",
+        "purpose": "Policy page body."
+      },
+      "popup-heading": {
+        "displayName": "Popup heading",
+        "purpose": "A popup view title."
+      },
+      "popup-name": {
+        "displayName": "Popup name",
+        "purpose": "The product name in the popup header."
+      },
+      "popup-body": {
+        "displayName": "Popup body",
+        "purpose": "Popup body text."
+      },
+      "popup-small": {
+        "displayName": "Popup small",
+        "purpose": "Popup notes, section lines and quiet actions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase group label in a list."
+      }
+    },
+    "shadows": [
+      {
+        "name": "whisper",
+        "value": "0 6px 11px rgb(8 63 146 / 0.04)",
+        "purpose": "Popup cards."
+      },
+      {
+        "name": "lift",
+        "value": "0 14px 32px rgb(8 63 146 / 0.1)",
+        "purpose": "Landing install button at rest; buttons on hover."
+      },
+      {
+        "name": "stage",
+        "value": "0 24px 60px rgb(8 40 110 / 0.16)",
+        "purpose": "Landing page stage under the drawn browser and popup."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Popup transitions, 150ms; gated by prefers-reduced-motion."
+      },
+      {
+        "name": "press",
+        "value": "scale(0.975)",
+        "purpose": "Button active state."
+      },
+      {
+        "name": "landing-hover",
+        "value": "0.18s ease, translateY(-2px)",
+        "purpose": "Landing buttons step up on hover."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "max-420",
+        "value": "420px"
+      },
+      {
+        "name": "max-640",
+        "value": "640px"
+      },
+      {
+        "name": "max-720",
+        "value": "720px"
+      },
+      {
+        "name": "max-760",
+        "value": "760px"
+      },
+      {
+        "name": "max-860",
+        "value": "860px"
+      },
+      {
+        "name": "max-980",
+        "value": "980px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one action a view asks for.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Start export</button>",
+      "css": ".ds-btn { font: 500 14px/1.2 Roboto, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Hebrew', 'Helvetica Neue', Arial, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 20px; border-radius: 999px; border: 1px solid #658cd9; background: #ffffff; color: #083f92; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4,0,0.2,1), border-color 150ms cubic-bezier(0.4,0,0.2,1), transform 150ms cubic-bezier(0.4,0,0.2,1); } .ds-btn:hover { background: #e8f3fd; border-color: #2365e6; } .ds-btn:active { transform: scale(0.975); } .ds-btn:focus-visible { outline: 2px solid #2365e6; outline-offset: 2px; } .ds-btn-primary { background: #2365e6; border-color: #2365e6; color: #ffffff; font-weight: 600; } .ds-btn-primary:hover { background: #0046b7; border-color: #0046b7; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "The other next step, outlined.",
+      "html": "<button class=\"ds-btn\">Pause</button>",
+      "css": ".ds-btn { font: 500 14px/1.2 Roboto, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Hebrew', 'Helvetica Neue', Arial, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 20px; border-radius: 999px; border: 1px solid #658cd9; background: #ffffff; color: #083f92; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4,0,0.2,1), border-color 150ms cubic-bezier(0.4,0,0.2,1), transform 150ms cubic-bezier(0.4,0,0.2,1); } .ds-btn:hover { background: #e8f3fd; border-color: #2365e6; } .ds-btn:active { transform: scale(0.975); } .ds-btn:focus-visible { outline: 2px solid #2365e6; outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Discarding a run.",
+      "html": "<button class=\"ds-btn ds-btn-danger\">Discard</button>",
+      "css": ".ds-btn { font: 500 14px/1.2 Roboto, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Hebrew', 'Helvetica Neue', Arial, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 20px; border-radius: 999px; border: 1px solid #658cd9; background: #ffffff; color: #083f92; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4,0,0.2,1), border-color 150ms cubic-bezier(0.4,0,0.2,1), transform 150ms cubic-bezier(0.4,0,0.2,1); } .ds-btn:active { transform: scale(0.975); } .ds-btn:focus-visible { outline: 2px solid #2365e6; outline-offset: 2px; } .ds-btn-danger { background: #c0243b; border-color: #c0243b; color: #ffffff; } .ds-btn-danger:hover { background: #a51e32; border-color: #a51e32; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "A line of text that acts.",
+      "html": "<button class=\"ds-quiet\">Cancel export</button>",
+      "css": ".ds-quiet { font: 400 12.5px/1.2 Roboto, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Hebrew', 'Helvetica Neue', Arial, sans-serif; min-height: 24px; padding: 0 6px; border: 1px solid transparent; border-radius: 999px; background: none; color: #535773; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; } .ds-quiet:hover { color: #083f92; } .ds-quiet:focus-visible { outline: 2px solid #2365e6; outline-offset: 2px; }"
+    },
+    {
+      "name": "Install Button",
+      "kind": "button",
+      "refersTo": "install-button",
+      "description": "The landing page call to action.",
+      "html": "<a class=\"ds-install\" href=\"#\">Add to Chrome</a>",
+      "css": ".ds-install { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 12px 24px; border-radius: 999px; background: #2365e6; color: #ffffff; font: 500 16px/1.2 Roboto, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Hebrew', 'Helvetica Neue', Arial, sans-serif; text-decoration: none; box-shadow: 0 14px 32px rgb(8 63 146 / 0.1); transition: background-color 0.18s ease, transform 0.18s ease; } .ds-install:hover { background: #0046b7; transform: translateY(-2px); } .ds-install:active { transform: translateY(0); } .ds-install:focus-visible { outline: 2px solid #2365e6; outline-offset: 3px; }"
+    },
+    {
+      "name": "Unofficial Chip",
+      "kind": "chip",
+      "refersTo": "chip-unofficial",
+      "description": "In the popup header on every screen.",
+      "html": "<span class=\"ds-chip\" title=\"Not affiliated with, endorsed by or sponsored by Maccabi Healthcare Services.\">Unofficial</span>",
+      "css": ".ds-chip { display: inline-block; padding: 4px 8px; border-radius: 999px; background: #f3f3f4; color: #535773; font: 500 11px/1 Roboto, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Hebrew', 'Helvetica Neue', Arial, sans-serif; white-space: nowrap; }"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "refersTo": "status-pill",
+      "description": "Where a run stands.",
+      "html": "<span class=\"ds-status\">Ready</span> <span class=\"ds-status ds-ok\">Export ready</span>",
+      "css": ".ds-status { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 999px; background: #e6f7ff; color: #083f92; font: 500 12px/17px Roboto, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Hebrew', 'Helvetica Neue', Arial, sans-serif; font-variant-numeric: tabular-nums; } .ds-ok { background: #e7f6f0; color: #0e7c5a; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A confirm step or a file.",
+      "html": "<div class=\"ds-card\"><h3 class=\"ds-h\">Your export is ready</h3><p class=\"ds-p\">486 files, one ZIP in Downloads.</p></div>",
+      "css": ".ds-card { max-width: 328px; padding: 16px; border: 1px solid #c4e5f8; border-radius: 24px; background: #fafdff; box-shadow: 0 6px 11px rgb(8 63 146 / 0.04); font: 400 14px/1.5 Roboto, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Hebrew', 'Helvetica Neue', Arial, sans-serif; color: #24283f; } .ds-h { margin: 0 0 4px; font-size: 15px; font-weight: 600; color: #083f92; } .ds-p { margin: 0; color: #535773; }"
+    },
+    {
+      "name": "Progress Panel",
+      "kind": "custom",
+      "refersTo": "panel",
+      "description": "The running view: status and the bar.",
+      "html": "<div class=\"ds-panel\"><span class=\"ds-status\">Test results</span><div class=\"ds-bar\"><div class=\"ds-band\"></div><div class=\"ds-fill\"></div></div></div>",
+      "css": ".ds-panel { display: grid; gap: 8px; max-width: 328px; padding: 8px 12px; border: 1px solid #c4e5f8; border-radius: 16px; background: #f1f9fe; font: 400 14px/1.5 Roboto, system-ui, -apple-system, 'Segoe UI', 'Noto Sans Hebrew', 'Helvetica Neue', Arial, sans-serif; } .ds-status { justify-self: start; padding: 4px 12px; border-radius: 999px; background: #e6f7ff; color: #083f92; font-size: 12px; line-height: 16px; font-weight: 500; } .ds-bar { position: relative; height: 8px; border-radius: 999px; background: #ffffff; box-shadow: inset 0 0 0 1px #c4e5f8; overflow: hidden; } .ds-fill { position: relative; width: 42%; height: 100%; border-radius: 999px; background: #2365e6; } .ds-band { position: absolute; top: 0; bottom: 0; left: 40%; width: 18%; background: color-mix(in oklab, #2365e6 30%, #e6f7ff); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Friendly Clinic Desk",
+    "overview": "The extension sits beside Maccabi Online in the member's browser, so it speaks a register that feels at home there: a\nclean white page, deep navy headings, one bright blue for whatever acts, pale-blue cards and pill buttons. It's the\ncalm front desk of a well-run clinic: orderly, unhurried, quietly competent. Yet it is plainly its own, with no logo or\nwordmark of Maccabi's anywhere, and an *Unofficial* chip in the popup's header on every screen.\n\nThe same system runs from a 360px popup capped at 600px tall, through the plain policy pages, to the landing page, which\nwidens the register and leads with pictures: HTML and inline SVG drawn from the same tokens, showing made-up records.\nDepth comes from tone (white, a whisper of blue, a pale wash) and thin lines, not shadows. Light only; every text colour\nmeets WCAG AA on its surface.",
+    "keyCharacteristics": [
+      "Navy for headings, one blue for actions and progress, magenta for links and marks.",
+      "Pale-blue surfaces and soft blue lines do the layering; shadows are barely there.",
+      "Rounded throughout: pills for buttons and chips, 16px panels, 24px cards.",
+      "One system face (Roboto, else the system UI font), looked up locally, never shipped or fetched.",
+      "Motion is small and functional, and stops for `prefers-reduced-motion`."
+    ],
+    "rules": [
+      {
+        "name": "The One Blue Rule",
+        "body": "Action Blue is the only colour that means \"press this\" or \"this is progressing\". Nothing",
+        "section": "colors"
+      },
+      {
+        "name": "The Magenta Is Not Danger Rule",
+        "body": "Magenta marks links and accents; danger and errors are always the red family.",
+        "section": "colors"
+      },
+      {
+        "name": "The AA Rule",
+        "body": "Every text colour meets 4.5:1 on the surface it sits on, and a graphic that shows state meets 3:1.",
+        "section": "colors"
+      },
+      {
+        "name": "The Even Break Rule",
+        "body": "Headings use `text-wrap: balance`; paragraphs and list items `text-wrap: pretty`, so no line",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Numbers Rule",
+        "body": "Counts, versions and the status pill use `font-variant-numeric: tabular-nums`.",
+        "section": "typography"
+      },
+      {
+        "name": "The Whisper Rule",
+        "body": "In the popup, a shadow never does the work of a line or a fill; if a card would vanish without its",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** use Record Navy (#083f92) for headings and Action Blue (#2365e6) for every primary action and progress fill.",
+      "**Do** use pills (999px) for buttons and chips, 16px for panels, 24px for cards.",
+      "**Do** layer with tint, wash and line-soft (#c4e5f8) borders before reaching for a shadow.",
+      "**Do** keep every text colour at WCAG AA, and every target at least 24px.",
+      "**Do** keep `color-scheme: light` on every surface, and gate motion behind `prefers-reduced-motion: no-preference`.",
+      "**Do** take tokens from `popup.css`; `public/pages.css` and `site/ai-assistant.css` repeat only those they need."
+    ],
+    "donts": [
+      "**Don't** use Maccabi's logo, wordmark or any brand asset, and never drop the *Unofficial* chip from a popup screen.",
+      "**Don't** use magenta for danger or errors, or a second action colour beside Action Blue.",
+      "**Don't** ship or fetch a font, or add a dark theme.",
+      "**Don't** use Faint (#9a9cad) for text a member must read.",
+      "**Don't** add a popup state taller than 600px outside a disclosure or the notice.",
+      "**Don't** put `overflow: hidden` or `auto` around a scroll-timeline picture on the landing page.",
+      "**Don't** show real records in any picture."
+    ]
+  }
+}

@@ -134,7 +134,7 @@ worker or a Chrome restart continues from there. When you touch `PLAN`:
   run: stages are **in `PLAN` order**, one line per thing the member gets (a long step may take a line per part,
   with `parts`), and the first stage holding a step is labelled with its `LABELS` entry. A step that only
   serves another (a page change, a wait) shares that one's line and label and says what it does in
-  `DESCRIPTIONS`, which the panel above the list shows while that line is current. The running view is 561px of the 600px cap
+  `DESCRIPTIONS`, which the panel above the list shows while that line is current. The running view is 593px of the 600px cap
   (`npm run site-check -- popup` measures it): merge lines before adding one. `docs/sections.md` maps each line to its
   steps, parts and files: update it with `STAGES` (`repoRules.test.ts` checks the lines, steps and parts);
 - add its name to `STEP_NAMES` in `scripts/headless-console.mjs`, which the terminal export's `--help` and `--steps`
@@ -200,8 +200,8 @@ renamed is then a `kind: 'shape'` problem (the site may have changed), not a sec
   is cleared. The session token lives only in `chrome.storage.session` (memory).
 - **Popup**: `popup/model.ts` is pure, unit-tested view logic; `popup.ts` is DOM only. Put anything with a
   decision in it in `model.ts`.
-- **Design system**: navy (`#083f92`) headings, one blue (`#296bed`) for actions and progress, magenta
-  (`#b83b7c`) for links, pale-blue cards at 20px, pill buttons — a register meant to sit comfortably next
+- **Design system**: navy (`#083f92`) headings, one blue (`#2365e6`) for actions and progress, magenta
+  (`#b83b7c`) for links, pale-blue cards at 24px, pill buttons — a register meant to sit comfortably next
   to Maccabi Online while staying the extension's own. Never add Maccabi's logo, wordmark or any other
   brand asset. The header says *Unofficial* in a chip on every screen, with the full disclaimer as its tooltip and
   its accessible description. The font stacks ask for `Roboto` first and fall back to the system face — a local lookup

@@ -38,7 +38,7 @@ describe('updateBadge', () => {
 
   it('shows the progress while running, and a mark in the popup\'s colours when the run needs the member or has ended', async () => {
     await updateBadge(run('running', { detail: 'test results' }));
-    expect(badge).toEqual({ text: '42%', color: '#296bed', textColor: '#ffffff', title: 'Health Records Takeout: Exporting: 42%, test results' });
+    expect(badge).toEqual({ text: '42%', color: '#2365e6', textColor: '#ffffff', title: 'Health Records Takeout: Exporting: 42%, test results' });
     await updateBadge(run('saving'));
     expect(badge.title).toBe('Health Records Takeout: Exporting: 42%');
     await updateBadge(run('paused_hidden'));
@@ -51,7 +51,7 @@ describe('updateBadge', () => {
 
   it('clears the badge, and gives the manifest\'s title back, with no run', async () => {
     await updateBadge(null);
-    expect(badge).toEqual({ text: '', color: '#296bed', textColor: '#ffffff', title: '' });
+    expect(badge).toEqual({ text: '', color: '#2365e6', textColor: '#ffffff', title: '' });
   });
 });
 

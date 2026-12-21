@@ -10,7 +10,7 @@ body.video {
   height: 1080px;
   overflow: hidden;
   color: #ffffff;
-  background: linear-gradient(135deg, #052658 0%, #083f92 55%, #296bed 100%);
+  background: linear-gradient(135deg, #052658 0%, #083f92 55%, #2365e6 100%);
 }
 
 /* The landing page's clip: a white page under the popup, with room around all four sides so its ring and soft shadow
@@ -104,7 +104,7 @@ body.clip iframe.popup {
   width: 40px;
   height: 40px;
   border-radius: 12px;
-  background: #e3effd;
+  background: #e6f7ff;
 }
 .rec-icon.pink {
   background: #fbe9ef;
@@ -117,7 +117,7 @@ body.clip iframe.popup {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #5b6785;
+  color: #535773;
 }
 .rec-title {
   margin-top: 14px;
@@ -130,7 +130,7 @@ body.clip iframe.popup {
 .rec-meta {
   margin-top: 6px;
   font-size: 16px;
-  color: #5b6785;
+  color: #535773;
 }
 .hook-pre {
   position: absolute;
@@ -303,7 +303,7 @@ body.clip iframe.popup {
   position: absolute;
   inset: -16px;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(41, 107, 237, 0.6), rgba(41, 107, 237, 0));
+  background: radial-gradient(closest-side, rgba(35, 101, 230, 0.6), rgba(35, 101, 230, 0));
   opacity: var(--glow, 0);
 }
 /* The ring that answers the click on the toolbar icon; video.ts sets the two properties. */
@@ -312,7 +312,7 @@ body.clip iframe.popup {
   position: absolute;
   inset: -8px;
   border-radius: 50%;
-  border: 3px solid #296bed;
+  border: 3px solid #2365e6;
   opacity: var(--ring-o, 0);
   transform: scale(var(--ring-s, 1));
 }
@@ -353,7 +353,7 @@ iframe.popup {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: #296bed;
+  background: #2365e6;
   box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.16);
   font-size: 28px;
   font-weight: 700;
@@ -515,7 +515,7 @@ iframe.popup {
   content: '';
   position: absolute;
   inset: 0;
-  background: #e3effd;
+  background: #e6f7ff;
   opacity: var(--hl, 0);
 }
 .file-row > * {
@@ -564,7 +564,7 @@ iframe.popup {
   width: 66px;
   height: 66px;
   border-radius: 20px;
-  background: #e3effd;
+  background: #e6f7ff;
 }
 .ghost .zip svg {
   display: block;
@@ -579,7 +579,7 @@ iframe.popup {
 }
 .ghost span {
   font-size: 20px;
-  color: #5b6785;
+  color: #535773;
 }
 
 /* ---- 6 · what to ask: pill tabs over a soft panel ---- */
@@ -727,7 +727,7 @@ iframe.popup {
   display: grid;
   place-items: center;
   border-radius: 999px;
-  background: #296bed;
+  background: #2365e6;
   box-shadow: 0 0 0 9px rgba(255, 255, 255, 0.94), 0 20px 52px rgba(5, 38, 88, 0.5);
 }
 .play svg {

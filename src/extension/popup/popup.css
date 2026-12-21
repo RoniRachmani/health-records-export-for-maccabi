@@ -1,5 +1,5 @@
 /* The popup's design system: navy headings over white, one bright blue for actions and progress,
-   magenta for links and accents, pale-blue cards at a 20px radius, pill buttons and a soft
+   magenta for links and accents, pale-blue cards at a 24px radius, pill buttons and a soft
    navy-tinted shadow. The register is chosen so the popup feels at home next to Maccabi Online
    rather than foreign to it, while staying plainly its own — no logo, no wordmark, and the header
    says it is unofficial on every screen: an Unofficial chip, whose description is the full disclaimer.
@@ -15,24 +15,24 @@
   --surface: #fafdff;
   --surface-2: #f1f9fe;
   --surface-hover: #e8f3fd;
-  --tint: #e3effd;
+  --tint: #e6f7ff;
   /* Lines: a soft blue for cards, a neutral for plain rules, and a 3.3:1 blue for interactive outlines. */
   --line: #e4eaf2;
   --line-soft: #c4e5f8;
   --btn-border: #658cd9;
-  /* A neutral fill for the header's chip: --muted on it is 5:1. */
-  --chip: #eef1f6;
+  /* A neutral fill for the header's chip: --muted on it is 6.4:1. */
+  --chip: #f3f3f4;
   /* Text. --heading is the deep navy; --brand-text is that navy used on a tint. */
   --fg: #24283f;
   --heading: #083f92;
   --brand-text: #083f92;
-  --muted: #5b6785;
-  --faint: #9ba8c2;
-  /* A graphic that shows state, as a pending section's ring: 3.1:1 on white, the 3:1 WCAG asks of one. */
-  --ring: #8592b0;
+  --muted: #535773;
+  --faint: #9a9cad;
+  /* A graphic that shows state, as a pending section's ring: 4.5:1 on white, past the 3:1 WCAG asks of one. */
+  --ring: #72758c;
   /* Actions: the one blue, used for buttons and progress. */
-  --primary: #296bed;
-  --primary-hover: #1f5bd6;
+  --primary: #2365e6;
+  --primary-hover: #0046b7;
   --on-primary: #ffffff;
   /* Magenta, for links and accent marks — never for danger. */
   --accent: #b83b7c;
@@ -49,11 +49,11 @@
   --err-bg: #fdeef0;
   --danger: #c0243b;
   --danger-hover: #a51e32;
-  --focus: #296bed;
-  /* Shape: 12px small, 16px panels, 20px cards, 999px pills, and a soft navy shadow. */
-  --r-sm: 12px;
+  --focus: #2365e6;
+  /* Shape: 8px small, 16px panels, 24px cards, 999px pills, and a soft navy shadow. */
+  --r-sm: 8px;
   --r-panel: 16px;
-  --r-card: 20px;
+  --r-card: 24px;
   --r-pill: 999px;
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
   --shadow: 0 6px 11px rgb(8 63 146 / 0.04);
@@ -109,7 +109,7 @@ h1 {
 .chip {
   flex: none;
   margin: 0;
-  padding: 3px 7px;
+  padding: 4px 8px;
   border-radius: var(--r-pill);
   background: var(--chip);
   color: var(--muted);
@@ -246,7 +246,7 @@ li {
 h2.working {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 h2.working .spinner {
   width: 17px;
@@ -266,12 +266,12 @@ summary:focus-visible {
   display: inline-flex;
   align-items: center;
   margin: 0 0 6px;
-  padding: 3px 11px;
+  padding: 4px 12px;
   border-radius: var(--r-pill);
   background: var(--tint);
   color: var(--brand-text);
   font-size: 12px;
-  line-height: 17px;
+  line-height: 16px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
@@ -315,8 +315,8 @@ summary:focus-visible {
 }
 /* A remark in a soft panel, set apart from the flow. */
 .note {
-  margin: 13px 0 0;
-  padding: 9px 12px;
+  margin: 12px 0 0;
+  padding: 8px 12px;
   border-radius: var(--r-panel);
   background: var(--surface-2);
   color: var(--muted);
@@ -328,7 +328,7 @@ summary:focus-visible {
 .note.err {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
+  gap: 8px;
 }
 .note-icon {
   flex: none;
@@ -472,7 +472,7 @@ button.quiet:not([aria-disabled='true']):hover {
 }
 button.save-now {
   justify-self: start;
-  padding-inline: 14px;
+  padding-inline: 12px;
 }
 .dismiss {
   margin: 6px 0 0;
@@ -480,7 +480,7 @@ button.save-now {
 }
 /* What a block button does, said under it and read with it. One line in Roboto; balanced if a wider face wraps it. */
 .caption {
-  margin: 7px 0 0;
+  margin: 8px 0 0;
   text-align: center;
   color: var(--muted);
   font-size: 12.5px;
@@ -516,7 +516,7 @@ button[aria-disabled='true']:not(.busy) {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin: 14px 0 0;
+  margin: 12px 0 0;
 }
 /* A row's buttons share it evenly, as one pair; a pair too wide for a line stacks, each at full width. */
 .actions > button {
@@ -529,7 +529,7 @@ button[aria-disabled='true']:not(.busy) {
   position: sticky;
   bottom: 0;
   margin-top: 0;
-  padding: 10px 0 2px;
+  padding: 8px 0 2px;
   background: linear-gradient(to bottom, transparent, var(--bg) 10px);
 }
 .actions.sticky .consent {
@@ -545,7 +545,7 @@ button[aria-disabled='true']:not(.busy) {
   box-shadow: var(--shadow);
 }
 .confirm {
-  padding: 14px;
+  padding: 16px;
   margin: 12px 0 0;
 }
 .confirm p {
@@ -559,14 +559,14 @@ button[aria-disabled='true']:not(.busy) {
 
 /* ---- disclosures ---- */
 details.more {
-  margin: 18px 0 0;
+  margin: 16px 0 0;
   padding-top: 12px;
   border-top: 1px solid var(--line);
 }
 summary {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   cursor: pointer;
   list-style: none;
   font-weight: 500;
@@ -601,7 +601,7 @@ details.more summary:hover {
   color: var(--primary-hover);
 }
 .more-body {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
 }
 .included-group + .included-group {
   margin-top: 8px;
@@ -643,7 +643,7 @@ details.more summary:hover {
 }
 .limits {
   margin: 12px 0 0;
-  padding: 10px 0 0 16px;
+  padding: 8px 0 0 16px;
   border-top: 1px dashed var(--line);
   color: var(--muted);
   font-size: 12.5px;
@@ -656,7 +656,7 @@ details.more summary:hover {
 }
 .points {
   margin: 8px 0 0;
-  padding: 0 0 0 18px;
+  padding: 0 0 0 16px;
 }
 .points li {
   margin-bottom: 4px;
@@ -665,7 +665,7 @@ details.more summary:hover {
   margin-bottom: 0;
 }
 .points + .note {
-  margin-top: 9px;
+  margin-top: 8px;
 }
 .points li::marker {
   color: var(--accent);
@@ -681,7 +681,7 @@ details.more summary:hover {
   position: relative;
   padding: 1px 0 0 32px;
   min-height: 22px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 .numbered li::before {
   content: counter(step);
@@ -706,7 +706,7 @@ details.more summary:hover {
 /* The error and paused views' summary line under the heading. */
 .detail {
   min-height: 1.5em;
-  margin: 0 0 11px;
+  margin: 0 0 12px;
   color: var(--muted);
   font-size: 13px;
   overflow-wrap: anywhere;
@@ -720,8 +720,8 @@ details.more summary:hover {
   display: grid;
   /* One column no wider than the panel: its one-line rows end in an ellipsis instead of widening it. */
   grid-template-columns: minmax(0, 1fr);
-  gap: 7px;
-  padding: 9px 11px;
+  gap: 8px;
+  padding: 8px 12px;
   border: 1px solid var(--line-soft);
   border-radius: var(--r-panel);
   background: var(--surface-2);
@@ -820,7 +820,7 @@ details.more summary:hover {
 }
 /* The head of the finished lines' file counts, over their column: said once, small, like a table's. */
 .files-head {
-  margin: 7px 0 1px;
+  margin: 8px 0 2px;
   text-align: right;
   color: var(--muted);
   font-size: 11px;
@@ -841,7 +841,7 @@ details.more summary:hover {
 .stages li {
   display: flex;
   align-items: flex-start;
-  gap: 9px;
+  gap: 8px;
   color: var(--muted);
   /* 15px a line, back to back: the sections keep the popup under Chrome's 600px cap without crowding the 14px marks. */
   font-size: 12.5px;
@@ -910,7 +910,7 @@ details.more summary:hover {
 .reminder {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   padding-top: 8px;
   border-top: 1px solid var(--line-soft);
   color: var(--heading);
@@ -940,7 +940,7 @@ details.more summary:hover {
   align-items: center;
   gap: 12px;
   margin: 12px 0 0;
-  padding: 14px;
+  padding: 16px;
 }
 .file-icon {
   flex: none;
@@ -978,7 +978,7 @@ details.more summary:hover {
 }
 details.problems {
   margin: 12px 0 0;
-  padding: 11px 14px;
+  padding: 12px 16px;
   border: 1px solid color-mix(in srgb, var(--warn-rule) 40%, transparent);
   border-radius: var(--r-panel);
   background: var(--warn-bg);
@@ -1014,15 +1014,15 @@ details.problems p {
   user-select: all;
 }
 .unzip-cue {
-  margin: 10px 0 -4px;
+  margin: 8px 0 -4px;
   text-align: center;
 }
 
 /* ---- dev ---- */
 /* Dev-only build strip shown on the ready and paused screens when dev switches are active. */
 .dev-flags {
-  margin: 0 0 10px;
-  padding: 6px 10px;
+  margin: 0 0 8px;
+  padding: 6px 8px;
   border-radius: var(--r-sm);
   border: 1px dashed var(--warn-rule);
   background: var(--warn-bg);

@@ -218,7 +218,7 @@ const FEED: { at: number; path: string }[] = (() => {
 })();
 
 // ---- icons ----------------------------------------------------------------
-const ZIP_ICON = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#296bed" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M11 6h1M12 8.5h1M11 11h1M12 13.5h1"/><rect x="10.5" y="16" width="3" height="3" rx=".8"/></svg>';
+const ZIP_ICON = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#2365e6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M11 6h1M12 8.5h1M11 11h1M12 13.5h1"/><rect x="10.5" y="16" width="3" height="3" rx=".8"/></svg>';
 // Drawn so the triangle's centre of gravity sits on the middle of its box (a triangle centred by its
 // box looks pushed left), which is the whole of its optical centring - the circle then just centres it.
 const PLAY = '<svg viewBox="0 0 48 48" width="74" height="74"><path d="M18.5 13.5l17 10.5-17 10.5z" fill="#ffffff" stroke="#ffffff" stroke-width="3.5" stroke-linejoin="round"/></svg>';
@@ -237,7 +237,7 @@ function fileIcon(path: string): string {
 // ---- building blocks ---------------------------------------------------------
 function recordCard(c: Card): HTMLElement {
   const el = h('div', 'rec',
-    h('div', 'rec-head', svg(glyph(c.glyph, c.pink ? '#b83b7c' : '#296bed'), 'rec-icon' + (c.pink ? ' pink' : '')), h('span', 'rec-kind', c.kind)),
+    h('div', 'rec-head', svg(glyph(c.glyph, c.pink ? '#b83b7c' : '#2365e6'), 'rec-icon' + (c.pink ? ' pink' : '')), h('span', 'rec-kind', c.kind)),
     h('div', 'rec-title', c.title),
     h('div', 'rec-meta', c.meta),
   );
@@ -708,7 +708,7 @@ async function main(): Promise<void> {
 
     // The toolbar badge, as src/extension/background/ui.ts sets it.
     badge.textContent = run ? (run.status === 'done' ? '✓' : run.percent + '%') : '';
-    badge.style.background = run?.status === 'done' ? '#1a7a48' : '#296bed';
+    badge.style.background = run?.status === 'done' ? '#1a7a48' : '#2365e6';
     fade(badge, run ? 1 : 0);
     ext.style.setProperty('--ring-o', (pulse(t, T.clickIcon) * 0.9).toFixed(3));
     ext.style.setProperty('--ring-s', String(1 + 0.5 * (1 - pulse(t, T.clickIcon))));
@@ -730,8 +730,8 @@ async function main(): Promise<void> {
     if (startButton && !run) {
       const pressed = t >= T.clickStart && t < T.clickStart + 0.16;
       const hovered = t >= T.zoom + 1.85 && t < T.runFrom;
-      startButton.style.background = hovered ? '#1f5bd6' : '';
-      startButton.style.borderColor = hovered ? '#1f5bd6' : '';
+      startButton.style.background = hovered ? '#0046b7' : '';
+      startButton.style.borderColor = hovered ? '#0046b7' : '';
       startButton.style.transform = pressed ? 'scale(0.975)' : '';
     }
 
