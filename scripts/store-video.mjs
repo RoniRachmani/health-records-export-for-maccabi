@@ -99,7 +99,10 @@ function startEncoder(fps, work, wav) {
     // the conversion from RGB and the navy comes out a different navy.
     args = ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'png', '-i', '-',
       ...(wav ? ['-i', wav, '-map', '0:v', '-map', '1:a', '-c:a', 'aac', '-b:a', '320k', '-shortest'] : []),
+      // Level 5.2 is the most Apple's hardware decoders take: left to itself, -tune animation asks
+      // for 10 reference frames, which at 4K60 means level 6, and QuickTime then smears stale blocks.
       '-c:v', 'libx264', '-preset', BEFORE_THURSDAY ? 'medium' : 'slow', '-crf', '16', '-tune', 'animation',
+      '-profile:v', 'high', '-level:v', '5.2',
       '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-pix_fmt', 'yuv420p',
       '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
       '-movflags', '+faststart', PARTIAL];
