@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
     <title>Export your Maccabi medical records for Claude or ChatGPT</title>
-    <meta name="description" content="Free Chrome extension: save everything from Maccabi Online to your computer, then ask Claude or ChatGPT what changed and what stands out. Unofficial." />
+    <meta name="description" content="Free Chrome extension: export your medical file and available records from Maccabi Online as one ZIP, then explore them with Claude or ChatGPT. Unofficial." />
     <link rel="canonical" href="https://maccabi.ronirachmani.com/" />
     <link rel="icon" href="icons/icon-32.png" type="image/png" sizes="32x32" />
     <!-- Search results draw the icon at a multiple of 48px. -->
@@ -14,7 +14,7 @@
     <!-- The site's name, which search results print above the page's title. -->
     <meta property="og:site_name" content="Maccabi Health Records Takeout" />
     <meta property="og:title" content="Your whole Maccabi history, and a genius friend who's read all of it" />
-    <meta property="og:description" content="Save everything from Maccabi Online to your computer, then ask an AI assistant anything about it: what changed, what stands out, what to do next. Unofficial." />
+    <meta property="og:description" content="Export your medical file and available records from Maccabi Online as one ZIP on your computer, then explore them with Claude or ChatGPT. Unofficial." />
     <meta property="og:image" content="https://maccabi.ronirachmani.com/og-site.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -22,7 +22,7 @@
     <meta property="og:url" content="https://maccabi.ronirachmani.com/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Your whole Maccabi history, and a genius friend who's read all of it" />
-    <meta name="twitter:description" content="Save everything from Maccabi Online to your computer, then ask an AI assistant anything about it: what changed, what stands out, what to do next. Unofficial." />
+    <meta name="twitter:description" content="Export your medical file and available records from Maccabi Online as one ZIP on your computer, then explore them with Claude or ChatGPT. Unofficial." />
     <meta name="twitter:image" content="https://maccabi.ronirachmani.com/og-site.png" />
     <link rel="stylesheet" href="pages.css" />
     <link rel="stylesheet" href="ai-assistant.css" />
@@ -52,7 +52,7 @@
       <div class="hero-text">
         <meta itemprop="name" content="Maccabi Health Records Takeout" />
         <h1>Your whole Maccabi history, and <em>a genius friend who's read all of it</em></h1>
-        <p class="lede" itemprop="description">A free Chrome extension that saves everything from Maccabi Online to your computer, so you can ask Claude or ChatGPT what changed, what stands out, and what to do next.</p>
+        <p class="lede" itemprop="description">Use this free Chrome extension to save your medical file, available records and PDFs from Maccabi Online in one ZIP on your computer. Then ask Claude or ChatGPT what changed and what stands out.</p>
         <div class="cta"><a class="install-btn" itemprop="installUrl" href="https://chromewebstore.google.com/detail/lmjcbhajlnbpldofejcglcdclceampjp?utm_source=site&amp;utm_medium=landing&amp;utm_campaign=hero"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 3v9.5M6.2 8.8L10 12.6l3.8-3.8M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>Add to Chrome — free</a><a class="watch" href="https://youtu.be/ypmsdEyAXS8"><span class="play"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 1l11 6-11 6z" /></svg></span><span>Watch an export<small>1 minute, narrated</small></span></a><a class="gh" href="https://github.com/RoniRachmani/health-records-export-for-maccabi"><img src="images/github-invertocat-black.svg" alt="" width="20" height="20" />Open source on GitHub</a></div>
         <p class="hero-trust">Free · Stays on your computer · No server · Open source</p>
         <p class="cta-note">It installs in Chrome on a computer, not on a phone.</p>
@@ -207,7 +207,9 @@
           <div class="panel" id="p-labs">
             <div class="chat">
               <p class="msg you">My vitamin D was low. Did the treatment help?</p>
-              <div class="msg bot"><svg class="worked" viewBox="0 0 420 222" role="img" aria-label="Vitamin D: 11, then 24, then 17, against a healthy range of 20 to 50, over the visits, prescriptions, purchases and the doctor's message on the same dates.">
+              <div class="msg bot">
+                <p>Vitamin D rose into range after treatment, then fell below it again.</p>
+                <svg class="worked" viewBox="0 0 420 222" role="img" aria-label="Vitamin D: 11, then 24, then 17, against a healthy range of 20 to 50, over the visits, prescriptions, purchases and the doctor's message on the same dates.">
   <rect class="healthy" x="70" y="14" width="338" height="57.6" />
   <rect class="winter" x="79.6" y="14" width="46.9" height="96" /><text class="win-k" x="103.1" y="10" text-anchor="middle">winter</text><rect class="winter" x="192.5" y="14" width="46.4" height="96" /><text class="win-k" x="215.7" y="10" text-anchor="middle">winter</text><rect class="winter" x="304.9" y="14" width="46.7" height="96" /><text class="win-k" x="328.3" y="10" text-anchor="middle">winter</text>
   <text class="band-k" x="404" y="27" text-anchor="end">healthy, 20 to 50</text>
@@ -362,14 +364,14 @@
                   </div>
                   <div class="hos-card">
                     <p class="hos-h">Trend over the years</p>
-                    <p class="hos-note">The shaded band is the lab's range. <span class="hos-select">Cholesterol (LDL)</span></p>
+                    <p class="hos-note">LDL rose from 118 to 142 mg/dL and has been above the lab's range since 2024. <span class="hos-select">Cholesterol (LDL)</span></p>
                     <svg class="hos-chart" viewBox="0 0 420 170" role="img" aria-label="Cholesterol from 118 in 2021 to 142 in 2026, above the lab's range of up to 130 since 2024">
                       <rect class="rng" x="40" y="68" width="372" height="72" rx="4" />
-                      <text class="tk" x="34" y="72" text-anchor="end">130</text><text class="tk" x="34" y="144" text-anchor="end">100</text>
+                      <text class="tk" x="37" y="72" text-anchor="end">130</text><text class="tk" x="37" y="144" text-anchor="end">100</text>
                       <polyline class="ln" points="52,96.8 122,89.6 192,75.2 262,65.6 332,53.6 402,39.2" />
                       <circle cx="52" cy="96.8" r="3.5" /><circle cx="122" cy="89.6" r="3.5" /><circle cx="192" cy="75.2" r="3.5" /><circle cx="262" cy="65.6" r="3.5" /><circle cx="332" cy="53.6" r="3.5" /><circle class="end" cx="402" cy="39.2" r="5" />
                       <text class="val" x="52" y="114">118</text><text class="val" x="402" y="26" text-anchor="end">142</text>
-                      <text class="tk" x="52" y="162" text-anchor="middle">2021</text><text class="tk" x="122" y="162" text-anchor="middle">2022</text><text class="tk" x="192" y="162" text-anchor="middle">2023</text><text class="tk" x="262" y="162" text-anchor="middle">2024</text><text class="tk" x="332" y="162" text-anchor="middle">2025</text><text class="tk" x="402" y="162" text-anchor="middle">2026</text>
+                      <text class="tk" x="52" y="162" text-anchor="middle">2021</text><text class="tk hos-wide" x="122" y="162" text-anchor="middle">2022</text><text class="tk hos-wide" x="192" y="162" text-anchor="middle">2023</text><text class="tk" x="262" y="162" text-anchor="middle">2024</text><text class="tk hos-wide" x="332" y="162" text-anchor="middle">2025</text><text class="tk" x="412" y="162" text-anchor="end">2026</text>
                     </svg>
                   </div>
                 </div>

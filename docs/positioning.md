@@ -80,8 +80,8 @@ listing says it's free. Too much about privacy reads as suspicious.
 **Headline:**
 > Your whole Maccabi history, and a genius friend who's read all of it
 
-**Subline:** Save everything from Maccabi Online to your computer, then ask anything: what changed, what stands out,
-what to do next.
+**Subline:** Save your medical file, available records and PDFs from Maccabi Online in one ZIP on your computer.
+Then ask Claude or ChatGPT what changed and what stands out.
 
 **Alternatives we didn't choose:**
 - "Your personal health case manager" sounds institutional and like medical advice. It still works as a section title.
@@ -99,7 +99,7 @@ what to do next.
 ## Use cases: Ask
 
 The landing page shows nine, as tabs in one Ask section (Round 7 of the mockups, the approved one). Each is a question
-the member asks, answered with a picture. Only *Before a visit* and *What I spent* add words to it. Each answer draws
+the member asks, answered with a picture. *Did it work?*, *Before a visit* and *What I spent* add a short takeaway. Each answer draws
 on several areas of the export, not one metric. They're ordered as a new user reaches for them.
 
 | Tab | Question | What the answer shows | Value to the customer |
@@ -265,9 +265,8 @@ Nothing shown comes from a real account.
   trend against the season. Explaining one record well is not enough: every example should link at least two.
 - **Relatable, not clinical.** Say "cholesterol" and "blood sugar", not "LDL" and "HbA1c". Avoid jargon and technical
   terms.
-- **The picture is the answer.** People don't read long AI answers. Draw it, and add words only for what a picture
-  can't say: a suggestion, a question to ask, a total. Don't add a closing sentence that repeats the picture, or a
-  line listing its sources.
+- **The picture is the answer.** People don't read long AI answers. Add a short takeaway when the reader would
+  otherwise need to interpret a chart, or when the answer calls for a suggestion, a question to ask or a total.
 - **Many records, many areas.** An example shouldn't lean on one metric. Draw it from several areas of the export at
   once: tests, visit notes, purchases, referrals, approvals, messages, sick notes. *What I spent* is the exception:
   one area, linked only to the knee operation.

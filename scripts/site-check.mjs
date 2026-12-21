@@ -36,7 +36,6 @@ const PICTURES = [
   '#p-summary .chat',
   '#p-labs .chat',
   '#healthos-picture',
-  '#collect .numbered',
   '#collect-clip',
   '#folder-clip',
   '#app-claude',
@@ -145,6 +144,12 @@ async function check(stage, [width, height]) {
     return [...new Set(out)];
   })()`);
   fails.push(...stray);
+
+  // Instructions must be readable as soon as the collection section is opened by its link.
+  await page.evaluate("location.hash = 'collect', " + settle);
+  const fadedSteps = await page.evaluate(`Array.from(document.querySelectorAll('#collect .numbered li'))
+    .filter((step) => getComputedStyle(step).opacity !== '1').map((step) => step.querySelector('strong')?.textContent)`);
+  if (fadedSteps.length) fails.push('collection instructions fade at #collect: ' + fadedSteps.join(', '));
 
   // Nothing moves the page sideways on a phone.
   if (width <= 375) {
