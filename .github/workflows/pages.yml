@@ -64,7 +64,7 @@ jobs:
           # Only what the film is drawn from: its own code, the popup it photographs, the icons, and the version the
           # popup prints. The pages in public/ and site/ are not, so changing them deploys without a render. The number
           # after "clips-" stands for the ffmpeg lines below: raise it when their times, crop or encoding change.
-          key: clips-8-${{ hashFiles('store/src/**', 'src/extension/**', 'public/icons/**', 'scripts/stage.mjs', 'scripts/store-video.mjs', 'store/vite.config.ts', 'package.json', 'package-lock.json') }}
+          key: clips-9-${{ hashFiles('store/src/**', 'src/extension/**', 'public/icons/**', 'scripts/stage.mjs', 'scripts/store-video.mjs', 'store/vite.config.ts', 'package.json', 'package-lock.json') }}
       - name: Render the clips
         if: steps.clips.outputs.cache-hit != 'true'
         run: |
@@ -83,8 +83,9 @@ jobs:
             -map "[v]" -c:v libx264 -preset slow -crf 23 -tune animation -pix_fmt yuv420p \
             -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv \
             -movflags +faststart _clips/run.mp4
-          # WebP: a PNG of an H.264 frame is nearly the clip's own size.
-          ffmpeg -y -loglevel error -i _clips/run.mp4 -frames:v 1 -c:v libwebp -quality 90 _clips/run.webp
+          # WebP: a PNG of an H.264 frame is nearly the clip's own size. Scaled for the page's column (<= 406px CSS).
+          ffmpeg -y -loglevel error -i _clips/run.mp4 -frames:v 1 \
+            -vf "scale=600:-2:flags=lanczos" -c:v libwebp -quality 75 -compression_level 6 _clips/run.webp
           ls -l _clips
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Assemble the site
@@ -96,9 +97,19 @@ jobs:
           mkdir -p _site/images
           cp docs/images/chrome-web-store-badge.png _site/images/
           cp -R _clips _site/clips
-          # Bust browser CSS caches on every deploy so new HTML never pairs with stale styles.
+          # Combine and minify the landing page's three stylesheets into one file (source files in site/ stay
+          # unminified and readable), and bust browser CSS caches on every deploy so new HTML never pairs with stale styles.
           ver=${GITHUB_SHA:0:7}
-          sed -i -E "s#href=\"(pages|ai-assistant|site)\.css\"#href=\"\1.css?v=$ver\"#g" _site/index.html
+          node --input-type=module -e "
+            import { readFileSync, writeFileSync } from 'node:fs';
+            import { transform } from 'lightningcss';
+            const css = ['public/pages.css', 'site/ai-assistant.css', 'site/site.css']
+              .map((f) => readFileSync(f, 'utf8'))
+              .join('\n');
+            const { code } = transform({ filename: 'site.bundle.css', code: Buffer.from(css), minify: true });
+            writeFileSync('_site/site.bundle.css', code);
+          "
+          sed -i -E "s#<link rel=\"stylesheet\" href=\"pages\.css\" />#<link rel=\"stylesheet\" href=\"site.bundle.css?v=$ver\" />#; /<link rel=\"stylesheet\" href=\"(ai-assistant|site)\.css\" \/>/d" _site/index.html
           # stamp <address> <the files the page is made of>
           stamp() {
             local day=$(git log -1 --format=%cs -- "${@:2}")

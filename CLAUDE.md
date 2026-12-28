@@ -48,6 +48,7 @@ npm run site-check                # the popup's states under 600px, then the lan
 npm run site-check -- popup       # just the popup's height (CI runs this)
 npm run site-check -- frames .path scroll 10 375x812   # photograph one picture as it scrolls in (or `time 0 13 0.5`)
 npm run site-check -- styles save   # keep every computed style of the page, popup and store images; `-- styles` after a CSS change proves nothing moved
+npm run psi                       # PageSpeed Insights API v5 on the live landing page (mobile + desktop, all 4 categories; PSI_API_KEY via op run)
 ```
 
 Asked to run a test on the owner's account: start `npm run live` in a Terminal-panel tab (it signs itself in and

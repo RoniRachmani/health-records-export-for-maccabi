@@ -152,3 +152,13 @@ DEV_KNOWLEDGE_KEY='op://Private/zt4ln75wipcffpynpduvbmmz2u/credential' \
   op run -- sh -c 'curl -s -H "x-goog-api-key: $DEV_KNOWLEDGE_KEY" \
     "https://developerknowledge.googleapis.com/v1alpha/documents:searchDocumentChunks?query=chrome+extensions&pageSize=1"'
 ```
+
+## Google PageSpeed Insights API
+
+API key in GCP project `roni-personal-apis` (restricted to `pagespeedonline.googleapis.com`, free tier 25,000 queries/day), stored in 1Password (`PSI_API_KEY` in `.env.tpl`, `op://Private/segmyoazmdgpboerfazhzacahq/credential`). Runs Lighthouse v5 (`runPagespeed`) for `mobile` and `desktop` across all four categories:
+
+```sh
+npm run psi                                    # mobile + desktop on https://maccabi.ronirachmani.com/
+npm run psi -- --strategy mobile --json        # one strategy, machine-readable JSON
+npm run psi -- --min 95                        # fail (exit 2) if any category score is below 95
+```

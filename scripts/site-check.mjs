@@ -292,7 +292,7 @@ async function styles(stage, action) {
     for (const motion of ['no-preference', 'reduce']) {
       const page = await stage.open(path, w, h, 1, 'true');
       try {
-        if (path !== PAGE) await page.evaluate(drawn);
+        if (name.startsWith('popup ')) await page.evaluate(drawn);
         await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: motion }] });
         const radios = await page.evaluate(`[...document.querySelectorAll('input[type=radio]')].map((r) => r.id)`);
         for (const id of [null, ...radios]) {
