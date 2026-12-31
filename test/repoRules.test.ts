@@ -4,7 +4,7 @@
 // one origin the terminal scripts spell for themselves, and the product's name wherever it is written out. The popup's 600px is checked in Chrome instead
 // (npm run site-check -- popup), since it takes a layout.
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { STAGES } from '../src/extension/popup/model';
@@ -14,6 +14,7 @@ import { MACCABI_ORIGIN } from '../src/extension/shared/state';
 import { FOLDERS } from '../store/src/parts';
 import pkg from '../package.json';
 import { renderPolicy } from '../scripts/policy-pages.mjs';
+import { renderSiteMarkdown } from '../scripts/site-markdown.mjs';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 
@@ -105,6 +106,20 @@ describe("the landing page's opened export", () => {
 });
 
 // ---- public/third-party-notices.txt ---------------------------------------------------------------
+
+describe("the landing page's copies for AI agents", () => {
+  it('site/index.md is what scripts/site-markdown.mjs writes from site/index.html', () => {
+    // Edit the page, then run `node scripts/site-markdown.mjs`: the copy is never edited by hand.
+    expect(read('site/index.md')).toBe(renderSiteMarkdown(read('site/index.html')));
+  });
+
+  it('site/llms.txt links only to pages the site has, the Markdown copy among them', () => {
+    const paths = [...read('site/llms.txt').matchAll(/\]\(https:\/\/maccabi\.ronirachmani\.com\/([^)]*)\)/g)].map((m) => m[1]);
+    expect(paths).toContain('index.md');
+    // The Pages workflow lays site/ over public/.
+    expect(paths.filter((p) => !existsSync('site/' + p) && !existsSync('public/' + p))).toEqual([]);
+  });
+});
 
 describe('public/third-party-notices.txt', () => {
   it('names every runtime dependency at the version that ships', () => {

@@ -431,6 +431,9 @@ The promo video, its soundtrack and the *Before Thursday* draft film are in
   The landing page's guide to opening an export (`site/index.html`, from `#where`), which the popup's "Open it in an
   AI" opens, must agree with the README's *Hand it to an AI assistant* on the facts that section keeps: the apps, the first
   message and the safeguards. The Privacy Policy lists the links the extension opens: add to it before adding another.
+- **Keep the landing page's Markdown copy in sync.** After a change to `site/index.html`, run `node scripts/site-markdown.mjs`,
+  which writes `site/index.md`, the copy AI agents read; `test/repoRules.test.ts` fails while the two differ.
+  `site/llms.txt`, which points agents to it, is written by hand: update it when a fact it states changes.
 - **Keep [public/third-party-notices.txt](public/third-party-notices.txt) current.** It carries the licenses of
   third-party code bundled into the package (fflate, and Vite's module preload polyfill). Update it when a runtime
   dependency is added or upgraded; `test/repoRules.test.ts` checks the names and versions.

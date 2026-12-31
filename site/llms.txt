@@ -1,0 +1,28 @@
+# Maccabi Health Records Takeout
+
+> A free, open-source Chrome extension that saves a Maccabi member's medical file, available records and PDFs from Maccabi Online as one ZIP on their own computer, ready to open in Claude or ChatGPT. Unofficial: not affiliated with, endorsed by or sponsored by Maccabi Healthcare Services.
+
+- It works in Chrome on a computer, version 120 or newer. There is no phone version.
+- It reads Maccabi Online only, not Clalit, Meuhedet or Leumit, and saves only the signed-in member's own account.
+- The records go from Maccabi Online to the member's computer. The extension has no server, and nothing is sent to its developer. An AI assistant reads the records only if the member opens the folder in one.
+- Each export orders a fresh copy of the member's full medical file, so Maccabi texts them as it starts. Everything else it does only reads.
+- Not included: imaging studies (DICOM) and care outside Maccabi Online.
+- To use an export, unzip it and open the whole folder in the Claude desktop app, Claude Code, ChatGPT Work or Codex. The first message to send: "Read README.md first. Then summarize my health history from my full medical file."
+- Every health record shown on the site is made up.
+
+## Website
+
+- [Landing page](https://maccabi.ronirachmani.com/index.md): the whole page as Markdown: what to ask, how an export works, what is in the folder, how to open it in Claude or ChatGPT, common questions, and what the extension can and can't do
+- [Privacy Policy](https://maccabi.ronirachmani.com/privacy.html): what the extension reads, keeps and sends
+- [Terms of Use](https://maccabi.ronirachmani.com/terms.html): the terms for using it
+
+## Get it
+
+- [Chrome Web Store](https://chromewebstore.google.com/detail/lmjcbhajlnbpldofejcglcdclceampjp): install the extension
+- [Source on GitHub](https://github.com/RoniRachmani/health-records-export-for-maccabi): the code and the README, with every folder of the export
+- [Report a problem](https://github.com/RoniRachmani/health-records-export-for-maccabi/issues): the issue tracker
+
+## Optional
+
+- [Watch an export](https://youtu.be/ypmsdEyAXS8): a one-minute narrated film
+- [Third-party notices](https://maccabi.ronirachmani.com/third-party-notices.txt): licences of the code it ships with
