@@ -21,7 +21,7 @@ const TILE = '.tile3, .hos-tiles > .hos-card, .act > div';
 /** @param {string} s */
 const tidy = (s) => s.replace(/\s+/g, ' ').trim();
 /** @param {string} s */
-const escape = (s) => s.replace(/[\\*[\]<`]/g, '\\$&');
+const escape = (s) => s.replace(/[\\*[\]<`|]/g, '\\$&');
 
 /** A link as the copy needs it: whole, and without the page's own campaign tags. @param {string} href */
 function link(href) {
@@ -75,7 +75,7 @@ function inlineElement(el) {
 function table(table) {
   /** @type {string[][]} */
   const rows = [...table.querySelectorAll('tr')].map((tr) =>
-    [...tr.children].map((cell) => tidy(inline(cell)).replace(/\|/g, '\\|')));
+    [...tr.children].map((cell) => tidy(inline(cell))));
   const [head, ...body] = rows;
   const kept = head.map((_, i) => body.some((row) => row[i]));
   const line = (/** @type {string[]} */ row) => `| ${row.filter((_, i) => kept[i]).join(' | ')} |`;
