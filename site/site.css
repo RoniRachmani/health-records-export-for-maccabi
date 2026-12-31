@@ -934,7 +934,7 @@ h2 {
   border-color: #1f1f1f;
 }
 .appwin.gpt .rail .more {
-  color: #8a8a8a;
+  color: #6f6f6f;
   letter-spacing: 1px;
 }
 .appwin.gpt .rail .me {
@@ -942,7 +942,7 @@ h2 {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #8e9a9a;
+  background: #6f7878;
   color: var(--on-primary);
   font-size: 8px;
   display: grid;
