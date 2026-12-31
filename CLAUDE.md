@@ -294,6 +294,9 @@ renamed is then a `kind: 'shape'` problem (the site may have changed), not a sec
   `test-results/` (a result's `details/` JSON beside its `files/` PDF of the same name, the film's earlier drill) in step
   with the export. Its copy follows `docs/positioning.md`, and must agree
   with the README's opening and its *Hand it to an AI assistant* on the facts they share.
+- **The landing page has a Markdown copy for AI agents**: after any change to `site/index.html`, run
+  `node scripts/site-markdown.mjs`, which writes `site/index.md` from it (`repoRules.test.ts` fails while they differ).
+  `site/llms.txt`, the site's summary and links for agents, is written by hand: keep its facts in step with the page's.
 - **The landing page's motion is CSS, and it ends where the still page is**: the rules (scroll timelines, no
   `overflow: hidden` around them, reduced motion) are in `site/CLAUDE.md`; `npm run site-check` is the gate.
 - **Keep `public/third-party-notices.txt` current** when a runtime dependency changes (only `fflate`

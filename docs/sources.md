@@ -540,6 +540,8 @@ Read for how to use a tool, not for anything the project says. *Checked* 10 Dece
   [Privacy Policy](privacy.md); its privacy policy (no cookies for visitors, and the IP address and User-Agent are never
   stored); and its API, read for [apis.md](apis.md).
 - [Vercel's production checklist](https://vercel.com/docs/production-checklist), read for the landing page.
+- [The /llms.txt file](https://llmstxt.org/), read on 31 December 2026: the format of `site/llms.txt`, the name of the
+  page's Markdown copy (`index.md`), and the `alternate` and `describedby` links that point to them.
 
 ### Making the film and the store images
 
