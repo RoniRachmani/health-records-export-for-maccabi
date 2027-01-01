@@ -54,6 +54,7 @@ where an assistant can read all of it.
     <img src="docs/images/readme-keep-light.svg" alt="Yours to keep, and to grow. Take it to any doctor, keep it through a switch of health fund, and add to it as you go." width="256">
   </picture>
 </p>
+
 The medical file is ordered for the widest range Maccabi allows, and the export includes what the site's own screens cut
 off. Some things [aren't included](#not-included). The assistant advises; you and your doctor decide.
 
