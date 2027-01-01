@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 300" role="img" aria-labelledby="t" font-family="Roboto, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <title id="t">Everything, in one place</title>
+  <rect x="1" y="1" width="254" height="298" rx="20" fill="#0e2e5e" stroke="#2a4f8a" stroke-width="1.25"/>
+  <rect x="10" y="10" width="236" height="158" rx="13" fill="#163a6e"/>
+  <g transform="translate(42 52) rotate(-14) scale(0.6)"><rect width="120" height="156" rx="12" fill="#2a4f8a"/><path d="M22 36h62M22 58h76M22 80h50" stroke="#658cd9" stroke-width="6" stroke-linecap="round"/></g>
+  <g transform="translate(147 36) rotate(14) scale(0.6)"><rect width="120" height="156" rx="12" fill="#2a4f8a"/><path d="M22 36h62M22 58h76M22 80h50" stroke="#658cd9" stroke-width="6" stroke-linecap="round"/></g>
+  <g transform="translate(92 22) rotate(0) scale(0.6)"><rect width="120" height="156" rx="12" fill="#2a4f8a"/><path d="M22 36h62M22 58h76M22 80h50" stroke="#658cd9" stroke-width="6" stroke-linecap="round"/></g>
+  <svg x="70" y="42" width="116" height="116" viewBox="0 0 24 24"><g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M2.75 7A2.75 2.75 0 0 1 5.5 4.25L9.031 4.25A0.8 0.8 0 0 1 9.64 4.53L11.51 6.72A0.8 0.8 0 0 0 12.119 7L18.5 7A2.75 2.75 0 0 1 21.25 9.75L21.25 18.25A2.75 2.75 0 0 1 18.5 21L5.5 21A2.75 2.75 0 0 1 2.75 18.25Z" transform="translate(-1.1 -1.1)" stroke="#f1c1cd" stroke-width="2.55"/>
+    <path d="M2.75 7A2.75 2.75 0 0 1 5.5 4.25L9.031 4.25A0.8 0.8 0 0 1 9.64 4.53L11.51 6.72A0.8 0.8 0 0 0 12.119 7L18.5 7A2.75 2.75 0 0 1 21.25 9.75L21.25 18.25A2.75 2.75 0 0 1 18.5 21L5.5 21A2.75 2.75 0 0 1 2.75 18.25Z" fill="#ffffff" stroke="#083f92" stroke-width="1.6"/>
+    <path d="M12 11.25v5.5M9.4 14.15L12 16.75l2.6-2.6" stroke="#083f92" stroke-width="1.6"/>
+  </g></svg>
+  <text x="19" y="202" font-size="15.5" font-weight="600" fill="#ffffff">Everything, in one place</text>
+  <g font-size="13.5" fill="#c4e5f8">
+    <text x="19" y="228">Your full medical file, plus</text>
+    <text x="19" y="248">every result, visit, letter and</text>
+    <text x="19" y="268">prescription the site has.</text>
+  </g>
+</svg>

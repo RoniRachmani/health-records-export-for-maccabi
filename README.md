@@ -40,23 +40,20 @@
 Maccabi Online shows your records one page at a time, within date limits. The export puts every record in one place,
 where an assistant can read all of it.
 
-<table>
-  <tr>
-    <td width="33%" valign="top">
-      📁<br><b>Everything, in one place</b><br><br>
-      Your full medical file, plus every result, visit, prescription, referral, vaccination and letter the site has.
-    </td>
-    <td width="33%" valign="top">
-      💬<br><b>A friend who's read it all</b><br><br>
-      It reads the Hebrew, answers in plain English, and names the record behind every answer, so you can check it.
-    </td>
-    <td width="33%" valign="top">
-      🌱<br><b>Yours to keep, and to grow</b><br><br>
-      Take it to any doctor, keep it through a move or a switch of health fund, and add to it as you go.
-    </td>
-  </tr>
-</table>
-
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-everything-dark.svg">
+    <img src="docs/images/readme-everything-light.svg" alt="Everything, in one place. Your full medical file, plus every result, visit, letter and prescription the site has." width="256">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-friend-dark.svg">
+    <img src="docs/images/readme-friend-light.svg" alt="A friend who's read it all. Reads the Hebrew, answers in plain English, and names the record behind every answer." width="256">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-keep-dark.svg">
+    <img src="docs/images/readme-keep-light.svg" alt="Yours to keep, and to grow. Take it to any doctor, keep it through a switch of health fund, and add to it as you go." width="256">
+  </picture>
+</p>
 The medical file is ordered for the widest range Maccabi allows, and the export includes what the site's own screens cut
 off. Some things [aren't included](#not-included). The assistant advises; you and your doctor decide.
 
@@ -64,7 +61,7 @@ off. Some things [aren't included](#not-included). The assistant advises; you an
   <a href="https://youtu.be/ypmsdEyAXS8">
     <img src="store/assets/video-poster.png" alt="Watch an export, start to finish: a one-minute video" width="720">
   </a><br>
-  <sub>▶︎ <a href="https://youtu.be/ypmsdEyAXS8">Watch an export, start to finish</a> · 1 minute, narrated · every record shown is made up</sub>
+  <sub><a href="https://youtu.be/ypmsdEyAXS8">Watch an export, start to finish</a> · 1 minute, narrated · every record shown is made up</sub>
 </p>
 
 ## Install
@@ -160,7 +157,10 @@ One folder, `maccabi-export-YYYY-MM-DD/`, with your full medical file at the top
 each record as the site's own data (JSON) with its PDF beside it.
 
 <p align="center">
-  <img src="store/assets/screenshot-2-whole.png" alt="Years of records. One place: an illustrated export folder listing the medical file, test results, visit summaries, prescriptions, referrals and vaccinations" width="720">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-zip-dark.svg">
+    <img src="docs/images/readme-zip-light.svg" alt="An illustrated export folder: the full medical file and README.md, then folders for test results, visit summaries, medications and prescriptions, referrals, vaccinations and letters" width="100%">
+  </picture>
 </p>
 
 <details>
@@ -255,7 +255,10 @@ in `files/` instead — those say so in their own `omitted` field.
 
 <p align="center">
   <a href="https://maccabi.ronirachmani.com/#ask">
-    <img src="store/assets/screenshot-3-advice.png" alt="Better questions. A fuller picture: a made-up assistant answer to 'Did my vitamin D improve?', showing three results over time and the folder they came from" width="720">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-ask-dark.svg">
+      <img src="docs/images/readme-ask-light.svg" alt="A made-up answer to 'Did my vitamin D improve?': it rose, then fell again, from 11 to 24 to 17, naming the test-results folder as its source" width="100%">
+    </picture>
   </a>
 </p>
 

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 300" role="img" aria-labelledby="t" font-family="Roboto, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+  <title id="t">Yours to keep, and to grow</title>
+  <rect x="1" y="1" width="254" height="298" rx="20" fill="#f1f9fe" stroke="#c4e5f8" stroke-width="1.25"/>
+  <rect x="10" y="10" width="236" height="158" rx="13" fill="#e6f7ff"/>
+  <rect x="36" y="120" width="28" height="26" rx="7" fill="#c4e5f8"/><path d="M43 132h14" stroke="#658cd9" stroke-width="3" stroke-linecap="round"/>
+  <rect x="74" y="108" width="28" height="38" rx="7" fill="#c4e5f8"/><path d="M81 120h14" stroke="#658cd9" stroke-width="3" stroke-linecap="round"/>
+  <rect x="112" y="94" width="28" height="52" rx="7" fill="#c4e5f8"/><path d="M119 106h14" stroke="#658cd9" stroke-width="3" stroke-linecap="round"/>
+  <rect x="150" y="76" width="28" height="70" rx="7" fill="#c4e5f8"/><path d="M157 88h14" stroke="#658cd9" stroke-width="3" stroke-linecap="round"/>
+  <rect x="188" y="54" width="28" height="92" rx="7" fill="#f1c1cd"/><path d="M195 66h14" stroke="#b83b7c" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="202" cy="34" r="13" fill="#2365e6"/>
+  <path d="M202 28v12M196 34h12" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+  <text x="19" y="202" font-size="15.5" font-weight="600" fill="#083f92">Yours to keep, and to grow</text>
+  <g font-size="13.5" fill="#535773">
+    <text x="19" y="228">Take it to any doctor, keep it</text>
+    <text x="19" y="248">through a switch of health fund,</text>
+    <text x="19" y="268">and add to it as you go.</text>
+  </g>
+</svg>

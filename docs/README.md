@@ -31,6 +31,6 @@ and [CONTRIBUTING.md](../CONTRIBUTING.md), for contributors.
 | [apis.md](apis.md) | The commands for the store API (status, upload, numbers) and how long store review has taken, GoatCounter, GitHub traffic and the store's Google Analytics | You read a number, or send a release to the store |
 | [sources.md](sources.md) | The outside sources the project learned from (the Ministry of Health, Health in ChatGPT, Maccabi's own pages and the rest), and which ones decided something | You cite a source, or want to know where a fact came from |
 
-[images/](images/) holds the README's hero (one SVG for GitHub's light theme, one for its dark), its screenshot and Google's store
-badge; CLAUDE.md says what the last two may and may not
+[images/](images/) holds the README's pictures (`readme-*.svg`, a light and a dark one of each, drawn by
+`node scripts/readme-art.mjs`), its screenshot and Google's store badge; CLAUDE.md says what the last two may and may not
 show.
