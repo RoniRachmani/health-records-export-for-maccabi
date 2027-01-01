@@ -1,16 +1,18 @@
-# Maccabi Health Records Takeout - Ready for AI
+<p align="center">
+  <a href="https://maccabi.ronirachmani.com/#ask">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-hero-dark.svg">
+      <img src="docs/images/readme-hero-light.svg" alt="Your whole Maccabi history, and a genius friend who's read all of it. Beside it, an export folder and a made-up assistant answer citing a penicillin rash in medical-file.pdf, page 14" width="100%">
+    </picture>
+  </a>
+</p>
 
-**Your whole Maccabi history, and a genius friend who's read all of it.**
+<h1 align="center">Maccabi Health Records Takeout - Ready for AI</h1>
 
-Save everything from [Maccabi Online](https://online.maccabi4u.co.il) to your computer, then ask anything: what
-changed, what stands out, what to do next. This Chrome extension saves your records and their PDFs as one
-ZIP, and you open the folder in the Claude or ChatGPT desktop app. It's free, and your records stay on your computer.
-
-Maccabi Online shows your records one page at a time, within date limits. The export puts every record in one place,
-where an assistant can read all of it.
-
-> [!NOTE]
-> Unofficial. Not affiliated with, endorsed by or sponsored by Maccabi Healthcare Services.
+<p align="center">
+  Save everything from <a href="https://online.maccabi4u.co.il">Maccabi Online</a> to your computer as one ZIP, then open
+  the folder in the Claude or ChatGPT desktop app and ask anything: <b>what changed, what stands out, what to do next.</b>
+</p>
 
 <p align="center">
   <a href="https://chromewebstore.google.com/detail/lmjcbhajlnbpldofejcglcdclceampjp?utm_source=github&amp;utm_medium=readme">
@@ -19,37 +21,49 @@ where an assistant can read all of it.
 </p>
 
 <p align="center">
-  <a href="https://maccabi.ronirachmani.com/#ask">
-    <img src="store/assets/screenshot-1-ask.png" alt="Your whole Maccabi history. Ready to ask: an export folder illustration and a synthetic assistant answer citing a penicillin rash in medical-file.pdf, page 14" width="720">
-  </a>
+  <a href="https://maccabi.ronirachmani.com/"><b>Website</b></a> ·
+  <a href="https://youtu.be/ypmsdEyAXS8">Video</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#export-your-records">Export</a> ·
+  <a href="#whats-in-the-zip">What's in the ZIP</a> ·
+  <a href="#hand-it-to-an-ai-assistant">Ask an assistant</a> ·
+  <a href="#privacy-and-safety">Privacy</a> ·
+  <a href="#development">Development</a>
 </p>
 
 <p align="center">
-  <a href="https://maccabi.ronirachmani.com/">maccabi.ronirachmani.com</a>: <a href="https://maccabi.ronirachmani.com/#ask">what to ask your AI assistant</a>, and <a href="https://maccabi.ronirachmani.com/#where">where to open your export</a> · every record in the picture is made up
+  <sub>Free and open source. Unofficial: not affiliated with, endorsed by or sponsored by Maccabi Healthcare Services.</sub>
 </p>
 
-- **Everything, in one place.** Your full medical file, ordered for the widest range Maccabi allows, plus every result,
-  visit, prescription, referral, vaccination and letter the site has, including what its own screens cut off. Some
-  things [aren't included](#not-included).
-- **A friend who's read it all.** Ask what stands out, what changed in your latest blood test, or what to raise with
-  your doctor on Thursday. It reads the Hebrew, answers in plain English, and names the record behind every answer, so
-  you can check it. It advises; you and your doctor decide.
-- **Yours to keep, and to grow.** Take it to a private doctor or one abroad, and keep it through a move or a switch of
-  health fund. Add to it as you go (a private clinic's letter, a new result, notes from abroad), and it becomes a health
-  record you keep, not a one-time snapshot.
+## Why export
+
+Maccabi Online shows your records one page at a time, within date limits. The export puts every record in one place,
+where an assistant can read all of it.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-everything-dark.svg">
+    <img src="docs/images/readme-everything-light.svg" alt="Everything, in one place. Your full medical file, plus every result, visit, letter and prescription the site has." width="256">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-friend-dark.svg">
+    <img src="docs/images/readme-friend-light.svg" alt="A friend who's read it all. Reads the Hebrew, answers in plain English, and names the record behind every answer." width="256">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-keep-dark.svg">
+    <img src="docs/images/readme-keep-light.svg" alt="Yours to keep, and to grow. Take it to any doctor, keep it through a switch of health fund, and add to it as you go." width="256">
+  </picture>
+</p>
+
+The medical file is ordered for the widest range Maccabi allows, and the export includes what the site's own screens cut
+off. Some things [aren't included](#not-included). The assistant advises; you and your doctor decide.
 
 <p align="center">
   <a href="https://youtu.be/ypmsdEyAXS8">
     <img src="store/assets/video-poster.png" alt="Watch an export, start to finish: a one-minute video" width="720">
-  </a>
+  </a><br>
+  <sub><a href="https://youtu.be/ypmsdEyAXS8">Watch an export, start to finish</a> · 1 minute, narrated · every record shown is made up</sub>
 </p>
-
-<p align="center">
-  ▶︎ <a href="https://youtu.be/ypmsdEyAXS8">Watch an export, start to finish</a> · 1 minute, narrated
-</p>
-
-[Install](#install) · [Export your records](#export-your-records) · [What's in the ZIP](#whats-in-the-zip) ·
-[Privacy and safety](#privacy-and-safety) · [Development](#development)
 
 ## Install
 
@@ -104,12 +118,14 @@ Then load the `dist/` folder the same way.
 
 ### Before you start
 
-- **Maccabi Healthcare Services will text you, right at the start.** Each export orders a fresh copy of your full medical file, first
-  thing, so Maccabi Healthcare Services can build it while everything else is collected. It sends the site's own order request, but asks
-  for your whole history, which is wider than the range the site's form offers. Maccabi Healthcare Services sends an SMS, and the new file
-  replaces the previous one on the site. A copy ordered earlier the same day over the same range is used as it is, and
-  so is one an export ordered in the last 3 days and finished without, once Maccabi Healthcare Services has prepared it.
-  This is the only change the extension makes to your account, and it happens even if the export later fails.
+> [!IMPORTANT]
+> **Maccabi Healthcare Services will text you, right at the start.** Each export orders a fresh copy of your full medical file, first
+> thing, so Maccabi Healthcare Services can build it while everything else is collected. It sends the site's own order request, but asks
+> for your whole history, which is wider than the range the site's form offers. Maccabi Healthcare Services sends an SMS, and the new file
+> replaces the previous one on the site. A copy ordered earlier the same day over the same range is used as it is, and
+> so is one an export ordered in the last 3 days and finished without, once Maccabi Healthcare Services has prepared it.
+> This is the only change the extension makes to your account, and it happens even if the export later fails.
+
 - **Keep the Maccabi Online tab in front.** Chrome pauses hidden tabs, which can end your session. If you switch away, the
   export waits until you come back.
 - **Don't log in to Maccabi Online anywhere else while it runs.** Maccabi keeps one session per member, so logging in
@@ -138,7 +154,18 @@ later can tell a section that failed from one that had nothing in it.
 
 ## What's in the ZIP
 
-One folder, `maccabi-export-YYYY-MM-DD/`:
+One folder, `maccabi-export-YYYY-MM-DD/`, with your full medical file at the top, a folder for each part of the site, and
+each record as the site's own data (JSON) with its PDF beside it.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-zip-dark.svg">
+    <img src="docs/images/readme-zip-light.svg" alt="An illustrated export folder: the full medical file and README.md, then folders for test results, visit summaries, medications and prescriptions, referrals, vaccinations and letters" width="100%">
+  </picture>
+</p>
+
+<details>
+<summary><b>Every folder and file, and what's in it</b></summary>
 
 | Folder | Contents |
 |---|---|
@@ -161,6 +188,11 @@ One folder, `maccabi-export-YYYY-MM-DD/`:
 | `README.md` | Instructions for an AI assistant, and the export's own data dictionary: what each folder holds, how a record is shaped, which fields carry no meaning, what the export does **not** contain, and which extension version and file layout made it |
 | `export-errors.json` | Everything the export failed to collect, by folder: `[]` when every request was answered |
 | `CLAUDE.md`, `AGENTS.md` | Point Claude Code and Codex at `README.md`, so they take it as their instructions without being told to |
+
+</details>
+
+<details>
+<summary><b>How the files are named and laid out</b></summary>
 
 Every section keeps its list in `list.json`, one JSON file per record in `details/`, and documents in `files/`.
 
@@ -202,6 +234,8 @@ Two exceptions: `medications-and-prescriptions/purchased-history.html` is the si
 (windows-1255; the site has no JSON version of it), and the two report files leave out the base64 PDF, which is saved
 in `files/` instead — those say so in their own `omitted` field.
 
+</details>
+
 ### Not included
 
 - **Imaging studies (DICOM).** The site only opens them in its viewer. Export them by hand from there.
@@ -219,6 +253,15 @@ in `files/` instead — those say so in their own `omitted` field.
   to an account you manage on the site, switch back to yourself before you start.
 
 ### Hand it to an AI assistant
+
+<p align="center">
+  <a href="https://maccabi.ronirachmani.com/#ask">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/images/readme-ask-dark.svg">
+      <img src="docs/images/readme-ask-light.svg" alt="A made-up answer to 'Did my vitamin D improve?': it rose, then fell again, from 11 to 24 to 17, naming the test-results folder as its source" width="100%">
+    </picture>
+  </a>
+</p>
 
 The website has the full guide: **[what to ask, with pictures](https://maccabi.ronirachmani.com/#ask)**, and
 [how to open your export, step by step](https://maccabi.ronirachmani.com/#where). In short:
@@ -321,6 +364,9 @@ The service worker walks a fixed plan of steps and checkpoints each one, so a pa
 REST API requests go from the service worker; the legacy pages' requests, and the medical file order, go from inside
 the Maccabi Online tab, where the site requires them to originate.
 
+<details>
+<summary><b>Where each part lives</b></summary>
+
 | Path | Contents |
 |---|---|
 | `src/core/` | The collection logic, one file per part of the site in `sections/`. Uses no extension APIs: it reaches the site through a `Transport`, writes through a `Sink` and parses HTML through an `HtmlParser` (see `types.ts`). |
@@ -337,6 +383,8 @@ the Maccabi Online tab, where the site requires them to originate.
 | `scripts/` | Build scripts (icons, store images and video, the release ZIP), the live run, the command-line (CLI) export from the terminal ([docs/cli.md](docs/cli.md)), and the check of the landing page's motion (`npm run site-check`) |
 | `tools/` | Tools for working on the extension that are no part of it: `endpoint-scan/`, which lists what the site's own code can call that the endpoint maps lack (`npm run endpoints`) |
 | `.github/` | The CI workflow that runs the gate, the workflows that publish a release, publish the website and check that the store images and video still render (they are rendered on a Mac), the issue forms, the security policy, and Dependabot, whose pull requests CI merges once they pass |
+
+</details>
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the rest: how a run is checkpointed and resumed, the design system, driving a
 run from the console or the terminal, releasing, and the ground rules. [tools/endpoint-scan/README.md](tools/endpoint-scan/README.md)

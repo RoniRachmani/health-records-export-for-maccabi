@@ -46,7 +46,8 @@ All paths below are relative to `store/assets/`.
 | Marquee promo tile | `promo-marquee-1400x560.png` | 1400 × 560 |
 
 Every image is drawn at the size the store takes, and only that: the store icon at 128 × 128, the screenshots at
-1280 × 800, the promo tiles at 440 × 280 and 1400 × 560 (the README's hero is `screenshot-1-ask.png`).
+1280 × 800, the promo tiles at 440 × 280 and 1400 × 560 (the README's pictures are its own, drawn by
+`scripts/readme-art.mjs`; of these files it shows only the video poster).
 
 Each render also writes `review.html` and `store-artwork.json` (both committed) and `store-artwork.zip` (gitignored).
 The ZIP contains exactly the eight PNGs above; upload one rendered on a Mac, not the *Store images* workflow's
