@@ -276,7 +276,8 @@ renamed is then a `kind: 'shape'` problem (the site may have changed), not a sec
   `#where` ("Open it in Claude or ChatGPT"). The popup's "Open it in an AI", the "Export ready"
   notification's button and every export's README link there (`SITE_OPEN` in `shared/state.ts`), and the popup's
   "what to ask your AI assistant" while the medical file is prepared opens `#ask` (`SITE_ASK`) in a window of its own: a tab would hide the
-  Maccabi one and pause the run. So those two ids stay, and so does `site/ai-assistant.html`, a redirect at the
+  Maccabi one and pause the run. So those two ids stay (on the `.land` mark inside each section, which `site.css` places so the section lands in the
+  middle of the screen), and so does `site/ai-assistant.html`, a redirect at the
   guide's old address, which exports made before the move name. The sections must agree with the README's short
   *Hand it to an AI assistant* on the facts it keeps (the apps, the first message, the safeguards). These links only
   open a page in the member's browser: the extension still requests nothing but Maccabi Online, and the Privacy Policy

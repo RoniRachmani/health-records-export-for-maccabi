@@ -5,6 +5,8 @@
 //   - every scroll timeline follows the page. An ancestor with overflow: hidden (or auto, or scroll) is a scroll
 //     container, and a timeline would follow that box, which never scrolls: use overflow: clip, which clips the same;
 //   - nothing moves the page sideways at 375px, at any scroll position or any moment of the hero's loop;
+//   - every link in the bar lands with its section in the middle of the screen under the bar, or, when the section is
+//     taller than that, with its heading near the top, and never with the section before it still showing;
 //   - every animation is inside one of PICTURES, so a new one is checked too (add its picture to the list).
 // It exits non-zero on the first failing viewport, naming what failed.
 //
@@ -144,6 +146,30 @@ async function check(stage, [width, height]) {
     return [...new Set(out)];
   })()`);
   fails.push(...stray);
+
+  // Where the bar's links land. Measured on what the section holds, from its first child to its last, without the padding.
+  const landings = await page.evaluate(`(async () => {
+    const out = [];
+    const bar = document.querySelector('.topbar').getBoundingClientRect().height;
+    for (const a of document.querySelectorAll('.nav-links a')) {
+      const mark = document.getElementById(a.hash.slice(1));
+      if (!mark?.matches('section > .land')) { out.push(a.hash + ' has no .land mark in a section'); continue; }
+      location.hash = '';
+      location.hash = a.hash;
+      await ${settle};
+      const held = [...mark.parentElement.children].filter((e) => e !== mark).map((e) => e.getBoundingClientRect());
+      const above = Math.min(...held.map((r) => r.top)) - bar;
+      const below = innerHeight - Math.max(...held.map((r) => r.bottom));
+      const at = a.hash + ' lands with ' + Math.round(above) + 'px above it and ' + Math.round(below) + 'px below';
+      const section = mark.parentElement.getBoundingClientRect();
+      if (section.top > bar + 1) out.push(at + ', under the end of the section before it');
+      // On a phone a section can be shorter than the screen: it starts right under the bar.
+      else if (section.height < innerHeight - bar - 1) continue;
+      else if (Math.min(above, below) >= 48 ? Math.abs(above - below) > 4 : above < 24 || above > 52) out.push(at);
+    }
+    return out;
+  })()`);
+  fails.push(...landings);
 
   // Instructions must be readable as soon as the collection section is opened by its link.
   await page.evaluate("location.hash = 'collect', " + settle);
