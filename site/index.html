@@ -134,8 +134,11 @@
         </figure>
       </section>
 
+      <!-- A section the bar links to is landed on through its .land mark, which site.css places so that the section sits
+           in the middle of the screen: the id is the mark's, not the section's. -->
       <!-- The popup's reminder opens here while an export waits for the medical file (SITE_ASK), so this id stays. -->
-      <section class="band ask-band" id="ask">
+      <section class="band ask-band">
+        <span class="land" id="ask"></span>
         <h2>Ask what you'd ask a friend who's read everything</h2>
         <div class="tabs" role="radiogroup" aria-label="Example questions">
           <input type="radio" name="uc" id="uc-summary" aria-label="What stands out?" />
@@ -480,7 +483,8 @@
       </section>
 
             <div class="film-run">
-      <section class="band film-band" id="collect">
+      <section class="band film-band">
+        <span class="land" id="collect"></span>
         <div class="feature">
           <div>
             <h2>One button, and it collects your records</h2>
@@ -557,7 +561,8 @@
       <!-- How to open an export: what the extension's "See how" and "Open it in an AI" open, and where every export's
            README sends the member (src/extension/shared/state.ts's SITE_OPEN), so this id stays. The README's "Hand
            it to an AI assistant" is its short form: keep the facts it repeats in step. -->
-      <section class="band" id="where">
+      <section class="band">
+        <span class="land" id="where"></span>
         <h2>Open it in Claude or ChatGPT</h2>
         <p class="sub">Unzip it (double-click on a Mac; on Windows, right-click it and choose Extract All), then open the folder in either desktop app. Keep the folder together: the assistant needs every file in it.</p>
         <div class="where">
@@ -669,7 +674,8 @@
 
       <!-- The questions asked before installing, each answered in a line or two. They repeat facts from the sections
            above and from the README's "Before you start" and "Privacy and safety": keep them in step. -->
-      <section class="band" id="faq" itemscope itemtype="https://schema.org/FAQPage">
+      <section class="band" itemscope itemtype="https://schema.org/FAQPage">
+        <span class="land" id="faq"></span>
         <h2>Questions about exporting your Maccabi medical records</h2>
         <div class="faq">
           <div class="faq-col">
@@ -719,7 +725,8 @@
         </div>
       </section>
 
-      <section class="band tinted private-strip" id="private">
+      <section class="band tinted private-strip">
+        <span class="land" id="private"></span>
         <h2>Your records go only where you take them</h2>
         <ol class="path" aria-label="How your records travel">
           <li class="stop"><span class="where-k">Maccabi Online</span><span class="what">Your records</span></li>
