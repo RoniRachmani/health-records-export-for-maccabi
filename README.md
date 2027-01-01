@@ -43,23 +43,22 @@ where an assistant can read all of it.
 <table>
   <tr>
     <td width="33%" valign="top">
-      <h3>📁 Everything, in one place</h3>
-      Your full medical file, ordered for the widest range Maccabi allows, plus every result, visit, prescription,
-      referral, vaccination and letter the site has, including what its own screens cut off. Some things
-      <a href="#not-included">aren't included</a>.
+      📁<br><b>Everything, in one place</b><br><br>
+      Your full medical file, plus every result, visit, prescription, referral, vaccination and letter the site has.
     </td>
     <td width="33%" valign="top">
-      <h3>💬 A friend who's read it all</h3>
-      Ask what stands out, or what to raise with your doctor on Thursday. It reads the Hebrew, answers in plain English,
-      and names the record behind every answer, so you can check it. It advises; you and your doctor decide.
+      💬<br><b>A friend who's read it all</b><br><br>
+      It reads the Hebrew, answers in plain English, and names the record behind every answer, so you can check it.
     </td>
     <td width="33%" valign="top">
-      <h3>🌱 Yours to keep, and to grow</h3>
-      Take it to a private doctor or one abroad, and keep it through a move or a switch of health fund. Add a clinic's
-      letter or a new result as you go, and it becomes a health record you keep, not a one-time snapshot.
+      🌱<br><b>Yours to keep, and to grow</b><br><br>
+      Take it to any doctor, keep it through a move or a switch of health fund, and add to it as you go.
     </td>
   </tr>
 </table>
+
+The medical file is ordered for the widest range Maccabi allows, and the export includes what the site's own screens cut
+off. Some things [aren't included](#not-included). The assistant advises; you and your doctor decide.
 
 <p align="center">
   <a href="https://youtu.be/ypmsdEyAXS8">
