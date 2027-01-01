@@ -4058,7 +4058,20 @@ h2 {
    with the seams as changes of ground, at least a screen tall on a laptop, its heading first; the close and the footer
    on the film's navy. Still no script, no fetched font and nothing that moves on its own but the pictures above. */
 html {
-  scroll-padding-top: 72px;
+  scroll-padding-top: 64px;
+}
+/* Where a link to a section lands: a mark with no size, as far down the section as puts the section's middle in the
+   middle of the screen under the bar. It never goes above the section's top (a section that fits is a screen tall, so
+   its top is the place), nor further into its padding than --land, which keeps 40px or more above the heading of one
+   taller than the screen. */
+.band:has(> .land) {
+  position: relative;
+}
+.land {
+  --land: 64px;
+  position: absolute;
+  top: clamp(0px, 50% - (100svh - 64px) / 2, var(--land));
+  left: 0;
 }
 .topbar {
   position: sticky;
@@ -4140,8 +4153,8 @@ html {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }
-/* What it asks for, on a laptop: a section is at least a screen, so a screen shows one at a time, and the hero with
-   its strip is exactly the first. Below 980px, or on a short screen, each takes what it holds. A section that holds
+/* What it asks for, on a laptop: a section is at least the screen under the bar, so a screen shows one at a time,
+   and the hero with its strip is exactly the first. Below 980px, or on a short screen, each takes what it holds. A section that holds
    less than a screen sits in the middle of it (align-content on the block itself, so its children's margins still
    collapse as they do in flow), not at the top above an empty screen. */
 @media (min-width: 981px) and (min-height: 720px) {
@@ -4153,7 +4166,7 @@ html {
   }
   main > .band:not(.hl, .close),
   .film-band {
-    min-height: 100svh;
+    min-height: calc(100svh - 64px);
     align-content: center;
   }
 }
@@ -4212,10 +4225,16 @@ html {
   .band {
     padding-block: 88px;
   }
+  .land {
+    --land: 40px;
+  }
 }
 @media (max-width: 640px) {
   .band {
     padding-block: 56px;
+  }
+  .land {
+    --land: 16px;
   }
   .topbar {
     gap: 8px;
